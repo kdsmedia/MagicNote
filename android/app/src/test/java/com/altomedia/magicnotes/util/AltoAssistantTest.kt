@@ -1,0 +1,69 @@
+package com.altomedia.magicnotes.util
+
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class AltoAssistantTest {
+    private val systemPrompt = "Kamu adalah ALTO."
+
+    @Test
+    fun continuePromptUsesTitleAndNote() {
+        val prompt = AltoAssistant.buildPrompt(
+            systemPrompt,
+            AltoMode.CONTINUE,
+            "Rencana Belanja",
+            "Beli beras dan sayur.",
+            "",
+            null
+        )
+        assertTrue(prompt.contains("Rencana Belanja"))
+        assertTrue(prompt.contains("Beli beras dan sayur."))
+        assertTrue(prompt.contains("Lanjutkan tulisan"))
+    }
+
+    @Test
+    fun improvePromptUsesSelectedTextWhenAvailable() {
+        val prompt = AltoAssistant.buildPrompt(
+            systemPrompt,
+            AltoMode.IMPROVE,
+            "Catatan",
+            "Teks lengkap catatan.",
+            "Teks yang dipilih.",
+            null
+        )
+        assertTrue(prompt.contains("Teks yang dipilih."))
+        assertTrue(prompt.contains("Perbaiki ejaan"))
+        assertFalse(prompt.contains("Berikan hanya judulnya"))
+    }
+
+    @Test
+    fun askPromptIncludesQuestion() {
+        val prompt = AltoAssistant.buildPrompt(
+            systemPrompt,
+            AltoMode.ASK,
+            "Rapat",
+            "Keputusan rapat: anggaran disetujui.",
+            "",
+            "Apa keputusan rapat?"
+        )
+        assertTrue(prompt.contains("Apa keputusan rapat?"))
+        assertTrue(prompt.contains("Keputusan rapat: anggaran disetujui."))
+    }
+
+    @Test
+    fun longNotesAreTruncatedBeforeSending() {
+        val longNote = "a".repeat(20_000)
+        val prompt = AltoAssistant.buildPrompt(
+            systemPrompt,
+            AltoMode.SUMMARIZE,
+            "Panjang",
+            longNote,
+            "",
+            null
+        )
+        assertTrue(prompt.length < longNote.length)
+        assertTrue(prompt.contains("a".repeat(12_000)))
+        assertFalse(prompt.contains("a".repeat(12_001)))
+    }
+}

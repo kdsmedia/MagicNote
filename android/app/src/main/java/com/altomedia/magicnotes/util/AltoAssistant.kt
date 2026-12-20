@@ -101,7 +101,7 @@ object AltoAssistant {
         )
     }
 
-    private fun buildPrompt(
+    internal fun buildPrompt(
         systemPrompt: String,
         mode: AltoMode,
         title: String,
