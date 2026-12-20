@@ -1,0 +1,9 @@
+{
+  "versionCode": 3,
+  "versionName": "1.2.0",
+  "apkUrl": "https://raw.githubusercontent.com/kdsmedia/MagicNote/main/ALTOMEDIA/MagicNote-1.2.0.apk",
+  "sha256": "741b1bace754dd9696dc07f96dbe81845a104910ac5737fd21b2c3d17fd44191",
+  "size": 48864194,
+  "changelog": "Pembaruan otomatis (OTA), panel admin Gemini, dan peningkatan keamanan unduhan.",
+  "mandatory": false
+}

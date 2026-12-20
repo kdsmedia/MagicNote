@@ -10,7 +10,7 @@ Aplikasi Android **bukan WebView**. Seluruh layar, editor, penyimpanan, dan eksp
 | --- | --- |
 | Nama aplikasi | **MagicNote** |
 | Package / applicationId | `com.altomedia.magicnote` |
-| Version | `1.1.0` (versionCode `2`) |
+| Version | `1.2.0` (versionCode `3`) |
 | Android minimum | API 23 (Android 6) |
 | Android target / compile | API 35 (Android 15) |
 | Keystore | `android/keystore/ALTOMEDIA.jks` |
@@ -49,11 +49,13 @@ File keystore `android/keystore/ALTOMEDIA.jks` disimpan di repository ini atas p
 - Checklist cepat dan blok kode monospace.
 - Dikte suara ke dalam catatan lewat pengenal suara perangkat.
 - Pindai teks dari gambar dengan ML Kit on-device (model dibundel, tanpa internet).
+- **Pembaruan OTA**: cek `ALTOMEDIA/latest.json`, popup **Update Aplikasi**, unduh APK, verifikasi SHA-256 + tanda tangan, lalu buka installer Android.
+- **Panel admin Gemini** di GitHub Pages untuk tambah/edit/hapus/aktifkan/nonaktifkan API key di `ALTOMEDIA/gemini-keys.json`.
 - Tersimpan otomatis tanpa tombol simpan, termasuk saat aplikasi dipindah ke background.
 - **Tanpa batas jumlah karakter.** Tidak ada `maxLength`, `LengthFilter`, atau pemotongan isi catatan. Judul dan isi disimpan sebagai `TEXT` di SQLite.
 - Data disimpan di SQLite lokal dan tetap ada setelah aplikasi ditutup, di-refresh, atau dibuka kembali, sampai catatan dihapus.
 - Font dibundel lokal sehingga tampilan tetap sama saat offline.
-- Tidak meminta izin internet. Aplikasi bekerja sepenuhnya offline; OCR dan font berjalan on-device.
+- Fitur inti bekerja offline; OCR dan font berjalan on-device. Cek pembaruan OTA memakai HTTPS ke `raw.githubusercontent.com`, sehingga aplikasi meminta izin `INTERNET` dan `REQUEST_INSTALL_PACKAGES`.
 
 ## Build Android
 
@@ -86,13 +88,35 @@ Hasil build:
 - `android/app/build/outputs/apk/release/app-release.apk`
 - `android/app/build/outputs/bundle/release/app-release.aab`
 
-Artefak rilis di `dist/`:
+Artefak rilis:
 
-- `dist/MagicNote-1.1.0.apk`
-- `dist/MagicNote-1.1.0.aab`
-- `dist/SHA256SUMS.txt`
+- `ALTOMEDIA/MagicNote-1.2.0.apk` — APK OTA yang ditandatangani.
+- `ALTOMEDIA/latest.json` — metadata pembaruan.
+- `ALTOMEDIA/SHA256SUMS.txt` — checksum APK OTA.
+- `dist/MagicNote-1.2.0.aab` — bundle Play Store.
+- `dist/SHA256SUMS.txt` — checksum AAB.
 
 APK universal berukuran sekitar 47 MB karena model OCR ML Kit dibundel untuk pemakaian offline; AAB sekitar 23 MB dan ukuran unduhan per perangkat lebih kecil setelah diproses Play Store.
+
+## Pembaruan OTA
+
+Saat aplikasi dibuka, MagicNote memeriksa:
+
+`https://raw.githubusercontent.com/kdsmedia/MagicNote/main/ALTOMEDIA/latest.json`
+
+Jika `versionCode` di metadata lebih baru, aplikasi menampilkan popup dengan tombol **Update Aplikasi**. Setelah ditekan, APK diunduh dari folder `ALTOMEDIA`, diperiksa SHA-256 dan sertifikat penandatangannya, lalu installer Android dibuka. Android tetap meminta konfirmasi pemasangan dari pengguna; ini batasan keamanan Android, bukan unduhan diam-diam.
+
+Untuk merilis versi baru, ikuti `ALTOMEDIA/README.md`: naikkan versi, build APK bertanda tangan, salin ke `ALTOMEDIA`, perbarui `latest.json`, lalu push ke `main`.
+
+## Panel admin Gemini
+
+Panel statis tersedia di `ALTOMEDIA/admin/index.html` dan dideploy oleh workflow GitHub Pages ke:
+
+`https://kdsmedia.github.io/MagicNote/`
+
+Panel memakai GitHub Contents API dan token fine-grained dengan izin **Contents: Read and write**. Fitur: tambah, edit, hapus, aktifkan, dan nonaktifkan kunci di `ALTOMEDIA/gemini-keys.json`.
+
+**Peringatan:** repository ini publik. Kunci yang disimpan di `gemini-keys.json` dapat dibaca siapa pun. Untuk produksi gunakan repository privat, backend proxy, atau secret manager; jangan simpan kunci dengan billing tidak terbatas di repository publik.
 
 Jalankan test native:
 
@@ -101,7 +125,7 @@ cd android
 ./gradlew testDebugUnitTest
 ```
 
-Test mencakup penyimpanan SQLite, folder/tag, Sampah, pengingat, preferensi kunci aplikasi, backup/restore, catatan sangat panjang, serialisasi rich text termasuk blok kode, sisip link, sisip gambar, autosave, dan pembuatan catatan dari halaman awal.
+Test mencakup penyimpanan SQLite, folder/tag, Sampah, pengingat, preferensi kunci aplikasi, backup/restore, parser metadata OTA, checksum SHA-256, catatan sangat panjang, serialisasi rich text termasuk blok kode, sisip link, sisip gambar, autosave, dan pembuatan catatan dari halaman awal.
 
 Verifikasi tanda tangan:
 
@@ -122,7 +146,9 @@ Lalu buka `http://localhost:12000`.
 
 ## Struktur
 
-- `android/` — aplikasi Android native Kotlin: `MainActivity`, `EditorActivity`, `NoteAdapter`, SQLite, editor rich text, paper drawable, font lokal, WorkManager untuk pengingat, BiometricPrompt untuk kunci aplikasi, widget layar utama, dan resource UI.
+- `android/` — aplikasi Android native Kotlin: `MainActivity`, `EditorActivity`, `NoteAdapter`, SQLite, editor rich text, paper drawable, font lokal, WorkManager untuk pengingat, BiometricPrompt untuk kunci aplikasi, widget layar utama, OTA updater, dan resource UI.
+- `ALTOMEDIA/` — APK OTA terbaru, metadata `latest.json`, panel admin Gemini, dan panduan rilis.
+- `.github/workflows/pages.yml` — deploy panel admin ke GitHub Pages.
 - `index.html`, `styles.css`, `app.js` — versi web statis.
 - `fonts.css`, `fonts/` — font web (woff2) beserta lisensi SIL OFL.
 - `android/app/src/main/assets/fonts/` — font TTF untuk aplikasi Android.

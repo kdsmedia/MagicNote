@@ -24,6 +24,8 @@ import com.altomedia.magicnote.util.BackupManager
 import com.altomedia.magicnote.util.NoteTemplates
 import com.altomedia.magicnote.util.Reminders
 import com.altomedia.magicnote.util.RichText
+import com.altomedia.magicnote.util.UpdateInfo
+import com.altomedia.magicnote.util.UpdateManager
 import com.altomedia.magicnote.util.applyEdgeToEdge
 import com.altomedia.magicnote.widget.MagicNoteWidgetProvider
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
@@ -55,6 +57,8 @@ class MainActivity : AppCompatActivity() {
     private var sort = NoteDatabase.SORT_UPDATED_DESC
     private var unlocked = false
     private var intentHandled = false
+    private var updateCheckInProgress = false
+    private var pendingUpdate: UpdateInfo? = null
 
     private val editorLauncher = registerForActivityResult(
         ActivityResultContracts.StartActivityForResult()
@@ -156,6 +160,7 @@ class MainActivity : AppCompatActivity() {
             onSuccess = {
                 unlocked = true
                 handleIntent(intent)
+                maybeCheckForUpdates(false)
             },
             onFailure = { message ->
                 toast(message.ifBlank { getString(R.string.lock_failed) })
@@ -377,6 +382,7 @@ class MainActivity : AppCompatActivity() {
             getString(R.string.backup),
             getString(R.string.restore_backup),
             getString(R.string.template),
+            getString(R.string.update_check),
             lockLabel
         )
         MaterialAlertDialogBuilder(this)
@@ -388,6 +394,7 @@ class MainActivity : AppCompatActivity() {
                         arrayOf("application/zip", "application/octet-stream")
                     )
                     2 -> showTemplateDialog()
+                    3 -> maybeCheckForUpdates(true)
                     else -> toggleAppLock()
                 }
             }
@@ -657,6 +664,110 @@ class MainActivity : AppCompatActivity() {
     override fun onResume() {
         super.onResume()
         if (::database.isInitialized) loadNotes()
+        if (unlocked || !AppLock.isEnabled(this)) {
+            pendingUpdate?.let { info ->
+                if (UpdateManager.canInstall(this)) {
+                    pendingUpdate = null
+                    startUpdate(info)
+                }
+            }
+            maybeCheckForUpdates(false)
+        }
+    }
+
+    private fun maybeCheckForUpdates(force: Boolean) {
+        if (updateCheckInProgress || intentHandled) return
+        if (!force && BuildConfig.DEBUG) return
+        if (!force && AppLock.isEnabled(this) && !unlocked) return
+
+        val preferences = getSharedPreferences("update_prefs", MODE_PRIVATE)
+        val lastCheck = preferences.getLong("last_check", 0L)
+        val sixHours = 6L * 60L * 60L * 1000L
+        if (!force && System.currentTimeMillis() - lastCheck < sixHours) return
+        preferences.edit().putLong("last_check", System.currentTimeMillis()).apply()
+
+        updateCheckInProgress = true
+        Thread {
+            val info = UpdateManager.fetchLatest()
+            runOnUiThread {
+                updateCheckInProgress = false
+                if (isFinishing || isDestroyed) return@runOnUiThread
+                if (info != null && UpdateManager.isNewer(info, BuildConfig.VERSION_CODE)) {
+                    showUpdateDialog(info)
+                } else if (force) {
+                    toast(getString(R.string.no_update))
+                }
+            }
+        }.start()
+    }
+
+    private fun showUpdateDialog(info: UpdateInfo) {
+        val message = buildString {
+            append(getString(R.string.update_available_message, info.versionName))
+            if (info.changelog.isNotBlank()) {
+                append("\n\n")
+                append(info.changelog)
+            }
+        }
+        val builder = MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.update_available_title)
+            .setMessage(message)
+            .setPositiveButton(R.string.update_now) { _, _ -> startUpdate(info) }
+        if (!info.mandatory) {
+            builder.setNegativeButton(R.string.later, null)
+        }
+        builder.setCancelable(!info.mandatory).show()
+    }
+
+    private fun startUpdate(info: UpdateInfo) {
+        if (!UpdateManager.canInstall(this)) {
+            pendingUpdate = info
+            MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.install_permission_title)
+                .setMessage(R.string.install_permission_message)
+                .setNegativeButton(R.string.cancel, null)
+                .setPositiveButton(R.string.open_settings) { _, _ ->
+                    UpdateManager.openInstallSettings(this)
+                }
+                .show()
+            return
+        }
+
+        val progress = MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.downloading_update)
+            .setMessage(R.string.downloading_update_message)
+            .setCancelable(false)
+            .create()
+        progress.show()
+
+        Thread {
+            try {
+                val apk = UpdateManager.download(this, info) { percent ->
+                    runOnUiThread {
+                        if (progress.isShowing) {
+                            progress.setMessage(
+                                getString(R.string.downloading_update_progress, percent)
+                            )
+                        }
+                    }
+                }
+                runOnUiThread {
+                    progress.dismiss()
+                    if (!isFinishing) {
+                        try {
+                            UpdateManager.install(this, apk)
+                        } catch (error: Exception) {
+                            toast(getString(R.string.update_failed))
+                        }
+                    }
+                }
+            } catch (error: Exception) {
+                runOnUiThread {
+                    progress.dismiss()
+                    toast(getString(R.string.update_failed))
+                }
+            }
+        }.start()
     }
 
     override fun onNewIntent(intent: Intent) {

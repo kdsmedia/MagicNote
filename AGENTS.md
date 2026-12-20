@@ -8,7 +8,7 @@ MagicNote is a **native Android Kotlin note-taking app** with a static web versi
 
 - App name: `MagicNote`
 - Android package / applicationId: `com.altomedia.magicnote`
-- Version: `1.1.0` (versionCode `2`)
+- Version: `1.2.0` (versionCode `3`)
 - Android minSdk `23`, targetSdk `35`, compileSdk `35`
 - Release keystore: `android/keystore/ALTOMEDIA.jks`, alias `kdsmedia`, validity 10,000 days
 - Certificate DN: `CN=ALTOMEDIA, OU=Developer, O=ALTOMEDIA, L=Karawang, ST=Jawa Barat, C=ID`
@@ -31,6 +31,11 @@ MagicNote is a **native Android Kotlin note-taking app** with a static web versi
 - `android/app/src/main/java/com/altomedia/magicnote/util/AppLock.kt` — biometric/device-credential lock.
 - `android/app/src/main/java/com/altomedia/magicnote/util/NoteTemplates.kt` — built-in note templates.
 - `android/app/src/main/java/com/altomedia/magicnote/widget/MagicNoteWidgetProvider.kt` — home-screen widget.
+- `android/app/src/main/java/com/altomedia/magicnote/util/UpdateManager.kt` — OTA manifest, download, SHA-256/signature verification, installer.
+- `ALTOMEDIA/latest.json` — OTA metadata read by the app.
+- `ALTOMEDIA/MagicNote-*.apk` — signed OTA payloads.
+- `ALTOMEDIA/admin/index.html` — GitHub Pages Gemini key admin panel.
+- `ALTOMEDIA/gemini-keys.json` — managed Gemini key list (public-repo warning).
 - `android/app/src/main/res/layout/` — native layouts.
 - `android/app/src/main/assets/fonts/` — bundled TTF fonts and licenses.
 - `index.html`, `styles.css`, `app.js` — separate static web version.
@@ -49,7 +54,7 @@ Outputs:
 - `android/app/build/outputs/apk/release/app-release.apk`
 - `android/app/build/outputs/bundle/release/app-release.aab`
 
-Tests use Robolectric and run on the JVM. They cover SQLite CRUD/search, folders/tags, trash, reminders, app-lock preference, backup/restore, very long notes, rich-text round trips including code style, links, images, autosave, and launching the editor from the home screen. Add tests for behavior changes; do not rely only on compilation.
+Tests use Robolectric and run on the JVM. They cover SQLite CRUD/search, folders/tags, trash, reminders, app-lock preference, backup/restore, OTA manifest parsing and SHA-256, very long notes, rich-text round trips including code style, links, images, autosave, and launching the editor from the home screen. Add tests for behavior changes; do not rely only on compilation.
 
 ## Secrets and ignored files
 
@@ -110,6 +115,21 @@ The release signing config reads `android/keystore.properties`. If that file is 
 - Dark paper (`night`) changes body, hint, title, and meta colors so text stays readable.
 - Edge-to-edge insets are applied on the root view; system bars, display cutout, and IME are padded. MainActivity and EditorActivity both use `applyEdgeToEdge()`.
 - External fonts are bundled under `assets/fonts/`. Do not add network font loading or an INTERNET permission.
+
+### OTA updates
+
+- `MainActivity` checks `https://raw.githubusercontent.com/kdsmedia/MagicNote/main/ALTOMEDIA/latest.json` on resume (throttled to 6 hours) and via **Cek pembaruan**. Release builds only; debug builds skip the automatic check so Robolectric tests do not hit the network.
+- `latest.json` must contain `versionCode`, `versionName`, `apkUrl`, `sha256`, `size`, `changelog`, and `mandatory`.
+- The app compares `versionCode`, shows **Update Aplikasi**, downloads from `raw.githubusercontent.com`/GitHub hosts, verifies exact size, SHA-256, and the APK signing certificate, then opens the Android installer through `FileProvider`.
+- Android always asks the user to confirm sideloaded APK installation; silent install is not possible without device-owner/root privileges.
+- Manifest needs `INTERNET`, `ACCESS_NETWORK_STATE`, `REQUEST_INSTALL_PACKAGES`, and the `${applicationId}.fileprovider` provider with `res/xml/file_paths.xml`.
+
+### Gemini admin panel
+
+- `ALTOMEDIA/admin/index.html` is a dependency-free static panel using GitHub Contents API.
+- It reads/writes `ALTOMEDIA/gemini-keys.json`; token is kept in `sessionStorage`, never committed.
+- GitHub Pages workflow `.github/workflows/pages.yml` deploys the `ALTOMEDIA/admin` folder.
+- The repository is public, so keys in `gemini-keys.json` are readable by anyone. Use a private repo, backend proxy, or secret manager for production.
 
 ### Reminders, lock, widget, templates
 

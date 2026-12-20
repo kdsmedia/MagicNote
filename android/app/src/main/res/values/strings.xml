@@ -162,4 +162,18 @@
     <string name="summary_copy">Salin</string>
     <string name="summary_empty">Catatan terlalu pendek untuk diringkas.</string>
     <string name="copied">Disalin.</string>
+
+    <string name="update_check">Cek pembaruan</string>
+    <string name="update_available_title">Pembaruan tersedia</string>
+    <string name="update_available_message">Versi %1$s sudah tersedia. Perbarui sekarang untuk mendapatkan fitur dan perbaikan terbaru.</string>
+    <string name="update_now">Update Aplikasi</string>
+    <string name="later">Nanti</string>
+    <string name="no_update">Aplikasi sudah versi terbaru.</string>
+    <string name="downloading_update">Mengunduh pembaruan</string>
+    <string name="downloading_update_message">Menyiapkan unduhan…</string>
+    <string name="downloading_update_progress">Mengunduh… %1$d%%</string>
+    <string name="update_failed">Pembaruan gagal. Periksa koneksi lalu coba lagi.</string>
+    <string name="install_permission_title">Izinkan instalasi</string>
+    <string name="install_permission_message">Aktifkan "Izinkan dari sumber ini" untuk MagicNote, lalu kembali dan tekan Update Aplikasi.</string>
+    <string name="open_settings">Buka pengaturan</string>
 </resources>

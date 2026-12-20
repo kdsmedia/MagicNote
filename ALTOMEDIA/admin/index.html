@@ -1,0 +1,473 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <title>ALTOMEDIA · Panel Admin Gemini</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #0e1015;
+      --panel: #171a22;
+      --panel-2: #1f2330;
+      --line: #2b3040;
+      --ink: #f4f1ea;
+      --muted: #9ba3b5;
+      --purple: #8b5cf6;
+      --green: #35d07f;
+      --red: #ff6b6b;
+      --amber: #ffc857;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: radial-gradient(circle at 15% -10%, #2b2148 0, transparent 40%), var(--bg); color: var(--ink); min-height: 100vh; }
+    button, input { font: inherit; }
+    button { cursor: pointer; }
+    .wrap { width: min(1120px, calc(100% - 32px)); margin: 0 auto; padding: 32px 0 72px; }
+    header { display: flex; justify-content: space-between; align-items: flex-end; gap: 24px; margin-bottom: 24px; }
+    .brand { font-size: 13px; letter-spacing: .22em; color: var(--purple); font-weight: 800; }
+    h1 { margin: 6px 0 0; font-size: clamp(26px, 4vw, 42px); line-height: 1.05; letter-spacing: -.03em; }
+    .sub { color: var(--muted); margin: 8px 0 0; max-width: 620px; line-height: 1.55; }
+    .badge { border: 1px solid var(--line); background: var(--panel); color: var(--muted); border-radius: 999px; padding: 7px 11px; font-size: 12px; white-space: nowrap; }
+    .card { background: linear-gradient(180deg, rgba(255,255,255,.025), transparent), var(--panel); border: 1px solid var(--line); border-radius: 18px; padding: 20px; box-shadow: 0 18px 50px rgba(0,0,0,.22); }
+    .card + .card { margin-top: 16px; }
+    .warning { border-color: #5b4520; background: linear-gradient(180deg, rgba(255,200,87,.08), transparent), #211c13; color: #f3dfb3; line-height: 1.55; font-size: 14px; }
+    .warning strong { color: var(--amber); }
+    .grid { display: grid; grid-template-columns: 1.2fr .8fr; gap: 16px; }
+    .fields { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    label { display: grid; gap: 6px; color: var(--muted); font-size: 12px; font-weight: 700; letter-spacing: .02em; }
+    input[type="text"], input[type="password"] { width: 100%; background: #10131a; border: 1px solid var(--line); color: var(--ink); border-radius: 11px; padding: 11px 12px; outline: none; }
+    input:focus { border-color: var(--purple); box-shadow: 0 0 0 3px rgba(139,92,246,.16); }
+    .full { grid-column: 1 / -1; }
+    .actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
+    .btn { border: 1px solid var(--line); background: var(--panel-2); color: var(--ink); border-radius: 11px; padding: 10px 14px; font-weight: 700; text-decoration: none; display: inline-block; }
+    .btn:hover { border-color: #434a60; }
+    .btn.primary { background: var(--purple); border-color: var(--purple); color: white; }
+    .btn.primary:hover { filter: brightness(1.08); }
+    .btn.danger { color: #ffb0b0; border-color: #5a2a2a; background: #2a1717; }
+    .btn.ghost { background: transparent; }
+    .btn:disabled { opacity: .45; cursor: not-allowed; }
+    .status { min-height: 20px; color: var(--muted); font-size: 13px; margin-top: 12px; }
+    .status.ok { color: var(--green); }
+    .status.error { color: var(--red); }
+    .stats { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 14px; }
+    .stat { background: #10131a; border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; min-width: 110px; }
+    .stat b { display: block; font-size: 22px; line-height: 1.2; }
+    .stat span { color: var(--muted); font-size: 12px; }
+    .section-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 14px; }
+    .section-head h2 { margin: 0; font-size: 18px; }
+    .key-list { display: grid; gap: 10px; }
+    .key-card { display: grid; grid-template-columns: 1fr auto; gap: 14px; align-items: center; background: #10131a; border: 1px solid var(--line); border-radius: 14px; padding: 14px; }
+    .key-main { min-width: 0; }
+    .key-title { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .key-title strong { font-size: 15px; }
+    .pill { font-size: 11px; font-weight: 800; border-radius: 999px; padding: 4px 8px; letter-spacing: .04em; text-transform: uppercase; }
+    .pill.active { color: #06150d; background: var(--green); }
+    .pill.off { color: #ffc9c9; background: #4a2020; }
+    .key-value { margin-top: 7px; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; color: #c9c3f5; font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .key-actions { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+    .empty { color: var(--muted); text-align: center; padding: 34px 12px; border: 1px dashed var(--line); border-radius: 14px; }
+    .footer { color: #6f7788; font-size: 12px; margin-top: 22px; line-height: 1.6; }
+    a { color: #b9a6ff; }
+    dialog { width: min(520px, calc(100% - 32px)); border: 1px solid var(--line); border-radius: 18px; padding: 0; background: var(--panel); color: var(--ink); box-shadow: 0 30px 100px rgba(0,0,0,.6); }
+    dialog::backdrop { background: rgba(0,0,0,.72); backdrop-filter: blur(4px); }
+    .dialog-body { padding: 22px; }
+    .dialog-body h3 { margin: 0 0 16px; }
+    .dialog-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 18px; }
+    .check { display: flex; align-items: center; gap: 9px; color: var(--ink); font-size: 14px; }
+    .check input { width: 18px; height: 18px; accent-color: var(--purple); }
+    @media (max-width: 820px) { .grid { grid-template-columns: 1fr; } }
+    @media (max-width: 620px) {
+      header { align-items: flex-start; flex-direction: column; }
+      .fields { grid-template-columns: 1fr; }
+      .key-card { grid-template-columns: 1fr; }
+      .key-actions { justify-content: flex-start; }
+    }
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <div class="brand">ALTOMEDIA</div>
+      <h1>Panel Admin Gemini</h1>
+      <p class="sub">Kelola kunci API Gemini yang tersimpan di repository. Tambah, edit, hapus, aktifkan, atau nonaktifkan kunci, lalu simpan ke GitHub.</p>
+    </div>
+    <div class="badge">MagicNote · GitHub</div>
+  </header>
+
+  <section class="card warning">
+    <strong>Peringatan keamanan.</strong>
+    Panel ini menulis kunci ke file JSON di repository. Jika repository publik, siapa pun dapat membaca kunci tersebut.
+    Gunakan repository privat, backend proxy, atau GitHub Actions secret untuk produksi. Jangan memakai kunci dengan billing tak terbatas.
+  </section>
+
+  <section class="card">
+    <div class="grid">
+      <div>
+        <div class="fields">
+          <label>Repository
+            <input id="repo" type="text" value="kdsmedia/MagicNote" autocomplete="off">
+          </label>
+          <label>Branch
+            <input id="branch" type="text" value="main" autocomplete="off">
+          </label>
+          <label class="full">Path file
+            <input id="path" type="text" value="ALTOMEDIA/gemini-keys.json" autocomplete="off">
+          </label>
+          <label class="full">GitHub token (fine-grained, Contents: Read and write)
+            <input id="token" type="password" autocomplete="off" placeholder="github_pat_…">
+          </label>
+        </div>
+        <div class="actions">
+          <button class="btn primary" id="loadBtn">Muat data</button>
+          <button class="btn" id="saveBtn" disabled>Simpan perubahan</button>
+          <button class="btn ghost" id="forgetBtn">Lupakan token</button>
+          <a class="btn ghost" href="https://github.com/kdsmedia/MagicNote/blob/main/ALTOMEDIA/gemini-keys.json" target="_blank" rel="noreferrer">Lihat JSON</a>
+        </div>
+        <div class="status" id="status">Masukkan token, lalu tekan Muat data.</div>
+      </div>
+      <div>
+        <div class="stat"><b id="totalCount">0</b><span>Total kunci</span></div>
+        <div class="stats">
+          <div class="stat"><b id="activeCount">0</b><span>Aktif</span></div>
+          <div class="stat"><b id="inactiveCount">0</b><span>Nonaktif</span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="section-head">
+      <h2>Kunci Gemini</h2>
+      <button class="btn primary" id="addBtn">+ Tambah kunci</button>
+    </div>
+    <div class="key-list" id="keyList"></div>
+    <div class="footer">
+      File target: <span id="targetLabel">ALTOMEDIA/gemini-keys.json</span>.
+      Token hanya disimpan di sessionStorage tab ini dan tidak pernah ditulis ke repository.
+    </div>
+  </section>
+</div>
+
+<dialog id="keyDialog">
+  <form method="dialog" id="keyForm" class="dialog-body">
+    <h3 id="dialogTitle">Tambah kunci</h3>
+    <div class="fields">
+      <label class="full">Label
+        <input id="keyLabel" type="text" placeholder="Contoh: Gemini utama" autocomplete="off" required>
+      </label>
+      <label class="full">API key
+        <input id="keyValue" type="text" placeholder="AIza…" autocomplete="off" spellcheck="false" required>
+      </label>
+      <label class="check full"><input id="keyActive" type="checkbox" checked> Aktifkan kunci ini</label>
+    </div>
+    <div class="dialog-actions">
+      <button class="btn" value="cancel" formnovalidate>Batal</button>
+      <button class="btn primary" value="save">Simpan kunci</button>
+    </div>
+  </form>
+</dialog>
+
+<script>
+(() => {
+  const API = "https://api.github.com";
+  const state = {
+    repo: "kdsmedia/MagicNote",
+    branch: "main",
+    path: "ALTOMEDIA/gemini-keys.json",
+    sha: null,
+    keys: [],
+    dirty: false,
+    editingId: null,
+    revealed: new Set()
+  };
+
+  const $ = (id) => document.getElementById(id);
+  const els = {
+    repo: $("repo"), branch: $("branch"), path: $("path"), token: $("token"),
+    load: $("loadBtn"), save: $("saveBtn"), forget: $("forgetBtn"),
+    add: $("addBtn"), list: $("keyList"), status: $("status"),
+    total: $("totalCount"), active: $("activeCount"), inactive: $("inactiveCount"),
+    target: $("targetLabel"), dialog: $("keyDialog"), form: $("keyForm"),
+    dialogTitle: $("dialogTitle"), label: $("keyLabel"), value: $("keyValue"),
+    activeInput: $("keyActive")
+  };
+
+  const escapeHtml = (value) => String(value ?? "").replace(/[&<>"']/g, (ch) => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+  }[ch]));
+
+  const b64Encode = (text) => {
+    const bytes = new TextEncoder().encode(text);
+    let binary = "";
+    bytes.forEach((b) => { binary += String.fromCharCode(b); });
+    return btoa(binary);
+  };
+
+  const b64Decode = (text) => {
+    const binary = atob(text.replace(/\s/g, ""));
+    const bytes = Uint8Array.from(binary, (ch) => ch.charCodeAt(0));
+    return new TextDecoder().decode(bytes);
+  };
+
+  const pathUrl = () => state.path.split("/").map(encodeURIComponent).join("/");
+
+  const setStatus = (message, kind = "") => {
+    els.status.textContent = message;
+    els.status.className = `status ${kind}`.trim();
+  };
+
+  const token = () => els.token.value.trim();
+
+  const headers = () => {
+    const value = token();
+    if (!value) throw new Error("Token GitHub belum diisi.");
+    return {
+      "Accept": "application/vnd.github+json",
+      "Authorization": `Bearer ${value}`,
+      "X-GitHub-Api-Version": "2022-11-28"
+    };
+  };
+
+  const readConfig = () => {
+    state.repo = els.repo.value.trim();
+    state.branch = els.branch.value.trim() || "main";
+    state.path = els.path.value.trim() || "ALTOMEDIA/gemini-keys.json";
+    els.target.textContent = state.path;
+  };
+
+  const markDirty = () => {
+    state.dirty = true;
+    els.save.disabled = false;
+  };
+
+  const newId = () => {
+    if (crypto && typeof crypto.randomUUID === "function") return crypto.randomUUID();
+    return `key-${Date.now()}-${Math.random().toString(16).slice(2)}`;
+  };
+
+  const maskKey = (key) => {
+    if (!key) return "—";
+    if (key.length <= 10) return `${key.slice(0, 2)}…${key.slice(-2)}`;
+    return `${key.slice(0, 6)}…${key.slice(-4)}`;
+  };
+
+  const normalizeKey = (item) => ({
+    id: String(item.id || newId()),
+    label: String(item.label || "Tanpa label"),
+    key: String(item.key || ""),
+    active: item.active !== false,
+    createdAt: item.createdAt || new Date().toISOString(),
+    updatedAt: item.updatedAt || new Date().toISOString()
+  });
+
+  const render = () => {
+    const active = state.keys.filter((item) => item.active).length;
+    els.total.textContent = String(state.keys.length);
+    els.active.textContent = String(active);
+    els.inactive.textContent = String(state.keys.length - active);
+
+    if (!state.keys.length) {
+      els.list.innerHTML = '<div class="empty">Belum ada kunci. Tekan <strong>+ Tambah kunci</strong> untuk membuat.</div>';
+      return;
+    }
+
+    els.list.innerHTML = state.keys.map((item) => {
+      const revealed = state.revealed.has(item.id);
+      const value = revealed ? item.key : maskKey(item.key);
+      return `
+        <article class="key-card" data-id="${escapeHtml(item.id)}">
+          <div class="key-main">
+            <div class="key-title">
+              <strong>${escapeHtml(item.label)}</strong>
+              <span class="pill ${item.active ? "active" : "off"}">${item.active ? "Aktif" : "Nonaktif"}</span>
+            </div>
+            <div class="key-value">${escapeHtml(value)}</div>
+          </div>
+          <div class="key-actions">
+            <button class="btn ghost" data-action="reveal">${revealed ? "Sembunyikan" : "Lihat"}</button>
+            <button class="btn" data-action="toggle">${item.active ? "Nonaktifkan" : "Aktifkan"}</button>
+            <button class="btn" data-action="edit">Edit</button>
+            <button class="btn danger" data-action="delete">Hapus</button>
+          </div>
+        </article>`;
+    }).join("");
+
+    els.list.querySelectorAll("[data-action]").forEach((button) => {
+      button.addEventListener("click", () => {
+        const card = button.closest("[data-id]");
+        const item = state.keys.find((key) => key.id === card.dataset.id);
+        if (!item) return;
+        const action = button.dataset.action;
+        if (action === "reveal") {
+          if (state.revealed.has(item.id)) state.revealed.delete(item.id);
+          else state.revealed.add(item.id);
+          render();
+        } else if (action === "toggle") {
+          item.active = !item.active;
+          item.updatedAt = new Date().toISOString();
+          markDirty();
+          render();
+          setStatus("Perubahan belum disimpan.", "");
+        } else if (action === "edit") {
+          openDialog(item);
+        } else if (action === "delete") {
+          if (confirm(`Hapus kunci "${item.label}"?`)) {
+            state.keys = state.keys.filter((key) => key.id !== item.id);
+            state.revealed.delete(item.id);
+            markDirty();
+            render();
+            setStatus("Kunci dihapus dari daftar. Tekan Simpan perubahan untuk menerapkan.", "");
+          }
+        }
+      });
+    });
+  };
+
+  const openDialog = (item = null) => {
+    state.editingId = item?.id || null;
+    els.dialogTitle.textContent = item ? "Edit kunci" : "Tambah kunci";
+    els.label.value = item?.label || "";
+    els.value.value = item?.key || "";
+    els.activeInput.checked = item ? item.active : true;
+    els.dialog.showModal();
+  };
+
+  const load = async () => {
+    readConfig();
+    try {
+      setStatus("Memuat data dari GitHub…");
+      const response = await fetch(
+        `${API}/repos/${state.repo}/contents/${pathUrl()}?ref=${encodeURIComponent(state.branch)}`,
+        { headers: headers() }
+      );
+      if (response.status === 404) {
+        state.sha = null;
+        state.keys = [];
+        state.dirty = true;
+        els.save.disabled = false;
+        render();
+        setStatus("File belum ada. Tambah kunci lalu simpan untuk membuat file baru.", "ok");
+        return;
+      }
+      if (!response.ok) {
+        const body = await response.text();
+        throw new Error(`GitHub ${response.status}: ${body.slice(0, 180)}`);
+      }
+      const data = await response.json();
+      state.sha = data.sha;
+      const parsed = JSON.parse(b64Decode(data.content || ""));
+      state.keys = Array.isArray(parsed.keys) ? parsed.keys.map(normalizeKey) : [];
+      state.dirty = false;
+      els.save.disabled = true;
+      render();
+      setStatus(`Berhasil memuat ${state.keys.length} kunci.`, "ok");
+    } catch (error) {
+      setStatus(error.message || "Gagal memuat data.", "error");
+    }
+  };
+
+  const save = async () => {
+    readConfig();
+    try {
+      if (!state.repo || !state.branch || !state.path) throw new Error("Repository, branch, dan path wajib diisi.");
+      if (state.keys.some((item) => !item.label.trim() || !item.key.trim())) {
+        throw new Error("Setiap kunci wajib memiliki label dan API key.");
+      }
+      setStatus("Menyimpan ke GitHub…");
+      const payload = {
+        version: 1,
+        updatedAt: new Date().toISOString(),
+        keys: state.keys.map((item) => ({
+          id: item.id,
+          label: item.label.trim(),
+          key: item.key.trim(),
+          active: Boolean(item.active),
+          createdAt: item.createdAt,
+          updatedAt: item.updatedAt
+        }))
+      };
+      const body = {
+        message: `Update Gemini API keys (${state.keys.length} kunci)`,
+        content: b64Encode(JSON.stringify(payload, null, 2) + "\n"),
+        branch: state.branch
+      };
+      if (state.sha) body.sha = state.sha;
+
+      const response = await fetch(
+        `${API}/repos/${state.repo}/contents/${pathUrl()}`,
+        { method: "PUT", headers: headers(), body: JSON.stringify(body) }
+      );
+      if (!response.ok) {
+        const errorBody = await response.text();
+        if (response.status === 409) {
+          throw new Error("File berubah di GitHub. Muat ulang data sebelum menyimpan.");
+        }
+        throw new Error(`GitHub ${response.status}: ${errorBody.slice(0, 180)}`);
+      }
+      const data = await response.json();
+      state.sha = data.content?.sha || state.sha;
+      state.dirty = false;
+      els.save.disabled = true;
+      render();
+      setStatus("Perubahan tersimpan di GitHub.", "ok");
+    } catch (error) {
+      setStatus(error.message || "Gagal menyimpan.", "error");
+    }
+  };
+
+  els.load.addEventListener("click", load);
+  els.save.addEventListener("click", save);
+  els.add.addEventListener("click", () => openDialog());
+  els.forget.addEventListener("click", () => {
+    sessionStorage.removeItem("magicnote.gemini.token");
+    els.token.value = "";
+    setStatus("Token dihapus dari sesi ini.");
+  });
+  els.form.addEventListener("submit", (event) => {
+    event.preventDefault();
+    if (event.submitter?.value === "cancel") {
+      els.dialog.close();
+      return;
+    }
+    const label = els.label.value.trim();
+    const key = els.value.value.trim();
+    if (!label || !key) return;
+    if (state.editingId) {
+      const item = state.keys.find((entry) => entry.id === state.editingId);
+      if (item) {
+        item.label = label;
+        item.key = key;
+        item.active = els.activeInput.checked;
+        item.updatedAt = new Date().toISOString();
+      }
+    } else {
+      state.keys.push(normalizeKey({
+        id: newId(),
+        label,
+        key,
+        active: els.activeInput.checked,
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString()
+      }));
+    }
+    markDirty();
+    render();
+    els.dialog.close();
+    setStatus("Perubahan belum disimpan.", "");
+  });
+
+  const savedToken = sessionStorage.getItem("magicnote.gemini.token");
+  if (savedToken) els.token.value = savedToken;
+  els.token.addEventListener("change", () => {
+    const value = token();
+    if (value) sessionStorage.setItem("magicnote.gemini.token", value);
+    else sessionStorage.removeItem("magicnote.gemini.token");
+  });
+  render();
+})();
+</script>
+</body>
+</html>
