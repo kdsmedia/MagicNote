@@ -1,9 +1,9 @@
 {
-  "versionCode": 4,
-  "versionName": "1.2.1",
-  "apkUrl": "https://raw.githubusercontent.com/kdsmedia/MagicNote/main/ALTOMEDIA/MagicNote-1.2.1.apk",
-  "sha256": "01ca8d89252e080fde1e045607694806c6fb09e73bbc11c266e764bf960731bb",
-  "size": 48847815,
-  "changelog": "Target dan compileSdk Android 16 (API 36) untuk memenuhi persyaratan Google Play.",
+  "versionCode": 5,
+  "versionName": "1.2.2",
+  "apkUrl": "https://raw.githubusercontent.com/kdsmedia/MagicNote/main/ALTOMEDIA/MagicNote-1.2.2.apk",
+  "sha256": "396641be2ebec6b8488527bfa9a7065d94c7c464c91c1c077b2e684581ed26ed",
+  "size": 49005685,
+  "changelog": "Ikon aplikasi baru yang lebih profesional, plus target Android 16 (API 36).",
   "mandatory": false
 }
