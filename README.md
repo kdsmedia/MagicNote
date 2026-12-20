@@ -32,6 +32,11 @@ File keystore `android/keystore/ALTOMEDIA.jks` disimpan di repository ini atas p
 - Mode pilih: pilih semua, edit satu catatan, pindahkan ke Sampah, atau batal.
 - Sampah dengan pemulihan, hapus permanen, dan aksi **Urungkan** setelah menghapus.
 - Backup semua catatan + gambar ke satu file ZIP dan restore dari ZIP.
+- Pengingat catatan dengan pemilih tanggal/jam dan notifikasi lokal (WorkManager).
+- Kunci aplikasi dengan biometrik atau kunci layar perangkat.
+- Widget layar utama berisi tiga catatan terbaru dan tombol catatan baru.
+- Catatan cepat dari widget dan terima teks dari menu **Bagikan** aplikasi lain.
+- Template catatan: jurnal, rapat, belanja, ide konten, dan belajar.
 - Halaman tulis dengan judul catatan dan tanggal dibuat/diperbarui otomatis.
 - Ganti background kertas: 8 warna dan 4 motif (garis, kotak, titik, polos).
 - Ganti font catatan: Lora, tulisan tangan, Poppins, Nunito, Merriweather, dan mesin tik.
@@ -84,7 +89,7 @@ cd android
 ./gradlew testDebugUnitTest
 ```
 
-Test mencakup penyimpanan SQLite, folder/tag, Sampah, backup/restore, catatan sangat panjang, serialisasi rich text, sisip link, sisip gambar, autosave, dan pembuatan catatan dari halaman awal.
+Test mencakup penyimpanan SQLite, folder/tag, Sampah, pengingat, preferensi kunci aplikasi, backup/restore, catatan sangat panjang, serialisasi rich text, sisip link, sisip gambar, autosave, dan pembuatan catatan dari halaman awal.
 
 Verifikasi tanda tangan:
 
@@ -105,7 +110,7 @@ Lalu buka `http://localhost:12000`.
 
 ## Struktur
 
-- `android/` — aplikasi Android native Kotlin: `MainActivity`, `EditorActivity`, `NoteAdapter`, SQLite, editor rich text, paper drawable, font lokal, dan resource UI.
+- `android/` — aplikasi Android native Kotlin: `MainActivity`, `EditorActivity`, `NoteAdapter`, SQLite, editor rich text, paper drawable, font lokal, WorkManager untuk pengingat, BiometricPrompt untuk kunci aplikasi, widget layar utama, dan resource UI.
 - `index.html`, `styles.css`, `app.js` — versi web statis.
 - `fonts.css`, `fonts/` — font web (woff2) beserta lisensi SIL OFL.
 - `android/app/src/main/assets/fonts/` — font TTF untuk aplikasi Android.

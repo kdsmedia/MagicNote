@@ -62,7 +62,10 @@ class NoteAdapter(
                 .ifBlank { context.getString(R.string.empty_note) }
             val folderTag = listOfNotNull(
                 note.folder.takeIf { it.isNotBlank() },
-                TagUtils.display(note.tags).takeIf { it.isNotBlank() }
+                TagUtils.display(note.tags).takeIf { it.isNotBlank() },
+                note.reminderAt
+                    ?.takeIf { it > System.currentTimeMillis() }
+                    ?.let { "⏰ " + dateFormat.format(Date(it)) }
             ).joinToString(" · ")
             val deletedAt = note.deletedAt
             binding.date.text = when {

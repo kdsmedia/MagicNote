@@ -119,4 +119,28 @@
     <string name="no_folder">Tanpa folder</string>
     <string name="no_tags">Tanpa tag</string>
     <string name="trash_date">Dihapus %1$s</string>
+
+    <string name="reminder">Pengingat</string>
+    <string name="reminder_set">Atur pengingat</string>
+    <string name="reminder_clear">Hapus pengingat</string>
+    <string name="reminder_saved">Pengingat disimpan.</string>
+    <string name="reminder_removed">Pengingat dihapus.</string>
+    <string name="reminder_past">Pilih waktu di masa depan.</string>
+    <string name="reminder_permission">Izinkan notifikasi agar pengingat terlihat.</string>
+    <string name="reminder_none">Tanpa pengingat</string>
+    <string name="lock_title">Buka MagicNote</string>
+    <string name="lock_subtitle">Verifikasi untuk membuka catatanmu.</string>
+    <string name="lock_unavailable">Perangkat belum mendukung biometrik atau kunci layar.</string>
+    <string name="lock_enabled">Kunci aplikasi diaktifkan.</string>
+    <string name="lock_disabled">Kunci aplikasi dimatikan.</string>
+    <string name="lock_failed">Verifikasi gagal.</string>
+    <string name="app_lock_on">Aktifkan kunci aplikasi</string>
+    <string name="app_lock_off">Matikan kunci aplikasi</string>
+
+    <string name="template">Buat dari template</string>
+    <string name="template_title">Pilih template</string>
+    <string name="widget_name">MagicNote</string>
+    <string name="widget_new">＋ Catatan baru</string>
+    <string name="widget_empty">Belum ada catatan</string>
+    <string name="quick_capture">Catatan cepat</string>
 </resources>

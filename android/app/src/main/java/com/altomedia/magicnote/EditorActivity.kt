@@ -1,6 +1,10 @@
 package com.altomedia.magicnote
 
+import android.Manifest
+import android.app.DatePickerDialog
+import android.app.TimePickerDialog
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.content.res.ColorStateList
 import android.graphics.Color
 import android.graphics.Paint
@@ -8,6 +12,7 @@ import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.graphics.pdf.PdfDocument
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -33,13 +38,16 @@ import com.altomedia.magicnote.databinding.ActivityEditorBinding
 import com.altomedia.magicnote.databinding.DialogLinkBinding
 import com.altomedia.magicnote.util.NoteFonts
 import com.altomedia.magicnote.util.Papers
+import com.altomedia.magicnote.util.Reminders
 import com.altomedia.magicnote.util.RichText
 import com.altomedia.magicnote.util.TagUtils
 import com.altomedia.magicnote.util.applyEdgeToEdge
+import com.altomedia.magicnote.widget.MagicNoteWidgetProvider
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import java.io.ByteArrayOutputStream
 import java.text.DateFormat
 import java.text.SimpleDateFormat
+import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 
@@ -52,6 +60,7 @@ class EditorActivity : AppCompatActivity() {
     private var noteDeleted = false
     private var pendingExportBytes: ByteArray? = null
     private var pendingImageSelection = 0
+    private var pendingReminderTime: Long? = null
 
     private val saveHandler = Handler(Looper.getMainLooper())
     private val saveRunnable = Runnable { saveNote() }
@@ -71,6 +80,17 @@ class EditorActivity : AppCompatActivity() {
     private val pdfExportLauncher = registerForActivityResult(
         ActivityResultContracts.CreateDocument("application/pdf")
     ) { uri -> finishExport(uri, R.string.export_success_pdf) }
+
+    private val notificationPermissionLauncher = registerForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        val at = pendingReminderTime
+        pendingReminderTime = null
+        if (at != null) {
+            if (!granted) toast(getString(R.string.reminder_permission))
+            applyReminder(at)
+        }
+    }
 
     private val imagePicker = registerForActivityResult(ActivityResultContracts.GetContent()) { uri ->
         if (uri == null) return@registerForActivityResult
@@ -119,6 +139,7 @@ class EditorActivity : AppCompatActivity() {
         applyFont()
         updateMeta()
         updateClassification()
+        updateReminderButton()
         updatePin()
         setupWatchers()
 
@@ -170,6 +191,7 @@ class EditorActivity : AppCompatActivity() {
             imagePicker.launch("image/*")
         }
         binding.btnDate.setOnClickListener { insertDate() }
+        binding.btnReminder.setOnClickListener { showReminderDialog() }
         binding.btnFolder.setOnClickListener { showFolderDialog() }
         binding.btnTags.setOnClickListener { showTagsDialog() }
         binding.btnPin.setOnClickListener { togglePin() }
@@ -654,6 +676,98 @@ class EditorActivity : AppCompatActivity() {
         )
     }
 
+    private fun updateReminderButton() {
+        val at = note.reminderAt
+        binding.btnReminder.text = if (at != null) {
+            "⏰ " + SimpleDateFormat("dd/MM HH:mm", Locale("id", "ID")).format(Date(at))
+        } else {
+            getString(R.string.reminder)
+        }
+    }
+
+    private fun showReminderDialog() {
+        val labels = mutableListOf(getString(R.string.reminder_set))
+        if (note.reminderAt != null) labels += getString(R.string.reminder_clear)
+        MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.reminder)
+            .setItems(labels.toTypedArray()) { _, which ->
+                if (which == 0) pickReminderDateTime() else clearReminder()
+            }
+            .setNegativeButton(R.string.cancel, null)
+            .show()
+    }
+
+    private fun pickReminderDateTime() {
+        val calendar = Calendar.getInstance().apply {
+            note.reminderAt?.let { timeInMillis = it }
+        }
+        DatePickerDialog(
+            this,
+            { _, year, month, day ->
+                val selected = Calendar.getInstance().apply {
+                    set(Calendar.YEAR, year)
+                    set(Calendar.MONTH, month)
+                    set(Calendar.DAY_OF_MONTH, day)
+                    set(Calendar.HOUR_OF_DAY, calendar.get(Calendar.HOUR_OF_DAY))
+                    set(Calendar.MINUTE, calendar.get(Calendar.MINUTE))
+                    set(Calendar.SECOND, 0)
+                    set(Calendar.MILLISECOND, 0)
+                }
+                TimePickerDialog(
+                    this,
+                    { _, hour, minute ->
+                        selected.set(Calendar.HOUR_OF_DAY, hour)
+                        selected.set(Calendar.MINUTE, minute)
+                        selected.set(Calendar.SECOND, 0)
+                        selected.set(Calendar.MILLISECOND, 0)
+                        val at = selected.timeInMillis
+                        if (at <= System.currentTimeMillis()) {
+                            toast(getString(R.string.reminder_past))
+                        } else {
+                            requestReminder(at)
+                        }
+                    },
+                    calendar.get(Calendar.HOUR_OF_DAY),
+                    calendar.get(Calendar.MINUTE),
+                    true
+                ).show()
+            },
+            calendar.get(Calendar.YEAR),
+            calendar.get(Calendar.MONTH),
+            calendar.get(Calendar.DAY_OF_MONTH)
+        ).show()
+    }
+
+    private fun requestReminder(at: Long) {
+        if (Build.VERSION.SDK_INT >= 33 &&
+            ContextCompat.checkSelfPermission(
+                this,
+                Manifest.permission.POST_NOTIFICATIONS
+            ) != PackageManager.PERMISSION_GRANTED
+        ) {
+            pendingReminderTime = at
+            notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+        } else {
+            applyReminder(at)
+        }
+    }
+
+    private fun applyReminder(at: Long) {
+        note.reminderAt = at
+        database.update(note)
+        Reminders.schedule(this, note)
+        updateReminderButton()
+        toast(getString(R.string.reminder_saved))
+    }
+
+    private fun clearReminder() {
+        note.reminderAt = null
+        database.update(note)
+        Reminders.cancel(this, note.id)
+        updateReminderButton()
+        toast(getString(R.string.reminder_removed))
+    }
+
     private fun applyPaper() {
         val paper = Papers.color(note.bgColor)
         binding.paperContainer.background =
@@ -769,6 +883,7 @@ class EditorActivity : AppCompatActivity() {
             .setPositiveButton(R.string.delete) { _, _ ->
                 noteDeleted = true
                 saveHandler.removeCallbacks(saveRunnable)
+                Reminders.cancel(this, note.id)
                 database.trash(note.id)
                 setResult(
                     RESULT_OK,
@@ -788,6 +903,7 @@ class EditorActivity : AppCompatActivity() {
 
     override fun onPause() {
         saveNote()
+        MagicNoteWidgetProvider.refresh(this)
         super.onPause()
     }
 

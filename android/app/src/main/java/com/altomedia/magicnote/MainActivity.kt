@@ -4,6 +4,7 @@ import android.content.Intent
 import android.os.Bundle
 import android.text.Spannable
 import android.text.SpannableString
+import android.text.SpannableStringBuilder
 import android.text.style.ForegroundColorSpan
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputMethodManager
@@ -18,8 +19,13 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import com.altomedia.magicnote.data.Note
 import com.altomedia.magicnote.data.NoteDatabase
 import com.altomedia.magicnote.databinding.ActivityMainBinding
+import com.altomedia.magicnote.util.AppLock
 import com.altomedia.magicnote.util.BackupManager
+import com.altomedia.magicnote.util.NoteTemplates
+import com.altomedia.magicnote.util.Reminders
+import com.altomedia.magicnote.util.RichText
 import com.altomedia.magicnote.util.applyEdgeToEdge
+import com.altomedia.magicnote.widget.MagicNoteWidgetProvider
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.snackbar.Snackbar
 import java.text.SimpleDateFormat
@@ -47,6 +53,8 @@ class MainActivity : AppCompatActivity() {
     private var filter = Filter.ALL
     private var filterValue = ""
     private var sort = NoteDatabase.SORT_UPDATED_DESC
+    private var unlocked = false
+    private var intentHandled = false
 
     private val editorLauncher = registerForActivityResult(
         ActivityResultContracts.StartActivityForResult()
@@ -103,12 +111,57 @@ class MainActivity : AppCompatActivity() {
         binding.mainRoot.requestFocus()
 
         database = NoteDatabase(this)
+        Reminders.ensureChannel(this)
         setupBrand()
         setupList()
         setupActions()
         setupSearch()
         setupBackHandling()
         loadNotes()
+        promptUnlockIfNeeded()
+    }
+
+    private fun handleIntent(intent: Intent?) {
+        if (intent == null || intentHandled) return
+        when {
+            intent.getBooleanExtra(EXTRA_NEW_NOTE, false) -> {
+                intentHandled = true
+                intent.removeExtra(EXTRA_NEW_NOTE)
+                createNote()
+            }
+            intent.action == Intent.ACTION_SEND && intent.type == "text/plain" -> {
+                val text = intent.getStringExtra(Intent.EXTRA_TEXT)?.trim().orEmpty()
+                if (text.isNotBlank()) {
+                    intentHandled = true
+                    createNoteFromShare(text, intent.getStringExtra(Intent.EXTRA_SUBJECT))
+                }
+            }
+        }
+    }
+
+    private fun promptUnlockIfNeeded() {
+        if (!AppLock.isEnabled(this)) {
+            unlocked = true
+            handleIntent(intent)
+            return
+        }
+        if (!AppLock.canAuthenticate(this)) {
+            toast(getString(R.string.lock_unavailable))
+            unlocked = true
+            handleIntent(intent)
+            return
+        }
+        AppLock.authenticate(
+            this,
+            onSuccess = {
+                unlocked = true
+                handleIntent(intent)
+            },
+            onFailure = { message ->
+                toast(message.ifBlank { getString(R.string.lock_failed) })
+                finish()
+            }
+        )
     }
 
     private fun setupBrand() {
@@ -218,6 +271,7 @@ class MainActivity : AppCompatActivity() {
         updateEmptyState()
         updateFilterUi()
         updateSelectionUi()
+        MagicNoteWidgetProvider.refresh(this)
     }
 
     private fun updateEmptyState() {
@@ -316,21 +370,104 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun showMoreDialog() {
+        val lockLabel = getString(
+            if (AppLock.isEnabled(this)) R.string.app_lock_off else R.string.app_lock_on
+        )
         val labels = arrayOf(
             getString(R.string.backup),
-            getString(R.string.restore_backup)
+            getString(R.string.restore_backup),
+            getString(R.string.template),
+            lockLabel
         )
         MaterialAlertDialogBuilder(this)
             .setTitle(R.string.more)
             .setItems(labels) { _, which ->
-                if (which == 0) {
-                    backupLauncher.launch("magicnote-backup-${stamp()}.zip")
-                } else {
-                    restoreLauncher.launch(arrayOf("application/zip", "application/octet-stream"))
+                when (which) {
+                    0 -> backupLauncher.launch("magicnote-backup-${stamp()}.zip")
+                    1 -> restoreLauncher.launch(
+                        arrayOf("application/zip", "application/octet-stream")
+                    )
+                    2 -> showTemplateDialog()
+                    else -> toggleAppLock()
                 }
             }
             .setNegativeButton(R.string.cancel, null)
             .show()
+    }
+
+    private fun showTemplateDialog() {
+        val templates = NoteTemplates.all()
+        val labels = templates.map { it.name }.toTypedArray()
+        MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.template_title)
+            .setItems(labels) { _, which ->
+                createNoteFromTemplate(templates[which])
+            }
+            .setNegativeButton(R.string.cancel, null)
+            .show()
+    }
+
+    private fun createNoteFromTemplate(template: com.altomedia.magicnote.util.NoteTemplate) {
+        val now = System.currentTimeMillis()
+        val note = Note(
+            id = UUID.randomUUID().toString(),
+            title = template.title,
+            contentJson = RichText.encode(SpannableStringBuilder(template.body)),
+            plainText = template.body,
+            bgColor = "cream",
+            bgPattern = "lines",
+            font = "lora",
+            pinned = false,
+            createdAt = now,
+            updatedAt = now,
+            folder = if (filter == Filter.FOLDER) filterValue else ""
+        )
+        database.insert(note)
+        openEditor(note.id)
+    }
+
+    private fun createNoteFromShare(text: String, subject: String?) {
+        val now = System.currentTimeMillis()
+        val title = subject?.trim()?.takeIf { it.isNotBlank() }
+            ?: text.lineSequence().firstOrNull()?.trim()?.take(60).orEmpty()
+        val note = Note(
+            id = UUID.randomUUID().toString(),
+            title = title,
+            contentJson = RichText.encode(SpannableStringBuilder(text)),
+            plainText = text,
+            bgColor = "cream",
+            bgPattern = "lines",
+            font = "lora",
+            pinned = false,
+            createdAt = now,
+            updatedAt = now,
+            folder = if (filter == Filter.FOLDER) filterValue else ""
+        )
+        database.insert(note)
+        openEditor(note.id)
+    }
+
+    private fun toggleAppLock() {
+        val enable = !AppLock.isEnabled(this)
+        if (!AppLock.canAuthenticate(this)) {
+            toast(getString(R.string.lock_unavailable))
+            return
+        }
+        AppLock.authenticate(
+            this,
+            onSuccess = {
+                AppLock.setEnabled(this, enable)
+                unlocked = true
+                toast(
+                    getString(
+                        if (enable) R.string.lock_enabled else R.string.lock_disabled
+                    )
+                )
+            },
+            onFailure = { message ->
+                toast(message.ifBlank { getString(R.string.lock_failed) })
+            }
+        )
     }
 
     private fun createNote() {
@@ -522,8 +659,19 @@ class MainActivity : AppCompatActivity() {
         if (::database.isInitialized) loadNotes()
     }
 
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        intentHandled = false
+        handleIntent(intent)
+    }
+
     override fun onDestroy() {
         if (::database.isInitialized) database.close()
         super.onDestroy()
+    }
+
+    companion object {
+        const val EXTRA_NEW_NOTE = "new_note"
     }
 }

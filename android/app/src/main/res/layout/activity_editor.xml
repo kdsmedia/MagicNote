@@ -220,6 +220,13 @@
                 android:layout_height="wrap_content"
                 android:layout_marginEnd="2dp"
                 android:text="@string/date" />
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btn_reminder"
+                style="@style/Widget.MagicNote.ToolbarButton"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="2dp"
+                android:text="@string/reminder" />
             </LinearLayout>
         </LinearLayout>
     </HorizontalScrollView>

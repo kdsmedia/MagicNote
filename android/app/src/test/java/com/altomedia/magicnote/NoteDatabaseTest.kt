@@ -104,6 +104,18 @@ class NoteDatabaseTest {
     }
 
     @Test
+    fun storesAndClearsReminder() {
+        val note = note("note-reminder", "Pengingat", "Isi")
+        database.insert(note)
+
+        database.setReminder(note.id, 1_900_000_000_000L)
+        assertEquals(1_900_000_000_000L, database.getById(note.id)?.reminderAt)
+
+        database.setReminder(note.id, null)
+        assertEquals(null, database.getById(note.id)?.reminderAt)
+    }
+
+    @Test
     fun summaryQueryOnlyLoadsPreviewText() {
         val note = note("note-preview", "Judul", "z".repeat(1_000))
         database.insert(note)
