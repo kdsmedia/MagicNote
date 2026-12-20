@@ -48,11 +48,12 @@ Tests use Robolectric and run on the JVM. They cover SQLite CRUD/search, very lo
 
 Never commit:
 
-- `android/keystore/` (contains `ALTOMEDIA.jks`)
 - `android/keystore.properties` (contains signing passwords)
 - `android/local.properties` (machine-specific SDK path)
 - `android/build/`, `android/app/build/`, `android/.gradle/`
-- `dist/`, `*.apk`, `*.aab`, `*.jks`, `*.keystore`
+- Other `*.jks` / `*.keystore` files
+
+Exception: `android/keystore/ALTOMEDIA.jks` is committed at the owner's explicit request. The repository is public, so treat this key as exposed. Do not use it for a new production app. `keystore.properties` remains ignored and must never be committed.
 
 The release signing config reads `android/keystore.properties`. If that file is absent, the release build is unsigned rather than failing with embedded credentials.
 

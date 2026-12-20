@@ -23,7 +23,7 @@ Sertifikat penandatangan:
 - SHA-1: `2A:B4:39:CC:07:44:DF:98:36:BB:02:D7:36:17:14:D7:B9:2A:13:5F`
 - SHA-256: `F3:A5:C1:EB:1D:2C:B0:C0:92:16:63:B1:19:00:02:7B:6A:A8:95:71:94:93:8F:99:3D:66:2C:C2:4D:67:C3:58`
 
-Keystore dan kata sandinya **tidak disimpan di Git**. File `android/keystore/`, `android/keystore.properties`, dan `android/local.properties` diabaikan oleh `.gitignore`. Simpan salinan keystore di tempat aman; kehilangan file ini membuat aplikasi tidak bisa diperbarui dengan tanda tangan yang sama.
+File keystore `android/keystore/ALTOMEDIA.jks` disimpan di repository ini atas permintaan pemilik. Kata sandi keystore (`android/keystore.properties`) dan `android/local.properties` tetap tidak disimpan di Git. **Karena repository ini publik, keystore tersebut harus dianggap terekspos**; siapa pun yang mengunduhnya berpotensi menandatangani APK atas nama aplikasi ini. Untuk aplikasi produksi baru, gunakan keystore baru dan simpan di tempat aman.
 
 ## Fitur Android native
 
