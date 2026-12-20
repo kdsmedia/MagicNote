@@ -10,5 +10,10 @@ data class Note(
     var font: String,
     var pinned: Boolean,
     val createdAt: Long,
-    var updatedAt: Long
+    var updatedAt: Long,
+    var folder: String = "",
+    var tags: String = "",
+    var deletedAt: Long? = null,
+    var reminderAt: Long? = null,
+    var isPrivate: Boolean = false
 )

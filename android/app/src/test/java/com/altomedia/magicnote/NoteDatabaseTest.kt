@@ -75,6 +75,35 @@ class NoteDatabaseTest {
     }
 
     @Test
+    fun filtersFoldersTagsAndRestoresFromTrash() {
+        val work = note("note-work", "Rapat", "Agenda rapat").copy(
+            folder = "Kerja",
+            tags = "ide,kerja"
+        )
+        val home = note("note-home", "Belanja", "Beli susu").copy(
+            folder = "Rumah",
+            tags = "belanja"
+        )
+        database.insert(work)
+        database.insert(home)
+
+        assertEquals(1, database.getSummaries("", folder = "Kerja").size)
+        assertEquals("note-work", database.getSummaries("", folder = "Kerja").first().id)
+        assertEquals(1, database.getSummaries("", tag = "ide").size)
+        assertEquals(listOf("Kerja", "Rumah"), database.getFolders())
+        assertEquals(listOf("belanja", "ide", "kerja"), database.getTags())
+
+        database.trash(work.id)
+        assertEquals(1, database.getSummaries("").size)
+        assertEquals(1, database.getSummaries("", onlyDeleted = true).size)
+        assertEquals("note-work", database.getSummaries("", onlyDeleted = true).first().id)
+
+        database.restore(work.id)
+        assertEquals(2, database.getSummaries("").size)
+        assertEquals(0, database.getSummaries("", onlyDeleted = true).size)
+    }
+
+    @Test
     fun summaryQueryOnlyLoadsPreviewText() {
         val note = note("note-preview", "Judul", "z".repeat(1_000))
         database.insert(note)

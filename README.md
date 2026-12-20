@@ -27,9 +27,11 @@ File keystore `android/keystore/ALTOMEDIA.jks` disimpan di repository ini atas p
 
 ## Fitur Android native
 
-- Halaman awal berisi daftar catatan, pencarian, dan penyematan (pin).
+- Halaman awal berisi daftar catatan, pencarian, penyematan (pin), folder, tag, filter, dan pengurutan.
 - Tombol **Baru** untuk membuat catatan dan **Pilih** untuk masuk mode pilih banyak.
-- Mode pilih: pilih semua, edit satu catatan, hapus catatan terpilih, atau batal.
+- Mode pilih: pilih semua, edit satu catatan, pindahkan ke Sampah, atau batal.
+- Sampah dengan pemulihan, hapus permanen, dan aksi **Urungkan** setelah menghapus.
+- Backup semua catatan + gambar ke satu file ZIP dan restore dari ZIP.
 - Halaman tulis dengan judul catatan dan tanggal dibuat/diperbarui otomatis.
 - Ganti background kertas: 8 warna dan 4 motif (garis, kotak, titik, polos).
 - Ganti font catatan: Lora, tulisan tangan, Poppins, Nunito, Merriweather, dan mesin tik.
@@ -37,7 +39,7 @@ File keystore `android/keystore/ALTOMEDIA.jks` disimpan di repository ini atas p
 - Sisipkan link dengan teks tampilan sendiri.
 - Sisipkan foto dari galeri. Gambar diperkecil otomatis agar hemat penyimpanan.
 - Sisipkan tanggal hari ini ke dalam catatan.
-- Ekspor catatan menjadi file `.txt` lewat pemilih file Android (SAF).
+- Ekspor catatan ke TXT, Markdown, HTML, atau PDF lewat pemilih file Android (SAF), plus bagikan lewat aplikasi lain.
 - Tersimpan otomatis tanpa tombol simpan, termasuk saat aplikasi dipindah ke background.
 - **Tanpa batas jumlah karakter.** Tidak ada `maxLength`, `LengthFilter`, atau pemotongan isi catatan. Judul dan isi disimpan sebagai `TEXT` di SQLite.
 - Data disimpan di SQLite lokal dan tetap ada setelah aplikasi ditutup, di-refresh, atau dibuka kembali, sampai catatan dihapus.
@@ -82,7 +84,7 @@ cd android
 ./gradlew testDebugUnitTest
 ```
 
-Test mencakup penyimpanan SQLite, catatan sangat panjang, serialisasi rich text, sisip link, sisip gambar, autosave, dan pembuatan catatan dari halaman awal.
+Test mencakup penyimpanan SQLite, folder/tag, Sampah, backup/restore, catatan sangat panjang, serialisasi rich text, sisip link, sisip gambar, autosave, dan pembuatan catatan dari halaman awal.
 
 Verifikasi tanda tangan:
 
@@ -112,4 +114,4 @@ Lalu buka `http://localhost:12000`.
 
 ## Catatan penyimpanan
 
-Android menyimpan catatan di database SQLite `magicnote.db` (tabel `notes`) di penyimpanan internal aplikasi. Gambar disimpan di `files/images/` dan direferensikan dari isi catatan. Menghapus data aplikasi atau meng-uninstal aplikasi akan menghapus catatan. Versi web menyimpan catatan di `localStorage` dengan kunci `magicnotes.v1`; data web dan data Android terpisah karena merupakan dua aplikasi berbeda.
+Android menyimpan catatan di database SQLite `magicnote.db` versi 2 (tabel `notes`) di penyimpanan internal aplikasi. Skema versi 2 menambahkan folder, tag, Sampah (`deleted_at`), pengingat, dan penanda catatan privat; database versi 1 dimigrasikan tanpa menghapus catatan. Gambar disimpan di `files/images/` dan direferensikan dari isi catatan. Menghapus data aplikasi atau meng-uninstal aplikasi akan menghapus catatan. Versi web menyimpan catatan di `localStorage` dengan kunci `magicnotes.v1`; data web dan data Android terpisah karena merupakan dua aplikasi berbeda.

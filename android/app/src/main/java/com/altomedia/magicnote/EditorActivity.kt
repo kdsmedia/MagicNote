@@ -6,14 +6,19 @@ import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
+import android.graphics.pdf.PdfDocument
 import android.net.Uri
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.text.Layout
+import android.text.StaticLayout
+import android.text.TextPaint
 import android.view.Gravity
 import android.view.WindowManager
 import android.view.inputmethod.EditorInfo
 import android.widget.EditText
+import android.widget.FrameLayout
 import android.widget.GridLayout
 import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
@@ -29,8 +34,10 @@ import com.altomedia.magicnote.databinding.DialogLinkBinding
 import com.altomedia.magicnote.util.NoteFonts
 import com.altomedia.magicnote.util.Papers
 import com.altomedia.magicnote.util.RichText
+import com.altomedia.magicnote.util.TagUtils
 import com.altomedia.magicnote.util.applyEdgeToEdge
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import java.io.ByteArrayOutputStream
 import java.text.DateFormat
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -43,11 +50,27 @@ class EditorActivity : AppCompatActivity() {
 
     private var suppressWatcher = false
     private var noteDeleted = false
-    private var pendingExportText: String? = null
+    private var pendingExportBytes: ByteArray? = null
     private var pendingImageSelection = 0
 
     private val saveHandler = Handler(Looper.getMainLooper())
     private val saveRunnable = Runnable { saveNote() }
+
+    private val textExportLauncher = registerForActivityResult(
+        ActivityResultContracts.CreateDocument("text/plain")
+    ) { uri -> finishExport(uri, R.string.export_success_txt) }
+
+    private val markdownExportLauncher = registerForActivityResult(
+        ActivityResultContracts.CreateDocument("text/markdown")
+    ) { uri -> finishExport(uri, R.string.export_success_markdown) }
+
+    private val htmlExportLauncher = registerForActivityResult(
+        ActivityResultContracts.CreateDocument("text/html")
+    ) { uri -> finishExport(uri, R.string.export_success_html) }
+
+    private val pdfExportLauncher = registerForActivityResult(
+        ActivityResultContracts.CreateDocument("application/pdf")
+    ) { uri -> finishExport(uri, R.string.export_success_pdf) }
 
     private val imagePicker = registerForActivityResult(ActivityResultContracts.GetContent()) { uri ->
         if (uri == null) return@registerForActivityResult
@@ -62,24 +85,6 @@ class EditorActivity : AppCompatActivity() {
             toast(getString(R.string.image_failed))
         }
     }
-
-    private val exportLauncher =
-        registerForActivityResult(ActivityResultContracts.CreateDocument("text/plain")) { uri ->
-            val text = pendingExportText
-            pendingExportText = null
-            if (uri == null || text == null) {
-                toast(getString(R.string.export_cancelled))
-                return@registerForActivityResult
-            }
-            try {
-                contentResolver.openOutputStream(uri)?.use {
-                    it.write(text.toByteArray(Charsets.UTF_8))
-                }
-                toast(getString(R.string.export_success))
-            } catch (error: Exception) {
-                toast(getString(R.string.export_failed))
-            }
-        }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -113,6 +118,7 @@ class EditorActivity : AppCompatActivity() {
         applyPaper()
         applyFont()
         updateMeta()
+        updateClassification()
         updatePin()
         setupWatchers()
 
@@ -164,8 +170,10 @@ class EditorActivity : AppCompatActivity() {
             imagePicker.launch("image/*")
         }
         binding.btnDate.setOnClickListener { insertDate() }
+        binding.btnFolder.setOnClickListener { showFolderDialog() }
+        binding.btnTags.setOnClickListener { showTagsDialog() }
         binding.btnPin.setOnClickListener { togglePin() }
-        binding.btnExport.setOnClickListener { exportNote() }
+        binding.btnExport.setOnClickListener { showExportDialog() }
         binding.btnDelete.setOnClickListener { confirmDelete() }
     }
 
@@ -416,20 +424,204 @@ class EditorActivity : AppCompatActivity() {
         return value
     }
 
-    private fun exportNote() {
+    private fun showExportDialog() {
+        val labels = arrayOf(
+            getString(R.string.export_txt),
+            getString(R.string.export_markdown),
+            getString(R.string.export_html),
+            getString(R.string.export_pdf),
+            getString(R.string.share)
+        )
+        MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.export_choose_format)
+            .setItems(labels) { _, which ->
+                when (which) {
+                    0 -> exportTxt()
+                    1 -> exportMarkdown()
+                    2 -> exportHtml()
+                    3 -> exportPdf()
+                    else -> shareNote()
+                }
+            }
+            .setNegativeButton(R.string.cancel, null)
+            .show()
+    }
+
+    private fun exportTxt() {
         saveNote()
-        val title = note.title.trim().ifBlank { getString(R.string.untitled) }
-        val body = RichText.plainText(binding.editor.text)
-        val header = buildString {
-            appendLine(title)
-            appendLine("=".repeat(title.length.coerceIn(12, 60)))
+        pendingExportBytes = buildTextExport().toByteArray(Charsets.UTF_8)
+        textExportLauncher.launch(exportFileName("txt"))
+    }
+
+    private fun exportMarkdown() {
+        saveNote()
+        pendingExportBytes = buildMarkdownExport().toByteArray(Charsets.UTF_8)
+        markdownExportLauncher.launch(exportFileName("md"))
+    }
+
+    private fun exportHtml() {
+        saveNote()
+        pendingExportBytes = buildHtmlExport().toByteArray(Charsets.UTF_8)
+        htmlExportLauncher.launch(exportFileName("html"))
+    }
+
+    private fun exportPdf() {
+        saveNote()
+        try {
+            pendingExportBytes = buildPdfExport()
+            pdfExportLauncher.launch(exportFileName("pdf"))
+        } catch (error: Exception) {
+            toast(getString(R.string.export_failed))
+        }
+    }
+
+    private fun shareNote() {
+        saveNote()
+        val title = noteTitle()
+        val intent = Intent(Intent.ACTION_SEND).apply {
+            type = "text/plain"
+            putExtra(Intent.EXTRA_SUBJECT, title)
+            putExtra(Intent.EXTRA_TEXT, buildTextExport())
+        }
+        startActivity(Intent.createChooser(intent, getString(R.string.share_chooser)))
+    }
+
+    private fun finishExport(uri: Uri?, successRes: Int) {
+        val bytes = pendingExportBytes
+        pendingExportBytes = null
+        if (uri == null || bytes == null) {
+            toast(getString(R.string.export_cancelled))
+            return
+        }
+        try {
+            contentResolver.openOutputStream(uri)?.use { it.write(bytes) }
+            toast(getString(successRes))
+        } catch (error: Exception) {
+            toast(getString(R.string.export_failed))
+        }
+    }
+
+    private fun exportFileName(extension: String): String =
+        "${slug(noteTitle())}-${stamp(note.updatedAt)}.$extension"
+
+    private fun noteTitle(): String =
+        note.title.trim().ifBlank { getString(R.string.untitled) }
+
+    private fun exportBody(): String =
+        RichText.plainText(binding.editor.text).ifBlank { getString(R.string.empty_note) }
+
+    private fun exportHeader(): String = buildString {
+        appendLine(noteTitle())
+        appendLine("=".repeat(noteTitle().length.coerceIn(12, 60)))
+        appendLine("Dibuat: ${formatFull(note.createdAt)}")
+        appendLine("Diperbarui: ${formatFull(note.updatedAt)}")
+        if (note.folder.isNotBlank()) appendLine("Folder: ${note.folder}")
+        val tags = TagUtils.parse(note.tags)
+        if (tags.isNotEmpty()) appendLine("Tag: ${tags.joinToString(" ") { "#$it" }}")
+        appendLine()
+    }
+
+    private fun buildTextExport(): String = "${exportHeader()}\n${exportBody()}\n"
+
+    private fun buildMarkdownExport(): String = buildString {
+        appendLine("# ${noteTitle()}")
+        appendLine()
+        appendLine("Dibuat: ${formatFull(note.createdAt)}")
+        appendLine("Diperbarui: ${formatFull(note.updatedAt)}")
+        if (note.folder.isNotBlank()) appendLine("Folder: ${note.folder}")
+        val tags = TagUtils.parse(note.tags)
+        if (tags.isNotEmpty()) appendLine("Tag: ${tags.joinToString(" ") { "#$it" }}")
+        appendLine()
+        appendLine(exportBody())
+    }
+
+    private fun buildHtmlExport(): String {
+        val body = escapeHtml(exportBody()).replace("\n", "<br>")
+        val folder = if (note.folder.isBlank()) "" else
+            "<p><strong>Folder:</strong> ${escapeHtml(note.folder)}</p>"
+        val tags = TagUtils.parse(note.tags)
+        val tagLine = if (tags.isEmpty()) "" else
+            "<p><strong>Tag:</strong> ${escapeHtml(tags.joinToString(" ") { "#$it" })}</p>"
+        return buildString {
+            appendLine("<!doctype html>")
+            appendLine("<html lang=\"id\"><head><meta charset=\"utf-8\">")
+            appendLine("<meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">")
+            appendLine("<title>${escapeHtml(noteTitle())}</title>")
+            appendLine("<style>body{font-family:Georgia,serif;line-height:1.65;max-width:760px;margin:40px auto;padding:0 20px;color:#2f2b26;background:#f4efe4}h1{line-height:1.2}small{color:#7a7368}</style>")
+            appendLine("</head><body>")
+            appendLine("<h1>${escapeHtml(noteTitle())}</h1>")
+            appendLine("<p><small>Dibuat: ${escapeHtml(formatFull(note.createdAt))}<br>Diperbarui: ${escapeHtml(formatFull(note.updatedAt))}</small></p>")
+            appendLine(folder)
+            appendLine(tagLine)
+            appendLine("<hr>")
+            appendLine("<p>$body</p>")
+            appendLine("</body></html>")
+        }
+    }
+
+    private fun buildPdfExport(): ByteArray {
+        val content = buildString {
+            appendLine(noteTitle())
+            appendLine()
             appendLine("Dibuat: ${formatFull(note.createdAt)}")
             appendLine("Diperbarui: ${formatFull(note.updatedAt)}")
+            if (note.folder.isNotBlank()) appendLine("Folder: ${note.folder}")
+            val tags = TagUtils.parse(note.tags)
+            if (tags.isNotEmpty()) appendLine("Tag: ${tags.joinToString(" ") { "#$it" }}")
             appendLine()
+            append(exportBody())
         }
-        pendingExportText = "$header\n${body.ifBlank { getString(R.string.empty_note) }}\n"
-        exportLauncher.launch("${slug(title)}-${stamp(note.updatedAt)}.txt")
+        val paper = Papers.color(note.bgColor)
+        val pageWidth = 595
+        val pageHeight = 842
+        val margin = 40f
+        val paint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
+            textSize = 12f
+            color = if (paper.dark) Color.parseColor("#F4EFE4") else Color.parseColor("#2F2B26")
+            typeface = NoteFonts.typeface(this@EditorActivity, note.font)
+        }
+        val layout = StaticLayout.Builder.obtain(
+            content,
+            0,
+            content.length,
+            paint,
+            (pageWidth - margin * 2).toInt()
+        )
+            .setLineSpacing(4f, 1f)
+            .setAlignment(Layout.Alignment.ALIGN_NORMAL)
+            .build()
+
+        val document = PdfDocument()
+        val pageContentHeight = (pageHeight - margin * 2).toInt()
+        var top = 0
+        var pageNumber = 1
+        while (top < layout.height) {
+            val page = document.startPage(
+                PdfDocument.PageInfo.Builder(pageWidth, pageHeight, pageNumber).create()
+            )
+            val canvas = page.canvas
+            canvas.drawColor(paper.color)
+            canvas.save()
+            canvas.translate(margin, margin)
+            canvas.clipRect(0f, 0f, (pageWidth - margin * 2), pageContentHeight.toFloat())
+            canvas.translate(0f, -top.toFloat())
+            layout.draw(canvas)
+            canvas.restore()
+            document.finishPage(page)
+            top += pageContentHeight
+            pageNumber++
+        }
+        val output = ByteArrayOutputStream()
+        document.writeTo(output)
+        document.close()
+        return output.toByteArray()
     }
+
+    private fun escapeHtml(value: String): String = value
+        .replace("&", "&amp;")
+        .replace("<", "&lt;")
+        .replace(">", "&gt;")
+        .replace("\"", "&quot;")
 
     private fun slug(value: String): String {
         val normalized = value.lowercase(Locale.ROOT)
@@ -470,9 +662,9 @@ class EditorActivity : AppCompatActivity() {
         val muted = ContextCompat.getColor(this, R.color.magicnote_muted)
         val bodyColor = if (paper.dark) Color.parseColor("#F4EFE4") else ink
         val bodyHint = if (paper.dark) Color.parseColor("#B9B4AA") else muted
-        binding.titleInput.setTextColor(ink)
-        binding.titleInput.setHintTextColor(muted)
-        binding.meta.setTextColor(muted)
+        binding.titleInput.setTextColor(bodyColor)
+        binding.titleInput.setHintTextColor(bodyHint)
+        binding.meta.setTextColor(bodyHint)
         binding.editor.setTextColor(bodyColor)
         binding.editor.setHintTextColor(bodyHint)
     }
@@ -487,6 +679,57 @@ class EditorActivity : AppCompatActivity() {
             formatFull(note.createdAt),
             formatFull(note.updatedAt)
         )
+    }
+
+    private fun updateClassification() {
+        binding.btnFolder.text = note.folder.ifBlank { getString(R.string.folder_title) }
+        binding.btnTags.text = TagUtils.display(note.tags).ifBlank { getString(R.string.tags_title) }
+    }
+
+    private fun showFolderDialog() {
+        val input = EditText(this).apply {
+            hint = getString(R.string.folder_hint)
+            setText(note.folder)
+            setSelection(text.length)
+            setSingleLine(true)
+        }
+        val container = FrameLayout(this).apply {
+            setPadding(dp(20), dp(8), dp(20), 0)
+            addView(input)
+        }
+        MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.folder_title)
+            .setView(container)
+            .setNegativeButton(R.string.cancel, null)
+            .setPositiveButton(R.string.save) { _, _ ->
+                note.folder = input.text?.toString()?.trim().orEmpty()
+                updateClassification()
+                scheduleSave()
+            }
+            .show()
+    }
+
+    private fun showTagsDialog() {
+        val input = EditText(this).apply {
+            hint = getString(R.string.tags_hint)
+            setText(note.tags)
+            setSelection(text.length)
+            setSingleLine(true)
+        }
+        val container = FrameLayout(this).apply {
+            setPadding(dp(20), dp(8), dp(20), 0)
+            addView(input)
+        }
+        MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.tags_title)
+            .setView(container)
+            .setNegativeButton(R.string.cancel, null)
+            .setPositiveButton(R.string.save) { _, _ ->
+                note.tags = TagUtils.join(input.text?.toString())
+                updateClassification()
+                scheduleSave()
+            }
+            .show()
     }
 
     private fun scheduleSave() {
@@ -526,7 +769,11 @@ class EditorActivity : AppCompatActivity() {
             .setPositiveButton(R.string.delete) { _, _ ->
                 noteDeleted = true
                 saveHandler.removeCallbacks(saveRunnable)
-                database.delete(note.id)
+                database.trash(note.id)
+                setResult(
+                    RESULT_OK,
+                    Intent().putExtra(EXTRA_DELETED_ID, note.id)
+                )
                 finish()
             }
             .show()
@@ -552,5 +799,6 @@ class EditorActivity : AppCompatActivity() {
 
     companion object {
         const val EXTRA_NOTE_ID = "note_id"
+        const val EXTRA_DELETED_ID = "deleted_id"
     }
 }

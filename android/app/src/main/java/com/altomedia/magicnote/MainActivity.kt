@@ -7,7 +7,9 @@ import android.text.SpannableString
 import android.text.style.ForegroundColorSpan
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputMethodManager
+import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import androidx.core.view.isVisible
@@ -16,11 +18,24 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import com.altomedia.magicnote.data.Note
 import com.altomedia.magicnote.data.NoteDatabase
 import com.altomedia.magicnote.databinding.ActivityMainBinding
+import com.altomedia.magicnote.util.BackupManager
 import com.altomedia.magicnote.util.applyEdgeToEdge
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import com.google.android.material.snackbar.Snackbar
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 import java.util.UUID
 
 class MainActivity : AppCompatActivity() {
+    private enum class Filter { ALL, PINNED, TRASH, FOLDER, TAG }
+
+    private data class FilterOption(
+        val type: Filter,
+        val value: String,
+        val label: String
+    )
+
     private lateinit var binding: ActivityMainBinding
     private lateinit var database: NoteDatabase
     private lateinit var adapter: NoteAdapter
@@ -29,6 +44,55 @@ class MainActivity : AppCompatActivity() {
     private var selectMode = false
     private var query = ""
     private var visibleNotes: List<Note> = emptyList()
+    private var filter = Filter.ALL
+    private var filterValue = ""
+    private var sort = NoteDatabase.SORT_UPDATED_DESC
+
+    private val editorLauncher = registerForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        val deletedId = result.data?.getStringExtra(EditorActivity.EXTRA_DELETED_ID)
+        if (result.resultCode == RESULT_OK && deletedId != null) {
+            showUndoSnackbar(listOf(deletedId), getString(R.string.moved_to_trash))
+        }
+        loadNotes()
+    }
+
+    private val backupLauncher = registerForActivityResult(
+        ActivityResultContracts.CreateDocument("application/zip")
+    ) { uri ->
+        if (uri == null) return@registerForActivityResult
+        try {
+            contentResolver.openOutputStream(uri)?.use { output ->
+                BackupManager.backup(this, database, output)
+            }
+            toast(getString(R.string.backup_success))
+        } catch (error: Exception) {
+            toast(getString(R.string.backup_failed))
+        }
+    }
+
+    private val restoreLauncher = registerForActivityResult(
+        ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri == null) return@registerForActivityResult
+        MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.restore_confirm_title)
+            .setMessage(R.string.restore_confirm_message)
+            .setNegativeButton(R.string.cancel, null)
+            .setPositiveButton(R.string.restore) { _, _ ->
+                try {
+                    val count = contentResolver.openInputStream(uri)?.use { input ->
+                        BackupManager.restore(this, database, input)
+                    } ?: 0
+                    loadNotes()
+                    toast(getString(R.string.restore_success, count))
+                } catch (error: Exception) {
+                    toast(getString(R.string.restore_failed))
+                }
+            }
+            .show()
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -61,7 +125,11 @@ class MainActivity : AppCompatActivity() {
     private fun setupList() {
         adapter = NoteAdapter(
             onClick = { note ->
-                if (selectMode) toggleSelection(note.id) else openEditor(note.id)
+                when {
+                    selectMode -> toggleSelection(note.id)
+                    filter == Filter.TRASH -> showTrashItemDialog(note)
+                    else -> openEditor(note.id)
+                }
             },
             onLongClick = { note ->
                 if (!selectMode) {
@@ -82,10 +150,20 @@ class MainActivity : AppCompatActivity() {
         binding.btnSelect.setOnClickListener { setSelectMode(!selectMode) }
         binding.btnCancelSelect.setOnClickListener { setSelectMode(false) }
         binding.btnSelectAll.setOnClickListener { toggleSelectAll() }
+        binding.btnFilter.setOnClickListener { showFilterDialog() }
+        binding.btnSort.setOnClickListener { showSortDialog() }
+        binding.btnMore.setOnClickListener { showMoreDialog() }
         binding.btnEditSelected.setOnClickListener {
-            selectedIds.firstOrNull()?.let { openEditor(it) }
+            if (filter == Filter.TRASH) {
+                restoreSelected()
+            } else {
+                selectedIds.firstOrNull()?.let { openEditor(it) }
+            }
         }
-        binding.btnDeleteSelected.setOnClickListener { confirmDeleteSelected() }
+        binding.btnDeleteSelected.setOnClickListener {
+            if (filter == Filter.TRASH) confirmPermanentDeleteSelected()
+            else confirmTrashSelected()
+        }
     }
 
     private fun setupSearch() {
@@ -110,32 +188,156 @@ class MainActivity : AppCompatActivity() {
     private fun setupBackHandling() {
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
-                if (selectMode) {
-                    setSelectMode(false)
-                } else {
-                    isEnabled = false
-                    onBackPressedDispatcher.onBackPressed()
+                when {
+                    selectMode -> setSelectMode(false)
+                    filter != Filter.ALL -> setFilter(Filter.ALL, "")
+                    else -> {
+                        isEnabled = false
+                        onBackPressedDispatcher.onBackPressed()
+                    }
                 }
             }
         })
     }
 
     private fun loadNotes() {
-        visibleNotes = database.getSummaries(query)
+        visibleNotes = when (filter) {
+            Filter.ALL -> database.getSummaries(query, sort = sort)
+            Filter.PINNED -> database.getSummaries(query, pinnedOnly = true, sort = sort)
+            Filter.TRASH -> database.getSummaries(
+                query,
+                onlyDeleted = true,
+                sort = NoteDatabase.SORT_UPDATED_DESC
+            )
+            Filter.FOLDER -> database.getSummaries(query, folder = filterValue, sort = sort)
+            Filter.TAG -> database.getSummaries(query, tag = filterValue, sort = sort)
+        }
         adapter.submitList(visibleNotes)
         binding.emptyState.isVisible = visibleNotes.isEmpty()
         binding.notesList.isVisible = visibleNotes.isNotEmpty()
-        binding.emptyTitle.setText(
-            if (query.isBlank()) R.string.empty_title else R.string.empty_search_title
-        )
-        binding.emptyText.setText(
-            if (query.isBlank()) R.string.empty_text else R.string.empty_search_text
-        )
-        binding.btnEmptyNew.isVisible = query.isBlank()
+        updateEmptyState()
+        updateFilterUi()
         updateSelectionUi()
     }
 
+    private fun updateEmptyState() {
+        when {
+            filter == Filter.TRASH -> {
+                binding.emptyTitle.setText(R.string.empty_trash_title)
+                binding.emptyText.setText(R.string.empty_trash_text)
+            }
+            query.isNotBlank() -> {
+                binding.emptyTitle.setText(R.string.empty_search_title)
+                binding.emptyText.setText(R.string.empty_search_text)
+            }
+            else -> {
+                binding.emptyTitle.setText(R.string.empty_title)
+                binding.emptyText.setText(R.string.empty_text)
+            }
+        }
+        binding.btnEmptyNew.isVisible = filter != Filter.TRASH && query.isBlank()
+    }
+
+    private fun updateFilterUi() {
+        binding.filterStatus.text = when (filter) {
+            Filter.ALL -> getString(R.string.filter_all)
+            Filter.PINNED -> getString(R.string.filter_pinned)
+            Filter.TRASH -> getString(R.string.filter_trash)
+            Filter.FOLDER -> getString(R.string.filter_folder, filterValue)
+            Filter.TAG -> getString(R.string.filter_tag, filterValue)
+        }
+        binding.btnNew.isVisible = filter != Filter.TRASH
+        binding.btnSort.isEnabled = filter != Filter.TRASH
+        binding.btnSort.alpha = if (filter == Filter.TRASH) 0.38f else 1f
+    }
+
+    private fun setFilter(type: Filter, value: String) {
+        filter = type
+        filterValue = value
+        if (selectMode) setSelectMode(false)
+        loadNotes()
+    }
+
+    private fun buildFilterOptions(): List<FilterOption> {
+        val options = mutableListOf(
+            FilterOption(Filter.ALL, "", getString(R.string.filter_all)),
+            FilterOption(Filter.PINNED, "", getString(R.string.filter_pinned)),
+            FilterOption(Filter.TRASH, "", getString(R.string.filter_trash))
+        )
+        database.getFolders().forEach { folder ->
+            options += FilterOption(Filter.FOLDER, folder, getString(R.string.filter_folder, folder))
+        }
+        database.getTags().forEach { tag ->
+            options += FilterOption(Filter.TAG, tag, getString(R.string.filter_tag, tag))
+        }
+        return options
+    }
+
+    private fun showFilterDialog() {
+        val options = buildFilterOptions()
+        val labels = options.map { it.label }.toTypedArray()
+        val current = options.indexOfFirst {
+            it.type == filter && it.value == filterValue
+        }.coerceAtLeast(0)
+        MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.filter)
+            .setSingleChoiceItems(labels, current) { dialog, which ->
+                val option = options[which]
+                dialog.dismiss()
+                setFilter(option.type, option.value)
+            }
+            .setNegativeButton(R.string.cancel, null)
+            .show()
+    }
+
+    private fun showSortDialog() {
+        val labels = arrayOf(
+            getString(R.string.sort_updated_desc),
+            getString(R.string.sort_updated_asc),
+            getString(R.string.sort_title_asc),
+            getString(R.string.sort_title_desc)
+        )
+        val values = arrayOf(
+            NoteDatabase.SORT_UPDATED_DESC,
+            NoteDatabase.SORT_UPDATED_ASC,
+            NoteDatabase.SORT_TITLE_ASC,
+            NoteDatabase.SORT_TITLE_DESC
+        )
+        val current = values.indexOf(sort).coerceAtLeast(0)
+        MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.sort)
+            .setSingleChoiceItems(labels, current) { dialog, which ->
+                sort = values[which]
+                dialog.dismiss()
+                loadNotes()
+            }
+            .setNegativeButton(R.string.cancel, null)
+            .show()
+    }
+
+    private fun showMoreDialog() {
+        val labels = arrayOf(
+            getString(R.string.backup),
+            getString(R.string.restore_backup)
+        )
+        MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.more)
+            .setItems(labels) { _, which ->
+                if (which == 0) {
+                    backupLauncher.launch("magicnote-backup-${stamp()}.zip")
+                } else {
+                    restoreLauncher.launch(arrayOf("application/zip", "application/octet-stream"))
+                }
+            }
+            .setNegativeButton(R.string.cancel, null)
+            .show()
+    }
+
     private fun createNote() {
+        if (filter == Filter.TRASH) {
+            filter = Filter.ALL
+            filterValue = ""
+        }
         val now = System.currentTimeMillis()
         val note = Note(
             id = UUID.randomUUID().toString(),
@@ -147,20 +349,22 @@ class MainActivity : AppCompatActivity() {
             font = "lora",
             pinned = false,
             createdAt = now,
-            updatedAt = now
+            updatedAt = now,
+            folder = if (filter == Filter.FOLDER) filterValue else ""
         )
         database.insert(note)
         openEditor(note.id)
     }
 
     private fun openEditor(id: String) {
-        startActivity(
+        editorLauncher.launch(
             Intent(this, EditorActivity::class.java)
                 .putExtra(EditorActivity.EXTRA_NOTE_ID, id)
         )
     }
 
     private fun togglePin(note: Note) {
+        if (note.deletedAt != null) return
         database.setPinned(note.id, !note.pinned)
         loadNotes()
     }
@@ -197,10 +401,16 @@ class MainActivity : AppCompatActivity() {
     private fun updateSelectionUi() {
         binding.selectBar.isVisible = selectMode
         binding.selectCount.text = getString(R.string.select_count, selectedIds.size)
-        binding.btnEditSelected.isEnabled = selectedIds.size == 1
+        val trash = filter == Filter.TRASH
+        binding.btnEditSelected.isEnabled =
+            if (trash) selectedIds.isNotEmpty() else selectedIds.size == 1
         binding.btnDeleteSelected.isEnabled = selectedIds.isNotEmpty()
-        binding.btnEditSelected.alpha = if (selectedIds.size == 1) 1f else 0.38f
+        binding.btnEditSelected.alpha = if (binding.btnEditSelected.isEnabled) 1f else 0.38f
         binding.btnDeleteSelected.alpha = if (selectedIds.isNotEmpty()) 1f else 0.38f
+        binding.btnEditSelected.setText(if (trash) R.string.restore else R.string.edit)
+        binding.btnDeleteSelected.setText(
+            if (trash) R.string.delete_permanently else R.string.delete
+        )
         binding.btnSelectAll.isEnabled = visibleNotes.isNotEmpty()
         binding.btnSelectAll.alpha = if (visibleNotes.isNotEmpty()) 1f else 0.38f
         binding.btnSelectAll.setText(
@@ -212,23 +422,99 @@ class MainActivity : AppCompatActivity() {
         )
     }
 
-    private fun confirmDeleteSelected() {
+    private fun confirmTrashSelected() {
         if (selectedIds.isEmpty()) return
+        val ids = selectedIds.toList()
         MaterialAlertDialogBuilder(this)
-            .setTitle(R.string.delete_selected_title)
-            .setMessage(getString(R.string.delete_selected_message, selectedIds.size))
+            .setTitle(R.string.trash_selected_title)
+            .setMessage(getString(R.string.trash_selected_message, ids.size))
             .setNegativeButton(R.string.cancel, null)
             .setPositiveButton(R.string.delete) { _, _ ->
-                database.deleteMany(selectedIds.toList())
+                database.trashMany(ids)
+                setSelectMode(false)
+                loadNotes()
+                showUndoSnackbar(ids, getString(R.string.moved_to_trash))
+            }
+            .show()
+    }
+
+    private fun confirmPermanentDeleteSelected() {
+        if (selectedIds.isEmpty()) return
+        val ids = selectedIds.toList()
+        MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.delete_permanently_title)
+            .setMessage(getString(R.string.delete_permanently_message, ids.size))
+            .setNegativeButton(R.string.cancel, null)
+            .setPositiveButton(R.string.delete_permanently) { _, _ ->
+                database.deleteMany(ids)
                 setSelectMode(false)
                 loadNotes()
             }
             .show()
     }
 
+    private fun restoreSelected() {
+        if (selectedIds.isEmpty()) return
+        val ids = selectedIds.toList()
+        database.restoreMany(ids)
+        setSelectMode(false)
+        loadNotes()
+        toast(getString(R.string.restored))
+    }
+
+    private fun showTrashItemDialog(note: Note) {
+        val labels = arrayOf(
+            getString(R.string.restore),
+            getString(R.string.delete_permanently)
+        )
+        MaterialAlertDialogBuilder(this)
+            .setTitle(note.title.ifBlank { getString(R.string.untitled) })
+            .setMessage(R.string.trash_item_message)
+            .setItems(labels) { _, which ->
+                if (which == 0) {
+                    database.restore(note.id)
+                    loadNotes()
+                    toast(getString(R.string.restored))
+                } else {
+                    confirmPermanentDelete(note)
+                }
+            }
+            .setNegativeButton(R.string.cancel, null)
+            .show()
+    }
+
+    private fun confirmPermanentDelete(note: Note) {
+        MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.delete_permanently_title)
+            .setMessage(R.string.delete_permanently_single)
+            .setNegativeButton(R.string.cancel, null)
+            .setPositiveButton(R.string.delete_permanently) { _, _ ->
+                database.delete(note.id)
+                loadNotes()
+            }
+            .show()
+    }
+
+    private fun showUndoSnackbar(ids: List<String>, message: String) {
+        Snackbar.make(binding.mainRoot, message, Snackbar.LENGTH_LONG)
+            .setAction(R.string.undo) {
+                database.restoreMany(ids)
+                loadNotes()
+                toast(getString(R.string.restored))
+            }
+            .show()
+    }
+
+    private fun stamp(): String =
+        SimpleDateFormat("yyyyMMdd-HHmm", Locale.US).format(Date())
+
     private fun hideKeyboard() {
         val manager = getSystemService(INPUT_METHOD_SERVICE) as InputMethodManager
         manager.hideSoftInputFromWindow(binding.searchInput.windowToken, 0)
+    }
+
+    private fun toast(message: String) {
+        Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
     }
 
     override fun onResume() {

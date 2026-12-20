@@ -11,6 +11,7 @@ import androidx.recyclerview.widget.RecyclerView
 import com.altomedia.magicnote.data.Note
 import com.altomedia.magicnote.databinding.ItemNoteBinding
 import com.altomedia.magicnote.util.Papers
+import com.altomedia.magicnote.util.TagUtils
 import java.text.DateFormat
 import java.util.Date
 import java.util.Locale
@@ -59,12 +60,25 @@ class NoteAdapter(
                 .replace('\n', ' ')
                 .trim()
                 .ifBlank { context.getString(R.string.empty_note) }
-            binding.date.text = dateFormat.format(Date(note.updatedAt))
+            val folderTag = listOfNotNull(
+                note.folder.takeIf { it.isNotBlank() },
+                TagUtils.display(note.tags).takeIf { it.isNotBlank() }
+            ).joinToString(" · ")
+            val deletedAt = note.deletedAt
+            binding.date.text = when {
+                deletedAt != null -> context.getString(
+                    R.string.trash_date,
+                    dateFormat.format(Date(deletedAt))
+                )
+                folderTag.isBlank() -> dateFormat.format(Date(note.updatedAt))
+                else -> "${dateFormat.format(Date(note.updatedAt))} · $folderTag"
+            }
             binding.colorStrip.setBackgroundColor(Papers.color(note.bgColor).color)
 
-            binding.btnPin.isVisible = !selectMode
+            binding.btnPin.isVisible = !selectMode && note.deletedAt == null
             binding.checkbox.isVisible = selectMode
             binding.checkbox.isChecked = selectedIds.contains(note.id)
+            binding.noteCard.alpha = if (deletedAt != null) 0.82f else 1f
 
             binding.noteCard.strokeColor = ContextCompat.getColor(
                 context,
