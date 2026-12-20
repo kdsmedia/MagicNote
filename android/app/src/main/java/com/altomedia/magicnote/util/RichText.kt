@@ -12,11 +12,13 @@ import android.net.Uri
 import android.text.Editable
 import android.text.Spannable
 import android.text.SpannableStringBuilder
+import android.text.style.BackgroundColorSpan
 import android.text.style.ForegroundColorSpan
 import android.text.style.ImageSpan
 import android.text.style.StrikethroughSpan
 import android.text.style.StyleSpan
 import android.text.style.UnderlineSpan
+import android.text.style.TypefaceSpan
 import android.text.style.URLSpan
 import android.widget.EditText
 import org.json.JSONArray
@@ -35,6 +37,7 @@ object RichText {
         val italic: Boolean,
         val underline: Boolean,
         val strike: Boolean,
+        val code: Boolean,
         val color: Int?,
         val link: String?
     )
@@ -67,6 +70,7 @@ object RichText {
             if (style.italic) run.put("italic", true)
             if (style.underline) run.put("underline", true)
             if (style.strike) run.put("strike", true)
+            if (style.code) run.put("code", true)
             if (style.color != null) run.put("color", style.color)
             if (!style.link.isNullOrBlank()) run.put("link", style.link)
             runs.put(run)
@@ -120,6 +124,10 @@ object RichText {
             }
             if (run.optBoolean("strike")) {
                 builder.setSpan(StrikethroughSpan(), start, end, FLAGS)
+            }
+            if (run.optBoolean("code")) {
+                builder.setSpan(TypefaceSpan("monospace"), start, end, FLAGS)
+                builder.setSpan(BackgroundColorSpan(0xFFEFEAFF.toInt()), start, end, FLAGS)
             }
             if (run.has("color")) {
                 builder.setSpan(ForegroundColorSpan(run.optInt("color")), start, end, FLAGS)
@@ -188,6 +196,28 @@ object RichText {
             spans.forEach { editable.removeSpan(it) }
         } else {
             editable.setSpan(StrikethroughSpan(), range.first, range.second, FLAGS)
+        }
+        editText.invalidate()
+        return true
+    }
+
+    fun toggleCode(editText: EditText): Boolean {
+        val range = targetRange(editText) ?: return false
+        val editable = editText.text
+        val codeSpans = editable.getSpans(range.first, range.second, TypefaceSpan::class.java)
+            .filter { it.family == "monospace" }
+        if (codeSpans.isNotEmpty()) {
+            codeSpans.forEach { editable.removeSpan(it) }
+            editable.getSpans(range.first, range.second, BackgroundColorSpan::class.java)
+                .forEach { editable.removeSpan(it) }
+        } else {
+            editable.setSpan(TypefaceSpan("monospace"), range.first, range.second, FLAGS)
+            editable.setSpan(
+                BackgroundColorSpan(0xFFEFEAFF.toInt()),
+                range.first,
+                range.second,
+                FLAGS
+            )
         }
         editText.invalidate()
         return true
@@ -282,11 +312,13 @@ object RichText {
         val italic = styles.any { (it.style and Typeface.ITALIC) != 0 }
         val underline = editable.getSpans(index, index + 1, UnderlineSpan::class.java).isNotEmpty()
         val strike = editable.getSpans(index, index + 1, StrikethroughSpan::class.java).isNotEmpty()
+        val code = editable.getSpans(index, index + 1, TypefaceSpan::class.java)
+            .any { it.family == "monospace" }
         val color = editable.getSpans(index, index + 1, ForegroundColorSpan::class.java)
             .lastOrNull()?.foregroundColor
         val link = editable.getSpans(index, index + 1, URLSpan::class.java)
             .lastOrNull()?.url
-        return StyleSnapshot(bold, italic, underline, strike, color, link)
+        return StyleSnapshot(bold, italic, underline, strike, code, color, link)
     }
 
     private fun decodeSampled(context: Context, uri: Uri, maxDimension: Int): Bitmap? {

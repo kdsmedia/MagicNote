@@ -3,6 +3,10 @@ package com.altomedia.magicnote
 import android.Manifest
 import android.app.DatePickerDialog
 import android.app.TimePickerDialog
+import android.content.ActivityNotFoundException
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.res.ColorStateList
@@ -16,6 +20,7 @@ import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.speech.RecognizerIntent
 import android.text.Layout
 import android.text.StaticLayout
 import android.text.TextPaint
@@ -43,6 +48,9 @@ import com.altomedia.magicnote.util.RichText
 import com.altomedia.magicnote.util.TagUtils
 import com.altomedia.magicnote.util.applyEdgeToEdge
 import com.altomedia.magicnote.widget.MagicNoteWidgetProvider
+import com.google.mlkit.vision.common.InputImage
+import com.google.mlkit.vision.text.TextRecognition
+import com.google.mlkit.vision.text.latin.TextRecognizerOptions
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import java.io.ByteArrayOutputStream
 import java.text.DateFormat
@@ -91,6 +99,28 @@ class EditorActivity : AppCompatActivity() {
             applyReminder(at)
         }
     }
+
+    private val speechLauncher = registerForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        if (result.resultCode == RESULT_OK) {
+            val text = result.data
+                ?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)
+                ?.firstOrNull()
+            if (text.isNullOrBlank()) toast(getString(R.string.voice_empty))
+            else insertTextAtCursor(text)
+        }
+    }
+
+    private val ocrLauncher = registerForActivityResult(
+        ActivityResultContracts.GetContent()
+    ) { uri ->
+        if (uri != null) runOcr(uri)
+    }
+
+    private val wordExportLauncher = registerForActivityResult(
+        ActivityResultContracts.CreateDocument("application/msword")
+    ) { uri -> finishExport(uri, R.string.export_success_word) }
 
     private val imagePicker = registerForActivityResult(ActivityResultContracts.GetContent()) { uri ->
         if (uri == null) return@registerForActivityResult
@@ -192,6 +222,14 @@ class EditorActivity : AppCompatActivity() {
         }
         binding.btnDate.setOnClickListener { insertDate() }
         binding.btnReminder.setOnClickListener { showReminderDialog() }
+        binding.btnChecklist.setOnClickListener { insertChecklist() }
+        binding.btnCode.setOnClickListener {
+            if (!RichText.toggleCode(binding.editor)) {
+                toast(getString(R.string.select_text_first))
+            }
+        }
+        binding.btnVoice.setOnClickListener { startVoiceInput() }
+        binding.btnOcr.setOnClickListener { ocrLauncher.launch("image/*") }
         binding.btnFolder.setOnClickListener { showFolderDialog() }
         binding.btnTags.setOnClickListener { showTagsDialog() }
         binding.btnPin.setOnClickListener { togglePin() }
@@ -452,7 +490,9 @@ class EditorActivity : AppCompatActivity() {
             getString(R.string.export_markdown),
             getString(R.string.export_html),
             getString(R.string.export_pdf),
-            getString(R.string.share)
+            getString(R.string.export_word),
+            getString(R.string.share),
+            getString(R.string.summary)
         )
         MaterialAlertDialogBuilder(this)
             .setTitle(R.string.export_choose_format)
@@ -462,7 +502,9 @@ class EditorActivity : AppCompatActivity() {
                     1 -> exportMarkdown()
                     2 -> exportHtml()
                     3 -> exportPdf()
-                    else -> shareNote()
+                    4 -> exportWord()
+                    5 -> shareNote()
+                    else -> showSummaryDialog()
                 }
             }
             .setNegativeButton(R.string.cancel, null)
@@ -495,6 +537,139 @@ class EditorActivity : AppCompatActivity() {
         } catch (error: Exception) {
             toast(getString(R.string.export_failed))
         }
+    }
+
+    private fun exportWord() {
+        saveNote()
+        pendingExportBytes = buildWordExport().toByteArray(Charsets.UTF_8)
+        wordExportLauncher.launch(exportFileName("doc"))
+    }
+
+    private fun insertTextAtCursor(text: String) {
+        val editable = binding.editor.text
+        val start = minOf(binding.editor.selectionStart, binding.editor.selectionEnd)
+            .coerceIn(0, editable.length)
+        val end = maxOf(binding.editor.selectionStart, binding.editor.selectionEnd)
+            .coerceIn(0, editable.length)
+        editable.replace(start, end, text)
+        binding.editor.setSelection(start + text.length)
+        scheduleSave()
+    }
+
+    private fun insertChecklist() {
+        val editable = binding.editor.text
+        val start = minOf(binding.editor.selectionStart, binding.editor.selectionEnd)
+            .coerceIn(0, editable.length)
+        val end = maxOf(binding.editor.selectionStart, binding.editor.selectionEnd)
+            .coerceIn(0, editable.length)
+        if (start == end) {
+            insertTextAtCursor("☐ ")
+            return
+        }
+        val selected = editable.subSequence(start, end).toString()
+        val prefixed = selected.split("\n").joinToString("\n") { line ->
+            val trimmed = line.trimStart()
+            if (trimmed.startsWith("☐") || trimmed.startsWith("☑")) line else "☐ $line"
+        }
+        editable.replace(start, end, prefixed)
+        binding.editor.setSelection(start + prefixed.length)
+        scheduleSave()
+    }
+
+    private fun startVoiceInput() {
+        val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+            putExtra(
+                RecognizerIntent.EXTRA_LANGUAGE_MODEL,
+                RecognizerIntent.LANGUAGE_MODEL_FREE_FORM
+            )
+            putExtra(RecognizerIntent.EXTRA_LANGUAGE, "id-ID")
+            putExtra(RecognizerIntent.EXTRA_PROMPT, getString(R.string.voice_prompt))
+        }
+        try {
+            speechLauncher.launch(intent)
+        } catch (error: ActivityNotFoundException) {
+            toast(getString(R.string.voice_unavailable))
+        }
+    }
+
+    private fun runOcr(uri: Uri) {
+        toast(getString(R.string.ocr_processing))
+        val image = try {
+            InputImage.fromFilePath(this, uri)
+        } catch (error: Exception) {
+            toast(getString(R.string.ocr_failed))
+            return
+        }
+        TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
+            .process(image)
+            .addOnSuccessListener { result ->
+                if (result.text.isBlank()) {
+                    toast(getString(R.string.ocr_empty))
+                } else {
+                    insertTextAtCursor(result.text.trim())
+                }
+            }
+            .addOnFailureListener {
+                toast(getString(R.string.ocr_failed))
+            }
+    }
+
+    private fun showSummaryDialog() {
+        val summary = summarize(exportBody())
+        if (summary.isBlank()) {
+            toast(getString(R.string.summary_empty))
+            return
+        }
+        MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.summary_title)
+            .setMessage(summary)
+            .setNegativeButton(R.string.cancel, null)
+            .setNeutralButton(R.string.summary_copy) { _, _ -> copyToClipboard(summary) }
+            .setPositiveButton(R.string.summary_insert) { _, _ ->
+                insertTextAtCursor(summary + "\n\n")
+            }
+            .show()
+    }
+
+    private fun copyToClipboard(text: String) {
+        val manager = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+        manager.setPrimaryClip(ClipData.newPlainText(getString(R.string.summary_title), text))
+        toast(getString(R.string.copied))
+    }
+
+    private fun summarize(text: String): String {
+        val normalized = text.replace(Regex("\\s+"), " ").trim()
+        if (normalized.length < 120) return ""
+        val sentences = normalized
+            .split(Regex("(?<=[.!?])\\s+"))
+            .map { it.trim() }
+            .filter { it.length >= 25 }
+        if (sentences.size < 3) return ""
+        val stopWords = setOf(
+            "yang", "dan", "di", "ke", "dari", "untuk", "dengan", "ini", "itu",
+            "adalah", "akan", "pada", "dalam", "tidak", "juga", "atau", "the",
+            "and", "for", "with", "that", "this", "from", "have", "has"
+        )
+        val frequencies = mutableMapOf<String, Int>()
+        sentences.forEach { sentence ->
+            sentence.lowercase(Locale.ROOT)
+                .replace(Regex("[^a-z0-9\\s]"), " ")
+                .split(Regex("\\s+"))
+                .filter { it.length > 3 && it !in stopWords }
+                .forEach { word -> frequencies[word] = (frequencies[word] ?: 0) + 1 }
+        }
+        return sentences.mapIndexed { index, sentence ->
+            val words = sentence.lowercase(Locale.ROOT)
+                .replace(Regex("[^a-z0-9\\s]"), " ")
+                .split(Regex("\\s+"))
+                .filter { it.length > 3 && it !in stopWords }
+            val score = words.sumOf { frequencies[it] ?: 0 }.toDouble() / maxOf(1, words.size)
+            Triple(index, sentence, score)
+        }
+            .sortedByDescending { it.third }
+            .take(3)
+            .sortedBy { it.first }
+            .joinToString(" ") { it.second }
     }
 
     private fun shareNote() {
@@ -637,6 +812,19 @@ class EditorActivity : AppCompatActivity() {
         document.writeTo(output)
         document.close()
         return output.toByteArray()
+    }
+
+    private fun buildWordExport(): String = buildString {
+        appendLine("<html xmlns:o=\"urn:schemas-microsoft-com:office:office\" xmlns:w=\"urn:schemas-microsoft-com:office:word\" xmlns=\"http://www.w3.org/TR/REC-html40\">")
+        appendLine("<head><meta charset=\"utf-8\"><title>${escapeHtml(noteTitle())}</title></head><body>")
+        appendLine("<h1>${escapeHtml(noteTitle())}</h1>")
+        appendLine("<p>Dibuat: ${escapeHtml(formatFull(note.createdAt))}<br>Diperbarui: ${escapeHtml(formatFull(note.updatedAt))}</p>")
+        if (note.folder.isNotBlank()) appendLine("<p>Folder: ${escapeHtml(note.folder)}</p>")
+        val tags = TagUtils.parse(note.tags)
+        if (tags.isNotEmpty()) appendLine("<p>Tag: ${escapeHtml(tags.joinToString(" ") { "#$it" })}</p>")
+        appendLine("<hr>")
+        appendLine("<p>${escapeHtml(exportBody()).replace("\n", "<br>")}</p>")
+        appendLine("</body></html>")
     }
 
     private fun escapeHtml(value: String): String = value

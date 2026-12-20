@@ -44,12 +44,16 @@ File keystore `android/keystore/ALTOMEDIA.jks` disimpan di repository ini atas p
 - Sisipkan link dengan teks tampilan sendiri.
 - Sisipkan foto dari galeri. Gambar diperkecil otomatis agar hemat penyimpanan.
 - Sisipkan tanggal hari ini ke dalam catatan.
-- Ekspor catatan ke TXT, Markdown, HTML, atau PDF lewat pemilih file Android (SAF), plus bagikan lewat aplikasi lain.
+- Ekspor catatan ke TXT, Markdown, HTML, PDF, atau Word (.doc) lewat pemilih file Android (SAF), plus bagikan lewat aplikasi lain.
+- Ringkasan ekstraktif lokal untuk mengambil tiga kalimat terpenting.
+- Checklist cepat dan blok kode monospace.
+- Dikte suara ke dalam catatan lewat pengenal suara perangkat.
+- Pindai teks dari gambar dengan ML Kit on-device (model dibundel, tanpa internet).
 - Tersimpan otomatis tanpa tombol simpan, termasuk saat aplikasi dipindah ke background.
 - **Tanpa batas jumlah karakter.** Tidak ada `maxLength`, `LengthFilter`, atau pemotongan isi catatan. Judul dan isi disimpan sebagai `TEXT` di SQLite.
 - Data disimpan di SQLite lokal dan tetap ada setelah aplikasi ditutup, di-refresh, atau dibuka kembali, sampai catatan dihapus.
 - Font dibundel lokal sehingga tampilan tetap sama saat offline.
-- Tidak meminta izin internet. Aplikasi bekerja sepenuhnya offline.
+- Tidak meminta izin internet. Aplikasi bekerja sepenuhnya offline; OCR dan font berjalan on-device.
 
 ## Build Android
 
@@ -89,7 +93,7 @@ cd android
 ./gradlew testDebugUnitTest
 ```
 
-Test mencakup penyimpanan SQLite, folder/tag, Sampah, pengingat, preferensi kunci aplikasi, backup/restore, catatan sangat panjang, serialisasi rich text, sisip link, sisip gambar, autosave, dan pembuatan catatan dari halaman awal.
+Test mencakup penyimpanan SQLite, folder/tag, Sampah, pengingat, preferensi kunci aplikasi, backup/restore, catatan sangat panjang, serialisasi rich text termasuk blok kode, sisip link, sisip gambar, autosave, dan pembuatan catatan dari halaman awal.
 
 Verifikasi tanda tangan:
 

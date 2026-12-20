@@ -143,4 +143,23 @@
     <string name="widget_new">＋ Catatan baru</string>
     <string name="widget_empty">Belum ada catatan</string>
     <string name="quick_capture">Catatan cepat</string>
+
+    <string name="checklist">☐</string>
+    <string name="code_block">&lt;/&gt;</string>
+    <string name="voice">Suara</string>
+    <string name="ocr">Pindai</string>
+    <string name="voice_prompt">Ucapkan teks catatan…</string>
+    <string name="voice_unavailable">Pengenal suara tidak tersedia di perangkat ini.</string>
+    <string name="voice_empty">Tidak ada teks yang dikenali.</string>
+    <string name="ocr_empty">Tidak ada teks yang terbaca dari gambar.</string>
+    <string name="ocr_failed">Gagal membaca teks dari gambar.</string>
+    <string name="ocr_processing">Membaca teks…</string>
+    <string name="export_word">Word (.doc)</string>
+    <string name="export_success_word">File Word tersimpan.</string>
+    <string name="summary">Ringkasan</string>
+    <string name="summary_title">Ringkasan catatan</string>
+    <string name="summary_insert">Sisipkan</string>
+    <string name="summary_copy">Salin</string>
+    <string name="summary_empty">Catatan terlalu pendek untuk diringkas.</string>
+    <string name="copied">Disalin.</string>
 </resources>

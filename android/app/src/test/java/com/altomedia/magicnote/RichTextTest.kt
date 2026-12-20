@@ -10,6 +10,7 @@ import android.text.SpannableStringBuilder
 import android.text.style.ForegroundColorSpan
 import android.text.style.ImageSpan
 import android.text.style.StyleSpan
+import android.text.style.TypefaceSpan
 import android.text.style.UnderlineSpan
 import android.text.style.URLSpan
 import androidx.test.core.app.ApplicationProvider
@@ -50,6 +51,26 @@ class RichTextTest {
         assertTrue(
             decoded.getSpans(5, 10, URLSpan::class.java)
                 .any { it.url == "https://example.com" }
+        )
+    }
+
+    @Test
+    fun roundTripsCodeStyle() {
+        val text = SpannableStringBuilder("val x = 1")
+        text.setSpan(
+            TypefaceSpan("monospace"),
+            0,
+            text.length,
+            Spannable.SPAN_EXCLUSIVE_EXCLUSIVE
+        )
+
+        val json = RichText.encode(text)
+        val decoded = RichText.decode(context, json)
+
+        assertTrue(json.contains("\"code\":true"))
+        assertTrue(
+            decoded.getSpans(0, decoded.length, TypefaceSpan::class.java)
+                .any { it.family == "monospace" }
         )
     }
 

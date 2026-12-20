@@ -227,6 +227,34 @@
                 android:layout_height="wrap_content"
                 android:layout_marginEnd="2dp"
                 android:text="@string/reminder" />
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btn_checklist"
+                style="@style/Widget.MagicNote.ToolbarButton"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="2dp"
+                android:text="@string/checklist" />
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btn_code"
+                style="@style/Widget.MagicNote.ToolbarButton"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="2dp"
+                android:text="@string/code_block" />
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btn_voice"
+                style="@style/Widget.MagicNote.ToolbarButton"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="2dp"
+                android:text="@string/voice" />
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btn_ocr"
+                style="@style/Widget.MagicNote.ToolbarButton"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="2dp"
+                android:text="@string/ocr" />
             </LinearLayout>
         </LinearLayout>
     </HorizontalScrollView>
