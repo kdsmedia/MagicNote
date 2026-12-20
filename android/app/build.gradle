@@ -1,6 +1,7 @@
 plugins {
     id 'com.android.application'
     id 'org.jetbrains.kotlin.android'
+    id 'com.google.gms.google-services'
 }
 
 def keystorePropertiesFile = rootProject.file('keystore.properties')
@@ -10,12 +11,12 @@ if (keystorePropertiesFile.exists()) {
 }
 
 android {
-    namespace 'com.altomedia.magicnote'
+    namespace 'com.altomedia.magicnotes'
     compileSdk 36
     buildToolsVersion '36.0.0'
 
     defaultConfig {
-        applicationId 'com.altomedia.magicnote'
+        applicationId 'com.altomedia.magicnotes'
         minSdk 23
         targetSdk 36
         versionCode 6

@@ -7,7 +7,7 @@ MagicNote is a **native Android Kotlin note-taking app** with a static web versi
 ## Identity
 
 - App name: `MagicNote`
-- Android package / applicationId: `com.altomedia.magicnote`
+- Android package / applicationId: `com.altomedia.magicnotes`
 - Version: `1.2.3` (versionCode `6`)
 - Android minSdk `23`, targetSdk `36`, compileSdk `36` (Android 16)
 - Build: AGP `8.10.1`, Gradle `8.11.1`, build-tools `36.0.0`, JDK 17+
@@ -139,7 +139,7 @@ The release signing config reads `android/keystore.properties`. If that file is 
 - It reads/writes `ALTOMEDIA/gemini-keys.json`; the GitHub token is kept in `sessionStorage`, never committed.
 - GitHub Pages workflow `.github/workflows/pages.yml` deploys the `ALTOMEDIA/admin` folder on changes to that folder or manual dispatch.
 - The Firebase/Google gate is client-side only. The GitHub fine-grained token remains the real write credential; never treat the static login as server-side authorization.
-- The root `google-services.json` targets package `com.altomedia.magicnotes`, not this app's `com.altomedia.magicnote`; do not wire it into Android without regenerating it for the correct package.
+- Firebase Android config lives at `android/app/google-services.json` and matches package `com.altomedia.magicnotes`; the `com.google.gms.google-services` Gradle plugin is applied. The admin web panel uses the separate `ALTOMEDIA/admin/firebase-config.js`.
 - The repository is public, so keys in `gemini-keys.json` are readable by anyone. Use a private repo, backend proxy, or secret manager for production.
 
 ### Reminders, lock, widget, templates

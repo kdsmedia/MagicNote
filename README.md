@@ -9,7 +9,7 @@ Aplikasi Android **bukan WebView**. Seluruh layar, editor, penyimpanan, dan eksp
 | Item | Nilai |
 | --- | --- |
 | Nama aplikasi | **MagicNote** |
-| Package / applicationId | `com.altomedia.magicnote` |
+| Package / applicationId | `com.altomedia.magicnotes` |
 | Version | `1.2.3` (versionCode `6`) |
 | Android minimum | API 23 (Android 6) |
 | Android target / compile | API 36 (Android 16) |
@@ -17,6 +17,8 @@ Aplikasi Android **bukan WebView**. Seluruh layar, editor, penyimpanan, dan eksp
 | Alias | `kdsmedia` |
 | Masa berlaku sertifikat | 10.000 hari |
 | Pemilik sertifikat | `CN=ALTOMEDIA, OU=Developer, O=ALTOMEDIA, L=Karawang, ST=Jawa Barat, C=ID` |
+
+> **Catatan migrasi package:** package berubah dari `com.altomedia.magicnote` menjadi `com.altomedia.magicnotes` agar cocok dengan Firebase. Android menganggap package baru sebagai aplikasi terpisah, jadi catatan lama tidak otomatis pindah. Ekspor/impor backup sebelum memasang build package baru. APK 1.2.3 yang sudah ada di folder `ALTOMEDIA` masih memakai package lama sampai rilis berikutnya dibuat.
 
 Sertifikat penandatangan:
 

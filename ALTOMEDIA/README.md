@@ -57,7 +57,9 @@ Siapkan Firebase satu kali:
 
 Workflow `Deploy ALTOMEDIA admin panel` berjalan otomatis saat `ALTOMEDIA/admin/**` berubah di `main`, atau bisa dijalankan manual lewat **Actions → Deploy ALTOMEDIA admin panel → Run workflow**.
 
-Catatan `google-services.json`: file yang ditambahkan di root memakai package Android `com.altomedia.magicnotes`, sedangkan aplikasi ini memakai `com.altomedia.magicnote`. File itu tidak dipakai panel web dan belum cocok untuk build Android. Jika ingin memakai Firebase di aplikasi Android, daftarkan ulang app Android dengan package yang benar di Firebase Console lalu letakkan `google-services.json` yang baru di `android/app/`.
+Catatan Firebase Android: `android/app/google-services.json` sudah memakai package `com.altomedia.magicnotes`, dan plugin `com.google.gms.google-services` diterapkan di Gradle. Panel admin web tetap memakai konfigurasi terpisah di `admin/firebase-config.js`.
+
+> Package Android berubah dari `com.altomedia.magicnote` menjadi `com.altomedia.magicnotes`. Build dengan package baru terpasang sebagai aplikasi terpisah; ekspor/impor backup untuk memindahkan catatan. APK `MagicNote-1.2.3.apk` di folder ini masih package lama sampai rilis berikutnya dibuat.
 
 Fitur panel:
 

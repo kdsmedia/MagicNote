@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "538547754639",
+    "project_id": "magicnotes-32d73",
+    "storage_bucket": "magicnotes-32d73.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:538547754639:android:f596d30643f531235482fa",
+        "android_client_info": {
+          "package_name": "com.altomedia.magicnotes"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDrepSfOtsRxL_6tHBzmRSCMQD7bZ2y7ck"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
