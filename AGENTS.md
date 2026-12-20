@@ -134,8 +134,11 @@ The release signing config reads `android/keystore.properties`. If that file is 
 ### Gemini admin panel
 
 - `ALTOMEDIA/admin/index.html` is a dependency-free static panel using GitHub Contents API.
-- It reads/writes `ALTOMEDIA/gemini-keys.json`; token is kept in `sessionStorage`, never committed.
-- GitHub Pages workflow `.github/workflows/pages.yml` deploys the `ALTOMEDIA/admin` folder.
+- Login uses Google Identity Services and accepts only `appsidhanie@gmail.com` with `email_verified === true`; the session lives in `sessionStorage`.
+- `ALTOMEDIA/admin/config.js` holds the Google OAuth web client ID. The login screen can also store it in `localStorage` for first-time setup.
+- It reads/writes `ALTOMEDIA/gemini-keys.json`; the GitHub token is kept in `sessionStorage`, never committed.
+- GitHub Pages workflow `.github/workflows/pages.yml` deploys the `ALTOMEDIA/admin` folder on changes to that folder or manual dispatch.
+- The Google gate is client-side only. The GitHub fine-grained token remains the real write credential; never treat the static login as server-side authorization.
 - The repository is public, so keys in `gemini-keys.json` are readable by anyone. Use a private repo, backend proxy, or secret manager for production.
 
 ### Reminders, lock, widget, templates

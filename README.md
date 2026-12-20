@@ -50,7 +50,7 @@ File keystore `android/keystore/ALTOMEDIA.jks` disimpan di repository ini atas p
 - Dikte suara ke dalam catatan lewat pengenal suara perangkat.
 - Pindai teks dari gambar dengan ML Kit on-device (model dibundel, tanpa internet).
 - **Pembaruan OTA**: cek `ALTOMEDIA/latest.json`, popup **Update Aplikasi**, unduh APK, verifikasi SHA-256 + tanda tangan, lalu buka installer Android.
-- **Panel admin Gemini** di GitHub Pages untuk tambah/edit/hapus/aktifkan/nonaktifkan API key di `ALTOMEDIA/gemini-keys.json`.
+- **Panel admin Gemini** di GitHub Pages dengan login Google khusus `appsidhanie@gmail.com` untuk tambah/edit/hapus/aktifkan/nonaktifkan API key di `ALTOMEDIA/gemini-keys.json`.
 - Tersimpan otomatis tanpa tombol simpan, termasuk saat aplikasi dipindah ke background.
 - Cari & ganti teks di editor dengan sorotan semua hasil, cari berikutnya, ganti, dan ganti semua.
 - Statistik langsung di bawah editor: jumlah kata, karakter, dan estimasi waktu baca.
@@ -124,7 +124,7 @@ Panel statis tersedia di `ALTOMEDIA/admin/index.html` dan dideploy oleh workflow
 
 `https://kdsmedia.github.io/MagicNote/`
 
-Panel memakai GitHub Contents API dan token fine-grained dengan izin **Contents: Read and write**. Fitur: tambah, edit, hapus, aktifkan, dan nonaktifkan kunci di `ALTOMEDIA/gemini-keys.json`.
+Panel memakai GitHub Contents API dan token fine-grained dengan izin **Contents: Read and write**. Login Google dibatasi ke `appsidhanie@gmail.com` dan email harus terverifikasi. Isi OAuth Client ID di `ALTOMEDIA/admin/config.js`; langkah lengkap ada di `ALTOMEDIA/README.md`. Fitur: tambah, edit, hapus, aktifkan, dan nonaktifkan kunci di `ALTOMEDIA/gemini-keys.json`.
 
 **Peringatan:** repository ini publik. Kunci yang disimpan di `gemini-keys.json` dapat dibaca siapa pun. Untuk produksi gunakan repository privat, backend proxy, atau secret manager; jangan simpan kunci dengan billing tidak terbatas di repository publik.
 

@@ -42,13 +42,39 @@ Buka `admin/index.html` melalui GitHub Pages setelah workflow `Deploy ALTOMEDIA 
 
 Panel memakai GitHub Contents API dan membutuhkan fine-grained personal access token dengan izin **Contents: Read and write** untuk repository ini. Token disimpan hanya di `sessionStorage` tab browser.
 
+### Login admin dengan Google
+
+Panel hanya membuka daftar kunci setelah login Google dengan akun **appsidhanie@gmail.com**. Akun Google lain ditolak, dan email harus terverifikasi. Sesi login disimpan di `sessionStorage` dan berakhir mengikuti masa berlaku token Google.
+
+Siapkan OAuth Client ID satu kali:
+
+1. Buka Google Cloud Console → **APIs & Services** → **Credentials**.
+2. Buat **OAuth client ID** dengan tipe **Web application**.
+3. Tambahkan **Authorized JavaScript origins**:
+   - `https://kdsmedia.github.io`
+   - `http://localhost:12000` (opsional untuk uji lokal)
+4. Isi client ID di `admin/config.js`:
+
+```js
+window.MAGICNOTE_ADMIN_CONFIG = {
+  googleClientId: "1234567890-abc.apps.googleusercontent.com"
+};
+```
+
+Client ID juga bisa ditempel sekali pada layar login; nilainya disimpan di `localStorage` browser. Jika OAuth consent screen masih berstatus **Testing**, tambahkan `appsidhanie@gmail.com` sebagai test user.
+
+Workflow `Deploy ALTOMEDIA admin panel` berjalan otomatis saat `ALTOMEDIA/admin/**` berubah di `main`, atau bisa dijalankan manual lewat **Actions → Deploy ALTOMEDIA admin panel → Run workflow**.
+
 Fitur panel:
 
+- login Google khusus `appsidhanie@gmail.com`
 - tambah kunci
 - edit label dan nilai kunci
 - hapus kunci
 - aktifkan/nonaktifkan kunci
 - simpan langsung ke `ALTOMEDIA/gemini-keys.json`
+
+> Login Google di halaman statis hanya membatasi antarmuka. Penentu keamanan sebenarnya tetap GitHub token dan izin repository. Jangan membagikan token, dan gunakan token fine-grained yang hanya punya akses ke repository ini.
 
 ### Peringatan keamanan
 

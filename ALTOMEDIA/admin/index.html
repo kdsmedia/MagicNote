@@ -77,6 +77,16 @@
     .dialog-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 18px; }
     .check { display: flex; align-items: center; gap: 9px; color: var(--ink); font-size: 14px; }
     .check input { width: 18px; height: 18px; accent-color: var(--purple); }
+    [hidden] { display: none !important; }
+    .login-shell { min-height: 100vh; display: grid; place-items: center; padding: 24px; }
+    .login-card { width: min(480px, 100%); text-align: center; }
+    .login-card h1 { font-size: clamp(28px, 6vw, 38px); }
+    .login-actions { display: flex; justify-content: center; margin: 22px 0 12px; min-height: 44px; }
+    .login-note { color: var(--muted); font-size: 12px; line-height: 1.65; margin: 12px 0 0; }
+    .login-note code { color: #c9c3f5; }
+    .login-config { margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--line); text-align: left; }
+    .login-config .actions { margin-top: 12px; }
+    .header-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
     @media (max-width: 820px) { .grid { grid-template-columns: 1fr; } }
     @media (max-width: 620px) {
       header { align-items: flex-start; flex-direction: column; }
@@ -87,14 +97,38 @@
   </style>
 </head>
 <body>
-<div class="wrap">
+<section class="login-shell" id="loginView">
+  <div class="card login-card">
+    <div class="brand">ALTOMEDIA</div>
+    <h1>Panel Admin</h1>
+    <p class="sub">Masuk dengan akun Google admin untuk mengelola kunci Gemini MagicNote.</p>
+    <div class="login-actions"><div id="googleButton"></div></div>
+    <div class="status" id="loginStatus">Memuat Google Sign-In…</div>
+    <p class="login-note">Hanya akun <strong>appsidhanie@gmail.com</strong> yang diizinkan masuk.</p>
+    <div class="login-config" id="clientIdConfig" hidden>
+      <label>Google OAuth Client ID
+        <input id="clientIdInput" type="text" placeholder="…apps.googleusercontent.com" autocomplete="off" spellcheck="false">
+      </label>
+      <div class="actions">
+        <button class="btn primary" id="saveClientIdBtn" type="button">Simpan Client ID</button>
+      </div>
+      <p class="login-note">Buat OAuth Client ID tipe <strong>Web application</strong> di Google Cloud Console, lalu tambahkan origin <code>https://kdsmedia.github.io</code>. Client ID boleh disimpan di <code>config.js</code> agar tidak perlu diisi ulang.</p>
+    </div>
+    <p class="login-note">Login Google membatasi akses antarmuka. Kredensial utama tetap GitHub token fine-grained dengan izin <strong>Contents: Read and write</strong> hanya untuk repository ini.</p>
+  </div>
+</section>
+
+<div class="wrap" id="adminView" hidden>
   <header>
     <div>
       <div class="brand">ALTOMEDIA</div>
       <h1>Panel Admin Gemini</h1>
       <p class="sub">Kelola kunci API Gemini yang tersimpan di repository. Tambah, edit, hapus, aktifkan, atau nonaktifkan kunci, lalu simpan ke GitHub.</p>
     </div>
-    <div class="badge">MagicNote · GitHub</div>
+    <div class="header-actions">
+      <div class="badge" id="adminBadge">MagicNote · GitHub</div>
+      <button class="btn ghost" id="logoutBtn" type="button">Keluar</button>
+    </div>
   </header>
 
   <section class="card warning">
@@ -170,9 +204,16 @@
   </form>
 </dialog>
 
+<script src="config.js"></script>
 <script>
 (() => {
   const API = "https://api.github.com";
+  const ALLOWED_EMAIL = "appsidhanie@gmail.com";
+  const SESSION_KEY = "magicnote.admin.session";
+  const CLIENT_ID_KEY = "magicnote.admin.clientId";
+  const GITHUB_TOKEN_KEY = "magicnote.gemini.token";
+  const config = window.MAGICNOTE_ADMIN_CONFIG || {};
+  let googleClientId = String(config.googleClientId || localStorage.getItem(CLIENT_ID_KEY) || "").trim();
   const state = {
     repo: "kdsmedia/MagicNote",
     branch: "main",
@@ -186,6 +227,10 @@
 
   const $ = (id) => document.getElementById(id);
   const els = {
+    loginView: $("loginView"), adminView: $("adminView"), loginStatus: $("loginStatus"),
+    googleButton: $("googleButton"), clientIdConfig: $("clientIdConfig"),
+    clientIdInput: $("clientIdInput"), saveClientId: $("saveClientIdBtn"),
+    logout: $("logoutBtn"), adminBadge: $("adminBadge"),
     repo: $("repo"), branch: $("branch"), path: $("path"), token: $("token"),
     load: $("loadBtn"), save: $("saveBtn"), forget: $("forgetBtn"),
     add: $("addBtn"), list: $("keyList"), status: $("status"),
@@ -210,6 +255,132 @@
     const binary = atob(text.replace(/\s/g, ""));
     const bytes = Uint8Array.from(binary, (ch) => ch.charCodeAt(0));
     return new TextDecoder().decode(bytes);
+  };
+
+  const decodeJwt = (value) => {
+    const part = String(value || "").split(".")[1];
+    if (!part) throw new Error("Token Google tidak valid.");
+    const padded = part.replace(/-/g, "+").replace(/_/g, "/").padEnd(Math.ceil(part.length / 4) * 4, "=");
+    return JSON.parse(b64Decode(padded));
+  };
+
+  const readSession = () => {
+    try {
+      const session = JSON.parse(sessionStorage.getItem(SESSION_KEY) || "null");
+      if (!session || String(session.email || "").toLowerCase() !== ALLOWED_EMAIL) return null;
+      if (!session.exp || session.exp * 1000 <= Date.now()) return null;
+      return session;
+    } catch {
+      return null;
+    }
+  };
+
+  const showLogin = (message, kind = "") => {
+    els.adminView.hidden = true;
+    els.loginView.hidden = false;
+    els.loginStatus.textContent = message;
+    els.loginStatus.className = `status ${kind}`.trim();
+  };
+
+  const showAdmin = (session) => {
+    els.loginView.hidden = true;
+    els.adminView.hidden = false;
+    els.adminBadge.textContent = session.email;
+    els.adminBadge.title = session.name || session.email;
+    setStatus(`Masuk sebagai ${session.email}.`, "ok");
+  };
+
+  let gisPromise = null;
+  const loadGis = () => {
+    if (window.google?.accounts?.id) return Promise.resolve();
+    if (gisPromise) return gisPromise;
+    gisPromise = new Promise((resolve, reject) => {
+      const script = document.createElement("script");
+      script.src = "https://accounts.google.com/gsi/client";
+      script.async = true;
+      script.defer = true;
+      script.onload = resolve;
+      script.onerror = () => reject(new Error("Gagal memuat Google Sign-In. Periksa koneksi internet."));
+      document.head.appendChild(script);
+    }).catch((error) => {
+      gisPromise = null;
+      throw error;
+    });
+    return gisPromise;
+  };
+
+  const handleCredential = (response) => {
+    try {
+      if (!response?.credential) throw new Error("Google tidak mengirim kredensial login.");
+      const payload = decodeJwt(response.credential);
+      const now = Math.floor(Date.now() / 1000);
+      if (!["accounts.google.com", "https://accounts.google.com"].includes(payload.iss)) {
+        throw new Error("Penerbit token Google tidak dikenali.");
+      }
+      if (payload.aud !== googleClientId) {
+        throw new Error("Client ID Google tidak cocok.");
+      }
+      if (String(payload.email || "").toLowerCase() !== ALLOWED_EMAIL || payload.email_verified !== true) {
+        window.google?.accounts?.id?.disableAutoSelect();
+        throw new Error(`Akun ${payload.email || "tidak dikenal"} tidak diizinkan. Gunakan ${ALLOWED_EMAIL}.`);
+      }
+      if (!payload.exp || payload.exp <= now) {
+        throw new Error("Sesi Google sudah kedaluwarsa. Silakan masuk lagi.");
+      }
+      const session = {
+        email: payload.email,
+        name: payload.name || "",
+        picture: payload.picture || "",
+        exp: payload.exp
+      };
+      sessionStorage.setItem(SESSION_KEY, JSON.stringify(session));
+      showAdmin(session);
+    } catch (error) {
+      showLogin(error.message || "Login Google gagal.", "error");
+    }
+  };
+
+  const initGoogle = async () => {
+    if (!googleClientId) {
+      els.clientIdConfig.hidden = false;
+      els.clientIdInput.value = "";
+      showLogin("Google OAuth Client ID belum diatur. Isi di bawah untuk mengaktifkan login Google.", "error");
+      return;
+    }
+    els.clientIdConfig.hidden = true;
+    els.clientIdInput.value = googleClientId;
+    try {
+      await loadGis();
+      window.google.accounts.id.initialize({
+        client_id: googleClientId,
+        callback: handleCredential,
+        auto_select: false,
+        cancel_on_tap_outside: true,
+        ux_mode: "popup"
+      });
+      els.googleButton.replaceChildren();
+      window.google.accounts.id.renderButton(els.googleButton, {
+        type: "standard",
+        theme: "filled_black",
+        size: "large",
+        shape: "pill",
+        text: "signin_with",
+        locale: "id"
+      });
+      els.loginStatus.textContent = "Masuk dengan akun Google admin.";
+      els.loginStatus.className = "status";
+    } catch (error) {
+      showLogin(error.message || "Google Sign-In tidak tersedia.", "error");
+    }
+  };
+
+  const signOut = () => {
+    sessionStorage.removeItem(SESSION_KEY);
+    sessionStorage.removeItem(GITHUB_TOKEN_KEY);
+    els.token.value = "";
+    if (window.google?.accounts?.id) window.google.accounts.id.disableAutoSelect();
+    showLogin("Anda sudah keluar. Masuk lagi untuk melanjutkan.");
+    initGoogle();
   };
 
   const pathUrl = () => state.path.split("/").map(encodeURIComponent).join("/");
@@ -421,8 +592,20 @@
   els.load.addEventListener("click", load);
   els.save.addEventListener("click", save);
   els.add.addEventListener("click", () => openDialog());
+  els.saveClientId.addEventListener("click", () => {
+    const value = els.clientIdInput.value.trim();
+    if (!value) {
+      showLogin("Isi Google OAuth Client ID terlebih dahulu.", "error");
+      return;
+    }
+    googleClientId = value;
+    localStorage.setItem(CLIENT_ID_KEY, value);
+    els.googleButton.replaceChildren();
+    initGoogle();
+  });
+  els.logout.addEventListener("click", signOut);
   els.forget.addEventListener("click", () => {
-    sessionStorage.removeItem("magicnote.gemini.token");
+    sessionStorage.removeItem(GITHUB_TOKEN_KEY);
     els.token.value = "";
     setStatus("Token dihapus dari sesi ini.");
   });
@@ -459,14 +642,34 @@
     setStatus("Perubahan belum disimpan.", "");
   });
 
-  const savedToken = sessionStorage.getItem("magicnote.gemini.token");
+  const savedToken = sessionStorage.getItem(GITHUB_TOKEN_KEY);
   if (savedToken) els.token.value = savedToken;
   els.token.addEventListener("change", () => {
     const value = token();
-    if (value) sessionStorage.setItem("magicnote.gemini.token", value);
-    else sessionStorage.removeItem("magicnote.gemini.token");
+    if (value) sessionStorage.setItem(GITHUB_TOKEN_KEY, value);
+    else sessionStorage.removeItem(GITHUB_TOKEN_KEY);
   });
+
+  const restoreSession = () => {
+    const session = readSession();
+    if (!session) {
+      showLogin("Masuk dengan akun Google admin untuk melanjutkan.");
+      initGoogle();
+      return;
+    }
+    showAdmin(session);
+    const remaining = session.exp * 1000 - Date.now();
+    if (remaining > 0) {
+      setTimeout(() => {
+        sessionStorage.removeItem(SESSION_KEY);
+        showLogin("Sesi Google berakhir. Silakan masuk lagi.");
+        initGoogle();
+      }, Math.min(remaining, 2147483647));
+    }
+  };
+
   render();
+  restoreSession();
 })();
 </script>
 </body>
