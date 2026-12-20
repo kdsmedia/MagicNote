@@ -44,26 +44,20 @@ Panel memakai GitHub Contents API dan membutuhkan fine-grained personal access t
 
 ### Login admin dengan Google
 
-Panel hanya membuka daftar kunci setelah login Google dengan akun **appsidhanie@gmail.com**. Akun Google lain ditolak, dan email harus terverifikasi. Sesi login disimpan di `sessionStorage` dan berakhir mengikuti masa berlaku token Google.
+Panel hanya membuka daftar kunci setelah login Google dengan akun **appsidhanie@gmail.com**. Akun Google lain ditolak, dan email harus terverifikasi. Login memakai **Firebase Authentication** dengan konfigurasi web di `admin/firebase-config.js`.
 
-Siapkan OAuth Client ID satu kali:
+Siapkan Firebase satu kali:
 
-1. Buka Google Cloud Console → **APIs & Services** → **Credentials**.
-2. Buat **OAuth client ID** dengan tipe **Web application**.
-3. Tambahkan **Authorized JavaScript origins**:
-   - `https://kdsmedia.github.io`
-   - `http://localhost:12000` (opsional untuk uji lokal)
-4. Isi client ID di `admin/config.js`:
-
-```js
-window.MAGICNOTE_ADMIN_CONFIG = {
-  googleClientId: "1234567890-abc.apps.googleusercontent.com"
-};
-```
-
-Client ID juga bisa ditempel sekali pada layar login; nilainya disimpan di `localStorage` browser. Jika OAuth consent screen masih berstatus **Testing**, tambahkan `appsidhanie@gmail.com` sebagai test user.
+1. Buka Firebase Console project **magicnotes-32d73**.
+2. Buka **Authentication**, klik **Get started** jika belum aktif, lalu buka **Sign-in method**, aktifkan provider **Google**, dan isi support email.
+3. Buka **Authentication → Settings → Authorized domains**, lalu tambahkan:
+   - `kdsmedia.github.io`
+   - `localhost` (biasanya sudah ada untuk uji lokal)
+4. Pastikan konfigurasi web di `admin/firebase-config.js` cocok dengan project Firebase. API key web Firebase memang publik; keamanan data diatur lewat Auth domain, provider, dan security rules. Jika API key dibatasi, izinkan `https://kdsmedia.github.io/*` dan `http://localhost:12000/*` di Google Cloud API key restrictions.
 
 Workflow `Deploy ALTOMEDIA admin panel` berjalan otomatis saat `ALTOMEDIA/admin/**` berubah di `main`, atau bisa dijalankan manual lewat **Actions → Deploy ALTOMEDIA admin panel → Run workflow**.
+
+Catatan `google-services.json`: file yang ditambahkan di root memakai package Android `com.altomedia.magicnotes`, sedangkan aplikasi ini memakai `com.altomedia.magicnote`. File itu tidak dipakai panel web dan belum cocok untuk build Android. Jika ingin memakai Firebase di aplikasi Android, daftarkan ulang app Android dengan package yang benar di Firebase Console lalu letakkan `google-services.json` yang baru di `android/app/`.
 
 Fitur panel:
 

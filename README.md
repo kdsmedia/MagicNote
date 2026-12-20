@@ -124,7 +124,7 @@ Panel statis tersedia di `ALTOMEDIA/admin/index.html` dan dideploy oleh workflow
 
 `https://kdsmedia.github.io/MagicNote/`
 
-Panel memakai GitHub Contents API dan token fine-grained dengan izin **Contents: Read and write**. Login Google dibatasi ke `appsidhanie@gmail.com` dan email harus terverifikasi. Isi OAuth Client ID di `ALTOMEDIA/admin/config.js`; langkah lengkap ada di `ALTOMEDIA/README.md`. Fitur: tambah, edit, hapus, aktifkan, dan nonaktifkan kunci di `ALTOMEDIA/gemini-keys.json`.
+Panel memakai GitHub Contents API dan token fine-grained dengan izin **Contents: Read and write**. Login Google via Firebase Authentication dibatasi ke `appsidhanie@gmail.com` dan email harus terverifikasi. Konfigurasi web ada di `ALTOMEDIA/admin/firebase-config.js`; langkah lengkap ada di `ALTOMEDIA/README.md`. Fitur: tambah, edit, hapus, aktifkan, dan nonaktifkan kunci di `ALTOMEDIA/gemini-keys.json`.
 
 **Peringatan:** repository ini publik. Kunci yang disimpan di `gemini-keys.json` dapat dibaca siapa pun. Untuk produksi gunakan repository privat, backend proxy, atau secret manager; jangan simpan kunci dengan billing tidak terbatas di repository publik.
 
