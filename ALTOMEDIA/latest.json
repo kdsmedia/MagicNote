@@ -1,10 +1,10 @@
 {
-  "versionCode": 10,
-  "versionName": "1.2.7",
-  "apkUrl": "https://raw.githubusercontent.com/kdsmedia/MagicNote/main/ALTOMEDIA/MagicNote-1.2.7.apk",
-  "sha256": "4f91cd2271902ded28d229d105dd3db61a740ec57ecac64a19b82b1020ff66e0",
-  "size": 49038239,
-  "changelog": "Perbaikan OTA: cek pembaruan tidak lagi terkunci 6 jam setelah gagal, tombol Cek pembaruan selalu berjalan, unduhan punya URL cadangan, dan kegagalan koneksi diberi pesan jelas.",
+  "versionCode": 11,
+  "versionName": "1.3.0",
+  "apkUrl": "https://raw.githubusercontent.com/kdsmedia/MagicNote/main/ALTOMEDIA/MagicNote-1.3.0.apk",
+  "sha256": "3a7bdef24420082c4ec20b01016ecc2577f655086e8499e35d2bb608e98ca22e",
+  "size": 52687582,
+  "changelog": "Login Google, backup catatan ke cloud, panel admin pengguna, dan ALTO: asisten menulis yang membaca catatan. ALTO dapat melanjutkan, memperbaiki, meringkas, memberi judul/tag, dan menjawab pertanyaan tentang catatan.",
   "mandatory": false,
-  "apkUrlFallback": "https://github.com/kdsmedia/MagicNote/releases/download/v1.2.7/MagicNote-1.2.7.apk"
+  "apkUrlFallback": "https://github.com/kdsmedia/MagicNote/releases/download/v1.3.0/MagicNote-1.3.0.apk"
 }

@@ -8,7 +8,7 @@ MagicNote is a **native Android Kotlin note-taking app** with a static web versi
 
 - App name: `MagicNote`
 - Android package / applicationId: `com.altomedia.magicnotes`
-- Version: `1.2.7` (versionCode `10`)
+- Version: `1.3.0` (versionCode `11`)
 - Android minSdk `23`, targetSdk `36`, compileSdk `36` (Android 16)
 - Build: AGP `8.10.1`, Gradle `8.11.1`, build-tools `36.0.0`, JDK 17+
 - Release keystore: `android/keystore/ALTOMEDIA.jks`, alias `kdsmedia`, validity 10,000 days
@@ -38,9 +38,13 @@ MagicNote is a **native Android Kotlin note-taking app** with a static web versi
 - `android/app/src/main/java/com/altomedia/magicnotes/util/NoteImageExporter.kt` — renders a note to a 1080 px PNG.
 - `android/app/src/main/java/com/altomedia/magicnotes/widget/MagicNoteWidgetProvider.kt` — home-screen widget.
 - `android/app/src/main/java/com/altomedia/magicnotes/util/UpdateManager.kt` — OTA manifest, download, SHA-256/signature verification, installer.
+- `android/app/src/main/java/com/altomedia/magicnotes/util/AuthManager.kt` — Google Sign-In via Credential Manager and Firebase Authentication.
+- `android/app/src/main/java/com/altomedia/magicnotes/util/CloudStore.kt` — Firestore profile, Storage ZIP backup/restore, auto-backup throttle, disabled-account check.
+- `android/app/src/main/java/com/altomedia/magicnotes/util/AltoAssistant.kt` — ALTO prompt builder, Firestore config/key rotation, Gemini REST client.
 - `ALTOMEDIA/latest.json` and `ALTOMEDIA/SHA256SUMS.txt` — OTA metadata. `ALTOMEDIA/MagicNote-*.apk` is the committed primary OTA payload; GitHub Release assets are the fallback and Play Store artifact.
-- `ALTOMEDIA/admin/index.html` — GitHub Pages Gemini key admin panel.
-- `ALTOMEDIA/gemini-keys.json` — managed Gemini key list (public-repo warning).
+- `ALTOMEDIA/admin/index.html` — GitHub Pages admin panel: users, cloud backup management, ALTO/Gemini keys.
+- `ALTOMEDIA/gemini-keys.json` — legacy public key list; the 1.3.0 panel uses Firestore `config/alto` instead.
+- `firestore.rules`, `storage.rules`, `firebase.json`, `.firebaserc` — Firebase security rules and project config.
 - `android/app/src/main/res/layout/` — native layouts.
 - `android/app/src/main/assets/fonts/` — bundled TTF fonts and licenses.
 - `index.html`, `styles.css`, `app.js` — separate static web version.
@@ -124,6 +128,25 @@ The release signing config reads `android/keystore.properties`. If that file is 
 - Edge-to-edge insets are applied on the root view; system bars, display cutout, and IME are padded. MainActivity and EditorActivity both use `applyEdgeToEdge()`.
 - External fonts are bundled under `assets/fonts/`. Do not add network font loading or an INTERNET permission.
 
+### Google login and cloud backup
+
+- `AuthManager` uses Credential Manager + Google ID token, then exchanges it with `FirebaseAuth.signInWithCredential`.
+- `google-services.json` must contain both the Android OAuth client (release SHA-1 `2ab439cc0744df9836bb02d7361714d7b92a135f`) and the web client used as `serverClientId`.
+- Login is optional. Notes remain local SQLite; cloud backup is additive.
+- `CloudStore.ensureProfile()` writes `users/{uid}` and refuses disabled accounts. `CloudStore.backup()` writes a ZIP to `users/{uid}/latest.zip`; `restore()` merges it through `BackupManager`.
+- Auto-backup runs on `MainActivity.onResume()` at most once every 6 hours; manual actions are in **Lainnya → Akun & Cloud**.
+- Firestore/Storage rules allow the owner and admin email `appsidhanie@gmail.com` (verified). Deploy with `firebase deploy --only firestore:rules,storage`.
+- Admin panel can disable a user, download the backup, or delete the backup and disable the profile. Deleting the Firebase Auth account itself requires Admin SDK/Cloud Functions.
+
+### ALTO
+
+- The editor toolbar has an **ALTO** button. `AltoMode` supports `CONTINUE`, `IMPROVE`, `SUMMARIZE`, `TITLE`, `TAGS`, and `ASK`.
+- ALTO sends title, note body (truncated to 12,000 chars), and selected text (truncated to 4,000 chars) to Gemini. Results are previewed; the user inserts, replaces, copies, or cancels.
+- `AltoAssistant` reads `config/alto` from Firestore. The document contains `enabled`, `model`, `systemPrompt`, and `keys` (`id`, `label`, `key`, `active`).
+- Active keys are tried in order; 400/401/403/429/5xx falls through to the next key. Do not log note content or API keys.
+- Admin panel edits `config/alto`. The key is readable by signed-in app users because the app calls Gemini directly; restrict keys to the Android package/SHA-1 and consider a Cloud Functions proxy for production.
+- ALTO requires Google login and network access; local-only features continue to work offline.
+
 ### OTA updates
 
 - `MainActivity` checks `https://raw.githubusercontent.com/kdsmedia/MagicNote/main/ALTOMEDIA/latest.json` on resume (throttled to 6 hours) and via **Cek pembaruan**. Release builds only; debug builds skip the automatic check so Robolectric tests do not hit the network.
@@ -132,16 +155,16 @@ The release signing config reads `android/keystore.properties`. If that file is 
 - Android always asks the user to confirm sideloaded APK installation; silent install is not possible without device-owner/root privileges.
 - Manifest needs `INTERNET`, `ACCESS_NETWORK_STATE`, `REQUEST_INSTALL_PACKAGES`, and the `${applicationId}.fileprovider` provider with `res/xml/file_paths.xml`.
 
-### Gemini admin panel
+### Admin panel and Firebase
 
-- `ALTOMEDIA/admin/index.html` is a dependency-free static panel using GitHub Contents API.
+- `ALTOMEDIA/admin/index.html` is a dependency-free static panel deployed by GitHub Pages.
 - Login uses Firebase Authentication with the Google provider and accepts only `appsidhanie@gmail.com` with a verified email; Firebase browser-session persistence keeps the login tab-scoped.
 - `ALTOMEDIA/admin/firebase-config.js` holds the public Firebase web config for project `magicnotes-32d73`. The Firebase Auth authorized domains must include `kdsmedia.github.io`.
-- It reads/writes `ALTOMEDIA/gemini-keys.json`; the GitHub token is kept in `sessionStorage`, never committed.
-- GitHub Pages workflow `.github/workflows/pages.yml` deploys the `ALTOMEDIA/admin` folder on changes to that folder or manual dispatch.
-- The Firebase/Google gate is client-side only. The GitHub fine-grained token remains the real write credential; never treat the static login as server-side authorization.
+- The panel reads `users` from Firestore and `config/alto` for ALTO key management. It no longer needs a GitHub token; legacy GitHub key controls are hidden.
+- Firestore/Storage rules enforce the admin email for writes and allow owners to read/write their own `users/{uid}` subtree.
+- The Firebase/Google gate is client-side for UI; Firestore/Storage rules are the real authorization boundary.
 - Firebase Android config lives at `android/app/google-services.json` and matches package `com.altomedia.magicnotes`; the `com.google.gms.google-services` Gradle plugin is applied. The admin web panel uses the separate `ALTOMEDIA/admin/firebase-config.js`.
-- The repository is public, so keys in `gemini-keys.json` are readable by anyone. Use a private repo, backend proxy, or secret manager for production.
+- The repository is public. Do not commit service-account JSON, private keys, GitHub tokens, or production Gemini keys.
 
 ### Reminders, lock, widget, templates
 

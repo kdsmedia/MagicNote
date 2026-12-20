@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex,nofollow">
-  <title>ALTOMEDIA · Panel Admin Gemini</title>
+  <title>ALTOMEDIA · Panel Admin MagicNote</title>
   <style>
     :root {
       color-scheme: dark;
@@ -37,7 +37,8 @@
     .grid { display: grid; grid-template-columns: 1.2fr .8fr; gap: 16px; }
     .fields { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
     label { display: grid; gap: 6px; color: var(--muted); font-size: 12px; font-weight: 700; letter-spacing: .02em; }
-    input[type="text"], input[type="password"] { width: 100%; background: #10131a; border: 1px solid var(--line); color: var(--ink); border-radius: 11px; padding: 11px 12px; outline: none; }
+    input[type="text"], input[type="password"], textarea { width: 100%; background: #10131a; border: 1px solid var(--line); color: var(--ink); border-radius: 11px; padding: 11px 12px; outline: none; }
+    textarea { resize: vertical; min-height: 92px; line-height: 1.45; }
     input:focus { border-color: var(--purple); box-shadow: 0 0 0 3px rgba(139,92,246,.16); }
     .full { grid-column: 1 / -1; }
     .actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
@@ -112,7 +113,7 @@
     <div class="status" id="loginStatus">Memuat login Google…</div>
     <p class="login-note">Hanya akun <strong>appsidhanie@gmail.com</strong> yang diizinkan masuk.</p>
     <p class="login-note">Login memakai Firebase Authentication. Jika muncul error domain, tambahkan <code>https://kdsmedia.github.io</code> di Firebase → Authentication → Settings → Authorized domains.</p>
-    <p class="login-note">Login Google membatasi akses antarmuka. Kredensial utama tetap GitHub token fine-grained dengan izin <strong>Contents: Read and write</strong> hanya untuk repository ini.</p>
+    <p class="login-note">Login Google membatasi akses antarmuka. Data pengguna, kunci ALTO, dan pengaturan disimpan di Firebase Firestore. Akses tulis dilindungi security rules untuk akun admin.</p>
   </div>
 </section>
 
@@ -120,22 +121,57 @@
   <header>
     <div>
       <div class="brand">ALTOMEDIA</div>
-      <h1>Panel Admin Gemini</h1>
-      <p class="sub">Kelola kunci API Gemini yang tersimpan di repository. Tambah, edit, hapus, aktifkan, atau nonaktifkan kunci, lalu simpan ke GitHub.</p>
+      <h1>Panel Admin MagicNote</h1>
+      <p class="sub">Kelola pengguna, data cloud, dan kunci API Gemini. Tindakan admin dicatat dan hanya tersedia untuk akun admin.</p>
     </div>
     <div class="header-actions">
-      <div class="badge" id="adminBadge">MagicNote · GitHub</div>
+      <div class="badge" id="adminBadge">MagicNote · Firebase</div>
       <button class="btn ghost" id="logoutBtn" type="button">Keluar</button>
     </div>
   </header>
 
-  <section class="card warning">
+  <section class="card warning" hidden>
     <strong>Peringatan keamanan.</strong>
     Panel ini menulis kunci ke file JSON di repository. Jika repository publik, siapa pun dapat membaca kunci tersebut.
     Gunakan repository privat, backend proxy, atau GitHub Actions secret untuk produksi. Jangan memakai kunci dengan billing tak terbatas.
   </section>
 
   <section class="card">
+    <div class="section-head">
+      <h2>ALTO · Kunci Gemini</h2>
+      <button class="btn primary" id="altoSaveBtn" type="button" disabled>Simpan ALTO</button>
+    </div>
+    <div class="grid">
+      <div class="fields">
+        <label class="check full"><input id="altoEnabled" type="checkbox" checked> Aktifkan ALTO untuk pengguna</label>
+        <label class="full">Model Gemini
+          <input id="altoModel" type="text" value="gemini-2.5-flash" autocomplete="off" spellcheck="false">
+        </label>
+        <label class="full">System prompt ALTO
+          <textarea id="altoPrompt" rows="4" spellcheck="false"></textarea>
+        </label>
+      </div>
+      <div>
+        <div class="stat"><b id="altoTotalCount">0</b><span>Total kunci ALTO</span></div>
+        <div class="stats">
+          <div class="stat"><b id="altoActiveCount">0</b><span>Aktif</span></div>
+          <div class="stat"><b id="altoInactiveCount">0</b><span>Nonaktif</span></div>
+        </div>
+        <div class="status" id="altoStatus">Memuat konfigurasi ALTO…</div>
+      </div>
+    </div>
+    <div class="section-head" style="margin-top:18px">
+      <h2>Daftar kunci</h2>
+      <button class="btn primary" id="altoAddBtn" type="button">+ Tambah kunci</button>
+    </div>
+    <div class="key-list" id="altoKeyList"></div>
+    <div class="footer">
+      Kunci disimpan di Firestore <code>config/alto</code> dan hanya dapat diubah oleh admin.
+      Aplikasi mengambil kunci aktif untuk memanggil Gemini; gunakan kunci yang dibatasi dan pantau pemakaiannya.
+    </div>
+  </section>
+
+  <section class="card" hidden>
     <div class="grid">
       <div>
         <div class="fields">
@@ -170,7 +206,7 @@
     </div>
   </section>
 
-  <section class="card">
+  <section class="card" hidden>
     <div class="section-head">
       <h2>Kunci Gemini</h2>
       <button class="btn primary" id="addBtn">+ Tambah kunci</button>
@@ -181,7 +217,39 @@
       Token hanya disimpan di sessionStorage tab ini dan tidak pernah ditulis ke repository.
     </div>
   </section>
+
+  <section class="card">
+    <div class="section-head">
+      <h2>Pengguna</h2>
+      <button class="btn" id="refreshUsersBtn" type="button">Muat ulang</button>
+    </div>
+    <div class="status" id="usersStatus">Memuat pengguna…</div>
+    <div class="key-list" id="userList"></div>
+    <div class="footer">
+      Data pengguna berasal dari Firestore. Tombol nonaktifkan memblokir akun saat aplikasi dibuka.
+      Hapus data cloud menghapus backup dan profil; akun Firebase Auth tetap ada sampai dihapus lewat Admin SDK.
+    </div>
+  </section>
 </div>
+
+<dialog id="altoKeyDialog">
+  <form method="dialog" id="altoKeyForm" class="dialog-body">
+    <h3 id="altoDialogTitle">Tambah kunci ALTO</h3>
+    <div class="fields">
+      <label class="full">Label
+        <input id="altoKeyLabel" type="text" placeholder="Contoh: ALTO utama" autocomplete="off" required>
+      </label>
+      <label class="full">API key Gemini
+        <input id="altoKeyValue" type="text" placeholder="AIza…" autocomplete="off" spellcheck="false" required>
+      </label>
+      <label class="check full"><input id="altoKeyActive" type="checkbox" checked> Aktifkan kunci ini</label>
+    </div>
+    <div class="dialog-actions">
+      <button class="btn" value="cancel" formnovalidate>Batal</button>
+      <button class="btn primary" value="save">Simpan kunci</button>
+    </div>
+  </form>
+</dialog>
 
 <dialog id="keyDialog">
   <form method="dialog" id="keyForm" class="dialog-body">
@@ -215,6 +283,11 @@
     path: "ALTOMEDIA/gemini-keys.json",
     sha: null,
     keys: [],
+    users: [],
+    altoKeys: [],
+    altoRevealed: new Set(),
+    altoDirty: false,
+    altoEditingId: null,
     dirty: false,
     editingId: null,
     revealed: new Set()
@@ -230,7 +303,15 @@
     total: $("totalCount"), active: $("activeCount"), inactive: $("inactiveCount"),
     target: $("targetLabel"), dialog: $("keyDialog"), form: $("keyForm"),
     dialogTitle: $("dialogTitle"), label: $("keyLabel"), value: $("keyValue"),
-    activeInput: $("keyActive")
+    activeInput: $("keyActive"), usersStatus: $("usersStatus"), userList: $("userList"),
+    refreshUsers: $("refreshUsersBtn"),
+    altoSave: $("altoSaveBtn"), altoEnabled: $("altoEnabled"), altoModel: $("altoModel"),
+    altoPrompt: $("altoPrompt"), altoAdd: $("altoAddBtn"), altoList: $("altoKeyList"),
+    altoStatus: $("altoStatus"), altoTotal: $("altoTotalCount"),
+    altoActive: $("altoActiveCount"), altoInactive: $("altoInactiveCount"),
+    altoDialog: $("altoKeyDialog"), altoForm: $("altoKeyForm"),
+    altoDialogTitle: $("altoDialogTitle"), altoLabel: $("altoKeyLabel"),
+    altoValue: $("altoKeyValue"), altoActiveInput: $("altoKeyActive")
   };
 
   const escapeHtml = (value) => String(value ?? "").replace(/[&<>"']/g, (ch) => ({
@@ -289,6 +370,260 @@
     els.adminBadge.textContent = user.email;
     els.adminBadge.title = user.name || user.email;
     setStatus(`Masuk sebagai ${user.email}.`, "ok");
+    loadUsers().catch((error) => setUsersStatus(error.message || "Gagal memuat pengguna.", "error"));
+    loadAlto().catch((error) => setAltoStatus(error.message || "Gagal memuat ALTO.", "error"));
+  };
+
+  const formatDate = (value) => {
+    const time = Number(value || 0);
+    return time ? new Date(time).toLocaleString("id-ID") : "—";
+  };
+
+  const setUsersStatus = (message, kind = "") => {
+    els.usersStatus.textContent = message;
+    els.usersStatus.className = `status ${kind}`.trim();
+  };
+
+  const renderUsers = () => {
+    if (!state.users.length) {
+      els.userList.innerHTML = '<div class="empty">Belum ada pengguna yang masuk dengan Google.</div>';
+      return;
+    }
+
+    els.userList.innerHTML = state.users.map((user) => {
+      const disabled = Boolean(user.disabled);
+      const email = user.email || user.uid;
+      return `
+        <article class="key-card" data-uid="${escapeHtml(user.uid)}">
+          <div class="key-main">
+            <div class="key-title">
+              <strong>${escapeHtml(email)}</strong>
+              <span class="pill ${disabled ? "off" : "active"}">${disabled ? "Nonaktif" : "Aktif"}</span>
+            </div>
+            <div class="key-value">
+              ${escapeHtml(user.displayName || "Tanpa nama")} · ${Number(user.noteCount || 0)} catatan
+              · terakhir aktif ${escapeHtml(formatDate(user.lastSeenAt))}
+            </div>
+            <div class="key-value">
+              Backup terakhir: ${escapeHtml(formatDate(user.lastBackupAt))}
+            </div>
+          </div>
+          <div class="key-actions">
+            <button class="btn" data-user-action="toggle">${disabled ? "Aktifkan" : "Nonaktifkan"}</button>
+            <button class="btn" data-user-action="backup" ${user.lastBackupAt ? "" : "disabled"}>Unduh backup</button>
+            <button class="btn danger" data-user-action="delete">Hapus data &amp; nonaktifkan</button>
+          </div>
+        </article>`;
+    }).join("");
+
+    els.userList.querySelectorAll("[data-user-action]").forEach((button) => {
+      button.addEventListener("click", async () => {
+        const card = button.closest("[data-uid]");
+        const user = state.users.find((item) => item.uid === card?.dataset.uid);
+        if (!user) return;
+        const action = button.dataset.userAction;
+        try {
+          if (action === "toggle") {
+            await firebase.fs.updateDoc(
+              firebase.fs.doc(firebase.db, "users", user.uid),
+              { disabled: !user.disabled }
+            );
+            user.disabled = !user.disabled;
+            renderUsers();
+            setUsersStatus(`Akun ${user.email || user.uid} ${user.disabled ? "dinonaktifkan" : "diaktifkan"}.`, "ok");
+          } else if (action === "backup") {
+            const ref = firebase.st.ref(firebase.storage, `users/${user.uid}/latest.zip`);
+            const url = await firebase.st.getDownloadURL(ref);
+            window.open(url, "_blank", "noopener,noreferrer");
+            setUsersStatus(`Backup ${user.email || user.uid} dibuka di tab baru.`, "ok");
+          } else if (action === "delete") {
+            if (!confirm(`Hapus backup cloud dan nonaktifkan ${user.email || user.uid}? Akun Firebase Auth tetap ada.`)) return;
+            const ref = firebase.st.ref(firebase.storage, `users/${user.uid}/latest.zip`);
+            try {
+              await firebase.st.deleteObject(ref);
+            } catch (error) {
+              if (error?.code !== "storage/object-not-found") throw error;
+            }
+            await firebase.fs.setDoc(
+              firebase.fs.doc(firebase.db, "users", user.uid),
+              {
+                disabled: true,
+                dataDeletedAt: new Date().toISOString(),
+                lastBackupAt: null,
+                noteCount: 0
+              },
+              { merge: true }
+            );
+            user.disabled = true;
+            user.dataDeletedAt = new Date().toISOString();
+            user.lastBackupAt = 0;
+            user.noteCount = 0;
+            renderUsers();
+            setUsersStatus(`Data cloud ${user.email || user.uid} dihapus dan akun dinonaktifkan.`, "ok");
+          }
+        } catch (error) {
+          setUsersStatus(error.message || "Tindakan admin gagal.", "error");
+        }
+      });
+    });
+  };
+
+  const loadUsers = async () => {
+    if (!firebase?.db) return;
+    setUsersStatus("Memuat pengguna…");
+    const snapshot = await firebase.fs.getDocs(
+      firebase.fs.collection(firebase.db, "users")
+    );
+    state.users = snapshot.docs
+      .map((item) => ({ uid: item.id, ...item.data() }))
+      .sort((a, b) => Number(b.lastSeenAt || 0) - Number(a.lastSeenAt || 0));
+    renderUsers();
+    setUsersStatus(`${state.users.length} pengguna dimuat.`, "ok");
+  };
+
+  const setAltoStatus = (message, kind = "") => {
+    els.altoStatus.textContent = message;
+    els.altoStatus.className = `status ${kind}`.trim();
+  };
+
+  const markAltoDirty = () => {
+    state.altoDirty = true;
+    els.altoSave.disabled = false;
+  };
+
+  const renderAlto = () => {
+    const active = state.altoKeys.filter((item) => item.active).length;
+    els.altoTotal.textContent = String(state.altoKeys.length);
+    els.altoActive.textContent = String(active);
+    els.altoInactive.textContent = String(state.altoKeys.length - active);
+
+    if (!state.altoKeys.length) {
+      els.altoList.innerHTML = '<div class="empty">Belum ada kunci ALTO. Tekan <strong>+ Tambah kunci</strong>.</div>';
+      return;
+    }
+
+    els.altoList.innerHTML = state.altoKeys.map((item) => {
+      const revealed = state.altoRevealed.has(item.id);
+      const value = revealed ? item.key : maskKey(item.key);
+      return `
+        <article class="key-card" data-alto-id="${escapeHtml(item.id)}">
+          <div class="key-main">
+            <div class="key-title">
+              <strong>${escapeHtml(item.label)}</strong>
+              <span class="pill ${item.active ? "active" : "off"}">${item.active ? "Aktif" : "Nonaktif"}</span>
+            </div>
+            <div class="key-value">${escapeHtml(value)}</div>
+          </div>
+          <div class="key-actions">
+            <button class="btn ghost" data-alto-action="reveal">${revealed ? "Sembunyikan" : "Lihat"}</button>
+            <button class="btn" data-alto-action="toggle">${item.active ? "Nonaktifkan" : "Aktifkan"}</button>
+            <button class="btn" data-alto-action="edit">Edit</button>
+            <button class="btn danger" data-alto-action="delete">Hapus</button>
+          </div>
+        </article>`;
+    }).join("");
+
+    els.altoList.querySelectorAll("[data-alto-action]").forEach((button) => {
+      button.addEventListener("click", () => {
+        const card = button.closest("[data-alto-id]");
+        const item = state.altoKeys.find((entry) => entry.id === card?.dataset.altoId);
+        if (!item) return;
+        const action = button.dataset.altoAction;
+        if (action === "reveal") {
+          if (state.altoRevealed.has(item.id)) state.altoRevealed.delete(item.id);
+          else state.altoRevealed.add(item.id);
+          renderAlto();
+        } else if (action === "toggle") {
+          item.active = !item.active;
+          item.updatedAt = new Date().toISOString();
+          markAltoDirty();
+          renderAlto();
+          setAltoStatus("Perubahan belum disimpan.", "");
+        } else if (action === "edit") {
+          openAltoDialog(item);
+        } else if (action === "delete") {
+          if (confirm(`Hapus kunci ALTO "${item.label}"?`)) {
+            state.altoKeys = state.altoKeys.filter((entry) => entry.id !== item.id);
+            state.altoRevealed.delete(item.id);
+            markAltoDirty();
+            renderAlto();
+            setAltoStatus("Kunci dihapus dari daftar. Tekan Simpan ALTO.", "");
+          }
+        }
+      });
+    });
+  };
+
+  const openAltoDialog = (item = null) => {
+    state.altoEditingId = item?.id || null;
+    els.altoDialogTitle.textContent = item ? "Edit kunci ALTO" : "Tambah kunci ALTO";
+    els.altoLabel.value = item?.label || "";
+    els.altoValue.value = item?.key || "";
+    els.altoActiveInput.checked = item ? item.active : true;
+    els.altoDialog.showModal();
+  };
+
+  const loadAlto = async () => {
+    if (!firebase?.db) return;
+    setAltoStatus("Memuat konfigurasi ALTO…");
+    const snapshot = await firebase.fs.getDoc(
+      firebase.fs.doc(firebase.db, "config", "alto")
+    );
+    if (snapshot.exists()) {
+      const data = snapshot.data();
+      state.altoKeys = Array.isArray(data.keys) ? data.keys.map(normalizeKey) : [];
+      els.altoEnabled.checked = data.enabled !== false;
+      els.altoModel.value = data.model || "gemini-2.5-flash";
+      els.altoPrompt.value = data.systemPrompt || "";
+      state.altoDirty = false;
+      els.altoSave.disabled = true;
+      renderAlto();
+      setAltoStatus("Konfigurasi ALTO dimuat.", "ok");
+    } else {
+      state.altoKeys = [];
+      els.altoEnabled.checked = true;
+      els.altoModel.value = "gemini-2.5-flash";
+      els.altoPrompt.value = "";
+      state.altoDirty = true;
+      els.altoSave.disabled = false;
+      renderAlto();
+      setAltoStatus("ALTO belum dikonfigurasi. Tambah kunci lalu simpan.", "");
+    }
+  };
+
+  const saveAlto = async () => {
+    if (!firebase?.db) return;
+    if (state.altoKeys.some((item) => !item.label.trim() || !item.key.trim())) {
+      setAltoStatus("Setiap kunci ALTO wajib memiliki label dan API key.", "error");
+      return;
+    }
+    const model = els.altoModel.value.trim() || "gemini-2.5-flash";
+    setAltoStatus("Menyimpan konfigurasi ALTO…");
+    try {
+      await firebase.fs.setDoc(
+        firebase.fs.doc(firebase.db, "config", "alto"),
+        {
+          enabled: els.altoEnabled.checked,
+          model,
+          systemPrompt: els.altoPrompt.value.trim(),
+          keys: state.altoKeys.map((item) => ({
+            id: item.id,
+            label: item.label.trim(),
+            key: item.key.trim(),
+            active: Boolean(item.active),
+            createdAt: item.createdAt,
+            updatedAt: item.updatedAt
+          })),
+          updatedAt: new Date().toISOString()
+        },
+        { merge: true }
+      );
+      state.altoDirty = false;
+      els.altoSave.disabled = true;
+      setAltoStatus("Konfigurasi ALTO tersimpan.", "ok");
+    } catch (error) {
+      setAltoStatus(error.message || "Gagal menyimpan ALTO.", "error");
+    }
   };
 
   let firebase = null;
@@ -305,13 +640,23 @@
     }
     firebaseInit = (async () => {
       const base = `https://www.gstatic.com/firebasejs/${FIREBASE_VERSION}`;
-      const [appSdk, authSdk] = await Promise.all([
+      const [appSdk, authSdk, firestoreSdk, storageSdk] = await Promise.all([
         import(`${base}/firebase-app.js`),
-        import(`${base}/firebase-auth.js`)
+        import(`${base}/firebase-auth.js`),
+        import(`${base}/firebase-firestore.js`),
+        import(`${base}/firebase-storage.js`)
       ]);
-      const auth = authSdk.getAuth(appSdk.initializeApp(config));
+      const app = appSdk.initializeApp(config);
+      const auth = authSdk.getAuth(app);
       await authSdk.setPersistence(auth, authSdk.browserSessionPersistence);
-      firebase = { auth, sdk: authSdk };
+      firebase = {
+        auth,
+        db: firestoreSdk.getFirestore(app),
+        storage: storageSdk.getStorage(app),
+        sdk: authSdk,
+        fs: firestoreSdk,
+        st: storageSdk
+      };
       authSdk.onAuthStateChanged(auth, handleUser);
       authSdk.getRedirectResult(auth).catch((error) => showLogin(firebaseMessage(error), "error"));
       return firebase;
@@ -414,6 +759,12 @@
     }
     sessionStorage.removeItem(GITHUB_TOKEN_KEY);
     els.token.value = "";
+    state.users = [];
+    state.altoKeys = [];
+    els.userList.innerHTML = "";
+    els.altoList.innerHTML = "";
+    setUsersStatus("Masuk sebagai admin untuk melihat pengguna.");
+    setAltoStatus("Masuk sebagai admin untuk mengelola ALTO.");
     showLogin("Anda sudah keluar. Masuk lagi untuk melanjutkan.");
   };
 
@@ -628,6 +979,46 @@
   els.add.addEventListener("click", () => openDialog());
   els.googleSignIn.addEventListener("click", signIn);
   els.logout.addEventListener("click", signOut);
+  els.refreshUsers.addEventListener("click", () => {
+    loadUsers().catch((error) => setUsersStatus(error.message || "Gagal memuat pengguna.", "error"));
+  });
+  els.altoSave.addEventListener("click", saveAlto);
+  els.altoAdd.addEventListener("click", () => openAltoDialog());
+  els.altoEnabled.addEventListener("change", markAltoDirty);
+  els.altoModel.addEventListener("input", markAltoDirty);
+  els.altoPrompt.addEventListener("input", markAltoDirty);
+  els.altoForm.addEventListener("submit", (event) => {
+    event.preventDefault();
+    if (event.submitter?.value === "cancel") {
+      els.altoDialog.close();
+      return;
+    }
+    const label = els.altoLabel.value.trim();
+    const key = els.altoValue.value.trim();
+    if (!label || !key) return;
+    if (state.altoEditingId) {
+      const item = state.altoKeys.find((entry) => entry.id === state.altoEditingId);
+      if (item) {
+        item.label = label;
+        item.key = key;
+        item.active = els.altoActiveInput.checked;
+        item.updatedAt = new Date().toISOString();
+      }
+    } else {
+      state.altoKeys.push(normalizeKey({
+        id: newId(),
+        label,
+        key,
+        active: els.altoActiveInput.checked,
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString()
+      }));
+    }
+    markAltoDirty();
+    renderAlto();
+    els.altoDialog.close();
+    setAltoStatus("Perubahan belum disimpan.", "");
+  });
   els.forget.addEventListener("click", () => {
     sessionStorage.removeItem(GITHUB_TOKEN_KEY);
     els.token.value = "";

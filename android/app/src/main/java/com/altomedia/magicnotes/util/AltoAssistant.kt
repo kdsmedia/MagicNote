@@ -1,0 +1,196 @@
+package com.altomedia.magicnotes.util
+
+import android.content.Context
+import com.google.firebase.firestore.FirebaseFirestore
+import kotlinx.coroutines.tasks.await
+import org.json.JSONArray
+import org.json.JSONObject
+import java.net.HttpURLConnection
+import java.net.URL
+import java.net.URLEncoder
+
+enum class AltoMode {
+    CONTINUE,
+    IMPROVE,
+    SUMMARIZE,
+    TITLE,
+    TAGS,
+    ASK
+}
+
+data class AltoKey(
+    val id: String,
+    val label: String,
+    val key: String,
+    val active: Boolean
+)
+
+data class AltoConfig(
+    val enabled: Boolean,
+    val model: String,
+    val systemPrompt: String,
+    val keys: List<AltoKey>
+)
+
+class AltoException(message: String, val code: Int = 0) : Exception(message)
+
+object AltoAssistant {
+    private const val DEFAULT_MODEL = "gemini-2.5-flash"
+    private const val MAX_NOTE_CHARS = 12_000
+    private const val DEFAULT_PROMPT =
+        "Kamu adalah ALTO, asisten menulis di aplikasi MagicNote. " +
+            "Bantu pengguna mengembangkan catatan mereka dalam Bahasa Indonesia. " +
+            "Pertahankan gaya bahasa pengguna, jangan menambahkan fakta yang tidak ada di catatan, " +
+            "dan berikan hasil yang ringkas, jelas, serta siap dipakai."
+
+    suspend fun assist(
+        context: Context,
+        mode: AltoMode,
+        title: String,
+        content: String,
+        selection: String,
+        question: String? = null
+    ): String {
+        if (CloudStore.user() == null) {
+            throw AltoException("Masuk dengan Google terlebih dahulu untuk memakai ALTO.")
+        }
+        val config = loadConfig()
+        if (!config.enabled) throw AltoException("ALTO sedang dinonaktifkan oleh admin.")
+        val keys = config.keys.filter { it.active && it.key.isNotBlank() }
+        if (keys.isEmpty()) throw AltoException("Belum ada kunci Gemini aktif untuk ALTO.")
+
+        val prompt = buildPrompt(config.systemPrompt, mode, title, content, selection, question)
+        var lastError: Exception? = null
+        for (key in keys) {
+            try {
+                return callGemini(config.model, key.key, prompt)
+            } catch (error: Exception) {
+                lastError = error
+                if (error is AltoException && error.code !in listOf(400, 401, 403, 429, 500, 503)) {
+                    throw error
+                }
+            }
+        }
+        throw lastError ?: AltoException("ALTO tidak dapat menghubungi Gemini.")
+    }
+
+    private suspend fun loadConfig(): AltoConfig {
+        val snapshot = FirebaseFirestore.getInstance()
+            .collection("config")
+            .document("alto")
+            .get()
+            .await()
+        if (!snapshot.exists()) throw AltoException("ALTO belum dikonfigurasi oleh admin.")
+
+        val rawKeys = snapshot.get("keys") as? List<*>
+        val keys = rawKeys.orEmpty().mapNotNull { raw ->
+            val item = raw as? Map<*, *> ?: return@mapNotNull null
+            AltoKey(
+                id = item["id"]?.toString().orEmpty(),
+                label = item["label"]?.toString().orEmpty(),
+                key = item["key"]?.toString().orEmpty(),
+                active = item["active"] != false
+            )
+        }
+        return AltoConfig(
+            enabled = snapshot.getBoolean("enabled") != false,
+            model = snapshot.getString("model")?.takeIf { it.isNotBlank() } ?: DEFAULT_MODEL,
+            systemPrompt = snapshot.getString("systemPrompt")?.takeIf { it.isNotBlank() }
+                ?: DEFAULT_PROMPT,
+            keys = keys
+        )
+    }
+
+    private fun buildPrompt(
+        systemPrompt: String,
+        mode: AltoMode,
+        title: String,
+        content: String,
+        selection: String,
+        question: String?
+    ): String {
+        val note = content.take(MAX_NOTE_CHARS)
+        val selected = selection.take(4_000)
+        val header = "Judul: ${title.ifBlank { "(tanpa judul)" }}\n\nIsi catatan:\n$note"
+        return when (mode) {
+            AltoMode.CONTINUE ->
+                "$systemPrompt\n\n$header\n\nLanjutkan tulisan dari akhir catatan. " +
+                    "Berikan hanya lanjutan paragrafnya, tanpa penjelasan tambahan."
+            AltoMode.IMPROVE ->
+                "$systemPrompt\n\n$header\n\nPerbaiki ejaan, tata bahasa, dan kejelasan teks berikut. " +
+                    "Pertahankan makna dan gaya penulis. Berikan hanya hasil perbaikannya.\n\n" +
+                    selected.ifBlank { note }
+            AltoMode.SUMMARIZE ->
+                "$systemPrompt\n\n$header\n\nBuat ringkasan singkat berisi poin-poin utama catatan."
+            AltoMode.TITLE ->
+                "$systemPrompt\n\n$header\n\nBuat satu judul pendek yang jelas untuk catatan ini. " +
+                    "Berikan hanya judulnya, tanpa tanda kutip."
+            AltoMode.TAGS ->
+                "$systemPrompt\n\n$header\n\nBuat 3 sampai 5 tag singkat untuk catatan ini. " +
+                    "Pisahkan dengan koma, tanpa tanda #, dan berikan hanya daftar tag."
+            AltoMode.ASK ->
+                "$systemPrompt\n\n$header\n\nPertanyaan pengguna: ${question.orEmpty()}\n" +
+                    "Jawab berdasarkan isi catatan. Jika jawabannya tidak ada di catatan, katakan demikian."
+        }
+    }
+
+    private fun callGemini(model: String, apiKey: String, prompt: String): String {
+        val encodedModel = URLEncoder.encode(model, "UTF-8")
+        val connection = URL(
+            "https://generativelanguage.googleapis.com/v1beta/models/$encodedModel:generateContent?key=$apiKey"
+        ).openConnection() as HttpURLConnection
+        try {
+            connection.requestMethod = "POST"
+            connection.connectTimeout = 20_000
+            connection.readTimeout = 60_000
+            connection.doOutput = true
+            connection.setRequestProperty("Content-Type", "application/json; charset=utf-8")
+
+            val body = JSONObject()
+                .put(
+                    "contents",
+                    JSONArray().put(
+                        JSONObject().put(
+                            "parts",
+                            JSONArray().put(JSONObject().put("text", prompt))
+                        )
+                    )
+                )
+                .put(
+                    "generationConfig",
+                    JSONObject()
+                        .put("temperature", 0.7)
+                        .put("maxOutputTokens", 1024)
+                )
+            connection.outputStream.use { it.write(body.toString().toByteArray(Charsets.UTF_8)) }
+
+            val code = connection.responseCode
+            val stream = if (code in 200..299) connection.inputStream else connection.errorStream
+            val response = stream?.bufferedReader()?.use { it.readText() }.orEmpty()
+            if (code !in 200..299) {
+                val message = try {
+                    JSONObject(response).getJSONObject("error").optString("message")
+                } catch (error: Exception) {
+                    response.take(240)
+                }
+                throw AltoException(
+                    message.ifBlank { "Gemini menolak permintaan (HTTP $code)." },
+                    code
+                )
+            }
+
+            val text = JSONObject(response)
+                .getJSONArray("candidates")
+                .getJSONObject(0)
+                .getJSONObject("content")
+                .getJSONArray("parts")
+                .getJSONObject(0)
+                .optString("text")
+                .trim()
+            if (text.isBlank()) throw AltoException("ALTO tidak mengembalikan teks.")
+            return text
+        } finally {
+            connection.disconnect()
+        }
+    }
+}

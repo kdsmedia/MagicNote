@@ -32,6 +32,8 @@ import android.view.inputmethod.EditorInfo
 import android.widget.EditText
 import android.widget.FrameLayout
 import android.widget.GridLayout
+import android.widget.ScrollView
+import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
@@ -40,11 +42,16 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import androidx.core.view.isVisible
 import androidx.core.widget.doAfterTextChanged
+import androidx.lifecycle.lifecycleScope
 import com.altomedia.magicnotes.data.Note
 import com.altomedia.magicnotes.data.NoteDatabase
 import com.altomedia.magicnotes.databinding.ActivityEditorBinding
 import com.altomedia.magicnotes.databinding.DialogFindReplaceBinding
 import com.altomedia.magicnotes.databinding.DialogLinkBinding
+import com.altomedia.magicnotes.util.AltoAssistant
+import com.altomedia.magicnotes.util.AltoException
+import com.altomedia.magicnotes.util.AltoMode
+import com.altomedia.magicnotes.util.CloudStore
 import com.altomedia.magicnotes.util.NoteFonts
 import com.altomedia.magicnotes.util.NoteImageExporter
 import com.altomedia.magicnotes.util.NoteStats
@@ -67,6 +74,9 @@ import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 import java.util.UUID
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 class EditorActivity : AppCompatActivity() {
     private lateinit var binding: ActivityEditorBinding
@@ -252,9 +262,170 @@ class EditorActivity : AppCompatActivity() {
         binding.btnFolder.setOnClickListener { showFolderDialog() }
         binding.btnTags.setOnClickListener { showTagsDialog() }
         binding.btnPin.setOnClickListener { togglePin() }
+        binding.btnAlto.setOnClickListener { showAltoDialog() }
         binding.btnExport.setOnClickListener { showExportDialog() }
         binding.btnMore.setOnClickListener { showEditorMoreDialog() }
         binding.btnDelete.setOnClickListener { confirmDelete() }
+    }
+
+    private fun showAltoDialog() {
+        val labels = arrayOf(
+            getString(R.string.alto_continue),
+            getString(R.string.alto_improve),
+            getString(R.string.alto_summarize),
+            getString(R.string.alto_suggest_title),
+            getString(R.string.alto_suggest_tags),
+            getString(R.string.alto_ask)
+        )
+        MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.alto_title)
+            .setItems(labels) { _, which ->
+                when (which) {
+                    0 -> runAlto(AltoMode.CONTINUE)
+                    1 -> runAlto(AltoMode.IMPROVE)
+                    2 -> runAlto(AltoMode.SUMMARIZE)
+                    3 -> runAlto(AltoMode.TITLE)
+                    4 -> runAlto(AltoMode.TAGS)
+                    else -> askAlto()
+                }
+            }
+            .setNegativeButton(R.string.cancel, null)
+            .show()
+    }
+
+    private fun askAlto() {
+        val input = EditText(this).apply {
+            hint = getString(R.string.alto_ask_hint)
+            minLines = 2
+            maxLines = 5
+            setPadding(dp(18), dp(12), dp(18), dp(12))
+        }
+        val container = FrameLayout(this).apply { addView(input) }
+        MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.alto_ask_title)
+            .setView(container)
+            .setNegativeButton(R.string.cancel, null)
+            .setPositiveButton(R.string.alto_ask) { _, _ ->
+                val question = input.text?.toString()?.trim().orEmpty()
+                if (question.isBlank()) {
+                    toast(getString(R.string.alto_question_empty))
+                } else {
+                    runAlto(AltoMode.ASK, question)
+                }
+            }
+            .show()
+    }
+
+    private fun runAlto(mode: AltoMode, question: String? = null) {
+        if (CloudStore.user() == null) {
+            toast(getString(R.string.alto_sign_in))
+            return
+        }
+        saveNote()
+        val title = binding.titleInput.text?.toString().orEmpty()
+        val content = binding.editor.text?.toString().orEmpty()
+        if (content.isBlank() && mode != AltoMode.TITLE && mode != AltoMode.TAGS) {
+            toast(getString(R.string.alto_empty))
+            return
+        }
+        val start = binding.editor.selectionStart.coerceAtLeast(0)
+        val end = binding.editor.selectionEnd.coerceAtLeast(0)
+        val selection = if (start != end) {
+            content.substring(minOf(start, end), maxOf(start, end))
+        } else {
+            ""
+        }
+
+        val progress = MaterialAlertDialogBuilder(this)
+            .setMessage(R.string.alto_thinking)
+            .setCancelable(false)
+            .create()
+        progress.show()
+
+        lifecycleScope.launch {
+            try {
+                val result = withContext(Dispatchers.IO) {
+                    AltoAssistant.assist(
+                        this@EditorActivity,
+                        mode,
+                        title,
+                        content,
+                        selection,
+                        question
+                    )
+                }
+                if (isFinishing || isDestroyed) return@launch
+                progress.dismiss()
+                applyAltoResult(mode, result)
+            } catch (error: Exception) {
+                if (!isFinishing && !isDestroyed) {
+                    progress.dismiss()
+                    val message = if (error is AltoException) {
+                        error.message ?: getString(R.string.update_failed)
+                    } else {
+                        error.message ?: getString(R.string.update_failed)
+                    }
+                    toast(getString(R.string.alto_failed, message))
+                }
+            }
+        }
+    }
+
+    private fun applyAltoResult(mode: AltoMode, result: String) {
+        val value = result.trim()
+        when (mode) {
+            AltoMode.TITLE -> {
+                binding.titleInput.setText(value.trim('"', '“', '”'))
+                scheduleSave()
+                toast(getString(R.string.alto_applied_title))
+            }
+            AltoMode.TAGS -> {
+                note.tags = TagUtils.join(value.replace("#", ""))
+                updateClassification()
+                scheduleSave()
+                toast(getString(R.string.alto_applied_tags))
+            }
+            else -> showAltoResultDialog(mode, value)
+        }
+    }
+
+    private fun showAltoResultDialog(mode: AltoMode, result: String) {
+        val text = TextView(this).apply {
+            this.text = result
+            textSize = 16f
+            setTextIsSelectable(true)
+            setPadding(dp(20), dp(12), dp(20), dp(8))
+        }
+        val scroll = ScrollView(this).apply { addView(text) }
+        val replace = mode == AltoMode.IMPROVE &&
+            binding.editor.selectionStart != binding.editor.selectionEnd
+        MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.alto_result_title)
+            .setView(scroll)
+            .setNegativeButton(R.string.cancel, null)
+            .setNeutralButton(R.string.alto_copy) { _, _ -> copyAltoResult(result) }
+            .setPositiveButton(
+                if (replace) R.string.alto_replace else R.string.alto_insert
+            ) { _, _ -> insertAltoResult(result, replace) }
+            .show()
+    }
+
+    private fun copyAltoResult(result: String) {
+        val clipboard = getSystemService(CLIPBOARD_SERVICE) as ClipboardManager
+        clipboard.setPrimaryClip(ClipData.newPlainText(getString(R.string.alto_title), result))
+        toast(getString(R.string.alto_copied))
+    }
+
+    private fun insertAltoResult(result: String, replace: Boolean) {
+        val start = binding.editor.selectionStart.coerceAtLeast(0)
+        val end = binding.editor.selectionEnd.coerceAtLeast(0)
+        if (replace && start != end) {
+            binding.editor.text.replace(minOf(start, end), maxOf(start, end), result)
+        } else {
+            binding.editor.text.insert(start, result)
+        }
+        binding.editor.setSelection(start + result.length)
+        scheduleSave()
     }
 
     private fun setupBackHandling() {
@@ -283,6 +454,7 @@ class EditorActivity : AppCompatActivity() {
         binding.toolbarScroll.isVisible = !enabled
         binding.editorStats.isVisible = !enabled
         binding.btnPin.isVisible = !enabled
+        binding.btnAlto.isVisible = !enabled
         binding.btnExport.isVisible = !enabled
         binding.btnDelete.isVisible = !enabled
         binding.btnMore.imageTintList = ColorStateList.valueOf(

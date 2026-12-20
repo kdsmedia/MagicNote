@@ -10,7 +10,7 @@ Aplikasi Android **bukan WebView**. Seluruh layar, editor, penyimpanan, dan eksp
 | --- | --- |
 | Nama aplikasi | **MagicNote** |
 | Package / applicationId | `com.altomedia.magicnotes` |
-| Version | `1.2.7` (versionCode `10`) |
+| Version | `1.3.0` (versionCode `11`) |
 | Android minimum | API 23 (Android 6) |
 | Android target / compile | API 36 (Android 16) |
 | Keystore | `android/keystore/ALTOMEDIA.jks` |
@@ -18,7 +18,7 @@ Aplikasi Android **bukan WebView**. Seluruh layar, editor, penyimpanan, dan eksp
 | Masa berlaku sertifikat | 10.000 hari |
 | Pemilik sertifikat | `CN=ALTOMEDIA, OU=Developer, O=ALTOMEDIA, L=Karawang, ST=Jawa Barat, C=ID` |
 
-> **Catatan migrasi package:** package berubah dari `com.altomedia.magicnote` menjadi `com.altomedia.magicnotes` agar cocok dengan Firebase. Android menganggap package baru sebagai aplikasi terpisah, jadi catatan lama tidak otomatis pindah. Rilis 1.2.7 memakai package baru; ekspor/impor backup untuk memindahkan catatan dari versi lama.
+> **Catatan migrasi package:** package berubah dari `com.altomedia.magicnote` menjadi `com.altomedia.magicnotes` agar cocok dengan Firebase. Android menganggap package baru sebagai aplikasi terpisah, jadi catatan lama tidak otomatis pindah. Rilis 1.3.0 memakai package baru; ekspor/impor backup untuk memindahkan catatan dari versi lama.
 
 Sertifikat penandatangan:
 
@@ -34,6 +34,8 @@ File keystore `android/keystore/ALTOMEDIA.jks` disimpan di repository ini atas p
 - Mode pilih: pilih semua, edit satu catatan, pindahkan ke Sampah, atau batal.
 - Sampah dengan pemulihan, hapus permanen, dan aksi **Urungkan** setelah menghapus.
 - Backup semua catatan + gambar ke satu file ZIP dan restore dari ZIP.
+- **Login Google** dan **backup otomatis ke cloud** per akun; pulihkan catatan di perangkat lain dengan akun yang sama.
+- **ALTO**, asisten menulis yang membaca catatan: lanjutkan tulisan, perbaiki, ringkas, sarankan judul/tag, dan tanya jawab tentang catatan.
 - Impor catatan dari file `.txt` atau `.md`; judul diambil dari heading Markdown, nama file, atau baris pertama.
 - Pengingat catatan dengan pemilih tanggal/jam dan notifikasi lokal (WorkManager).
 - Kunci aplikasi dengan biometrik atau kunci layar perangkat.
@@ -53,7 +55,7 @@ File keystore `android/keystore/ALTOMEDIA.jks` disimpan di repository ini atas p
 - Dikte suara ke dalam catatan lewat pengenal suara perangkat.
 - Pindai teks dari gambar dengan ML Kit on-device (model dibundel, tanpa internet).
 - **Pembaruan OTA**: cek `ALTOMEDIA/latest.json`, popup **Update Aplikasi**, unduh APK, verifikasi SHA-256 + tanda tangan, lalu buka installer Android.
-- **Panel admin Gemini** di GitHub Pages dengan login Google khusus `appsidhanie@gmail.com` untuk tambah/edit/hapus/aktifkan/nonaktifkan API key di `ALTOMEDIA/gemini-keys.json`.
+- **Panel admin** di GitHub Pages dengan login Google khusus `appsidhanie@gmail.com` untuk daftar pengguna, menonaktifkan akun, menghapus backup cloud, dan mengelola kunci Gemini untuk ALTO di Firestore.
 - Tersimpan otomatis tanpa tombol simpan, termasuk saat aplikasi dipindah ke background.
 - Cari & ganti teks di editor dengan sorotan semua hasil, cari berikutnya, ganti, dan ganti semua.
 - Statistik langsung di bawah editor: jumlah kata, karakter, dan estimasi waktu baca.
@@ -98,8 +100,8 @@ Hasil build:
 
 Artefak rilis:
 
-- `ALTOMEDIA/MagicNote-1.2.7.apk` — APK OTA utama yang ditandatangani (di-commit dengan `git add -f`).
-- GitHub Release `v1.2.7` — asset `MagicNote-1.2.7.apk` sebagai URL cadangan dan `MagicNote-1.2.7.aab` untuk Play Store.
+- `ALTOMEDIA/MagicNote-1.3.0.apk` — APK OTA utama yang ditandatangani (di-commit dengan `git add -f`).
+- GitHub Release `v1.3.0` — asset `MagicNote-1.3.0.apk` sebagai URL cadangan dan `MagicNote-1.3.0.aab` untuk Play Store.
 - `ALTOMEDIA/latest.json` — metadata pembaruan, termasuk URL APK utama dan cadangan.
 - `ALTOMEDIA/SHA256SUMS.txt` — checksum APK OTA.
 - `dist/SHA256SUMS.txt` — checksum AAB.
@@ -121,15 +123,77 @@ Jika `versionCode` di metadata lebih baru, aplikasi menampilkan popup dengan tom
 
 Untuk merilis versi baru, ikuti `ALTOMEDIA/README.md`: naikkan versi, build APK bertanda tangan, salin ke `ALTOMEDIA`, perbarui `latest.json`, lalu push ke `main`.
 
-## Panel admin Gemini
+## Login Google dan backup cloud
+
+MagicNote memakai Firebase Authentication dengan provider Google. Setelah pengguna masuk, aplikasi:
+
+- Menulis profil ke Firestore `users/{uid}` (email, nama, foto, jumlah catatan, waktu aktif, status nonaktif).
+- Mengunggah ZIP backup ke Firebase Storage `users/{uid}/latest.zip`.
+- Memulihkan catatan dari backup cloud dengan tombol **Pulihkan dari cloud**.
+- Melakukan backup otomatis saat aplikasi dibuka jika backup terakhir lebih dari 6 jam.
+
+Catatan tetap disimpan lokal di SQLite dan aplikasi tetap bisa dipakai tanpa login. Login hanya diperlukan untuk backup cloud dan ALTO.
+
+Prasyarat Firebase:
+
+1. Aktifkan **Authentication → Google**.
+2. Aktifkan **Firestore Database** dan **Storage**.
+3. Deploy aturan keamanan dari repository:
+
+```bash
+firebase deploy --only firestore:rules,storage
+```
+
+Aturan ada di `firestore.rules` dan `storage.rules`; konfigurasi project ada di `.firebaserc` dan `firebase.json`.
+
+Admin dapat menonaktifkan akun lewat panel. Aplikasi akan keluar saat sinkronisasi berikutnya. Penghapusan akun Firebase Auth sepenuhnya memerlukan Admin SDK/Cloud Functions; panel hanya menghapus backup dan menonaktifkan profil.
+
+## ALTO
+
+ALTO adalah asisten menulis di editor. Tombol **ALTO** membuka pilihan:
+
+- Lanjutkan tulisan
+- Perbaiki tulisan
+- Ringkas catatan
+- Sarankan judul
+- Sarankan tag
+- Tanya ALTO tentang catatan ini
+
+ALTO mengirim judul, isi catatan, dan teks yang dipilih ke Gemini. Hasil ditampilkan sebagai saran; pengguna memilih **Sisipkan**, **Ganti teks**, **Salin**, atau **Batal**. ALTO tidak mengubah catatan tanpa persetujuan.
+
+Konfigurasi ALTO disimpan di Firestore `config/alto`:
+
+```json
+{
+  "enabled": true,
+  "model": "gemini-2.5-flash",
+  "systemPrompt": "Kamu adalah ALTO...",
+  "keys": [
+    { "id": "...", "label": "ALTO utama", "key": "AIza...", "active": true }
+  ]
+}
+```
+
+Admin mengelola konfigurasi ini dari panel **ALTO · Kunci Gemini**. Kunci aktif dipakai bergantian jika Gemini menolak permintaan (401/403/429/5xx).
+
+> **Peringatan keamanan:** kunci di `config/alto` dapat dibaca oleh pengguna yang sudah login karena aplikasi memanggil Gemini langsung. Batasi kunci Gemini ke package Android/SHA-1, pantau pemakaian, dan jangan memakai kunci dengan billing tak terbatas. Untuk produksi publik, pindahkan pemanggilan Gemini ke backend proxy/Cloud Functions agar kunci tidak pernah masuk ke perangkat.
+
+## Panel admin
 
 Panel statis tersedia di `ALTOMEDIA/admin/index.html` dan dideploy oleh workflow GitHub Pages ke:
 
 `https://kdsmedia.github.io/MagicNote/`
 
-Panel memakai GitHub Contents API dan token fine-grained dengan izin **Contents: Read and write**. Login Google via Firebase Authentication dibatasi ke `appsidhanie@gmail.com` dan email harus terverifikasi. Konfigurasi web ada di `ALTOMEDIA/admin/firebase-config.js`; langkah lengkap ada di `ALTOMEDIA/README.md`. Fitur: tambah, edit, hapus, aktifkan, dan nonaktifkan kunci di `ALTOMEDIA/gemini-keys.json`.
+Panel memakai Firebase Authentication (Google) dan hanya menerima `appsidhanie@gmail.com` dengan email terverifikasi. Data disimpan di Firestore, bukan lagi di file JSON publik.
 
-**Peringatan:** repository ini publik. Kunci yang disimpan di `gemini-keys.json` dapat dibaca siapa pun. Untuk produksi gunakan repository privat, backend proxy, atau secret manager; jangan simpan kunci dengan billing tidak terbatas di repository publik.
+Fitur panel:
+
+- **Pengguna**: daftar pengguna, jumlah catatan, waktu aktif terakhir, backup terakhir, aktif/nonaktif.
+- **Unduh backup**: membuka ZIP backup pengguna dari Firebase Storage.
+- **Hapus data & nonaktifkan**: menghapus backup cloud dan menonaktifkan profil.
+- **ALTO · Kunci Gemini**: tambah, edit, hapus, aktifkan/nonaktifkan kunci; atur model dan system prompt.
+
+Aturan Firestore/Storage membatasi tulis ke email admin. Panel statis tetap bukan pengganti otorisasi server untuk operasi Admin SDK; untuk menghapus akun Auth, gunakan Cloud Functions.
 
 Jalankan test native:
 

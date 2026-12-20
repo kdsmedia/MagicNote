@@ -17,12 +17,16 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import androidx.core.view.isVisible
 import androidx.core.widget.doAfterTextChanged
+import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.altomedia.magicnotes.data.Note
 import com.altomedia.magicnotes.data.NoteDatabase
 import com.altomedia.magicnotes.databinding.ActivityMainBinding
+import com.altomedia.magicnotes.util.AccountDisabledException
 import com.altomedia.magicnotes.util.AppLock
+import com.altomedia.magicnotes.util.AuthManager
 import com.altomedia.magicnotes.util.BackupManager
+import com.altomedia.magicnotes.util.CloudStore
 import com.altomedia.magicnotes.util.NoteTemplates
 import com.altomedia.magicnotes.util.Reminders
 import com.altomedia.magicnotes.util.RichText
@@ -37,6 +41,9 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import java.util.UUID
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 class MainActivity : AppCompatActivity() {
     private enum class Filter { ALL, PINNED, TRASH, FOLDER, TAG }
@@ -62,6 +69,7 @@ class MainActivity : AppCompatActivity() {
     private var intentHandled = false
     private var updateCheckInProgress = false
     private var pendingUpdate: UpdateInfo? = null
+    private var cloudBusy = false
 
     private val editorLauncher = registerForActivityResult(
         ActivityResultContracts.StartActivityForResult()
@@ -384,40 +392,212 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun showMoreDialog() {
-        val lockLabel = getString(
+        val actions = mutableListOf<Pair<String, () -> Unit>>()
+        val user = CloudStore.user()
+        if (user == null) {
+            actions += getString(R.string.sign_in_google) to { signInGoogle() }
+        } else {
+            actions += getString(R.string.account_signed_in, user.email ?: "") to {
+                showAccountDialog()
+            }
+            actions += getString(R.string.cloud_backup) to { backupCloud() }
+            actions += getString(R.string.cloud_restore) to { restoreCloud() }
+        }
+        actions += getString(R.string.backup) to {
+            backupLauncher.launch("magicnote-backup-${stamp()}.zip")
+        }
+        actions += getString(R.string.restore_backup) to {
+            restoreLauncher.launch(arrayOf("application/zip", "application/octet-stream"))
+        }
+        actions += getString(R.string.import_text) to {
+            importLauncher.launch(
+                arrayOf(
+                    "text/plain",
+                    "text/markdown",
+                    "text/x-markdown",
+                    "application/octet-stream"
+                )
+            )
+        }
+        actions += getString(R.string.template) to { showTemplateDialog() }
+        actions += getString(R.string.update_check) to { maybeCheckForUpdates(true) }
+        actions += getString(
             if (AppLock.isEnabled(this)) R.string.app_lock_off else R.string.app_lock_on
-        )
-        val labels = arrayOf(
-            getString(R.string.backup),
-            getString(R.string.restore_backup),
-            getString(R.string.import_text),
-            getString(R.string.template),
-            getString(R.string.update_check),
-            lockLabel
-        )
+        ) to { toggleAppLock() }
+
         MaterialAlertDialogBuilder(this)
             .setTitle(R.string.more)
-            .setItems(labels) { _, which ->
-                when (which) {
-                    0 -> backupLauncher.launch("magicnote-backup-${stamp()}.zip")
-                    1 -> restoreLauncher.launch(
-                        arrayOf("application/zip", "application/octet-stream")
-                    )
-                    2 -> importLauncher.launch(
-                        arrayOf(
-                            "text/plain",
-                            "text/markdown",
-                            "text/x-markdown",
-                            "application/octet-stream"
-                        )
-                    )
-                    3 -> showTemplateDialog()
-                    4 -> maybeCheckForUpdates(true)
-                    else -> toggleAppLock()
-                }
+            .setItems(actions.map { it.first }.toTypedArray()) { _, which ->
+                actions[which].second()
             }
             .setNegativeButton(R.string.cancel, null)
             .show()
+    }
+
+    private fun showAccountDialog() {
+        val user = CloudStore.user() ?: run {
+            signInGoogle()
+            return
+        }
+        val last = CloudStore.lastBackupAt(this)
+        val lastText = if (last == 0L) {
+            getString(R.string.account_never_backed_up)
+        } else {
+            SimpleDateFormat("dd MMM yyyy, HH:mm", Locale("id", "ID")).format(Date(last))
+        }
+        val actions = arrayOf(
+            getString(R.string.cloud_backup) to { backupCloud() },
+            getString(R.string.cloud_restore) to { restoreCloud() },
+            getString(R.string.cloud_logout) to { confirmCloudLogout() }
+        )
+        MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.account_title)
+            .setMessage(
+                getString(R.string.account_message, user.email ?: "", lastText)
+            )
+            .setItems(actions.map { it.first }.toTypedArray()) { _, which ->
+                actions[which].second()
+            }
+            .setNegativeButton(R.string.cancel, null)
+            .show()
+    }
+
+    private fun signInGoogle() {
+        if (cloudBusy) return
+        cloudBusy = true
+        toast(getString(R.string.cloud_signing_in))
+        lifecycleScope.launch {
+            var signedIn = false
+            try {
+                val user = AuthManager.signIn(this@MainActivity)
+                val profile = withContext(Dispatchers.IO) {
+                    CloudStore.ensureProfile(this@MainActivity, database)
+                }
+                toast(
+                    getString(
+                        R.string.cloud_login_success,
+                        profile.email ?: user.email ?: ""
+                    )
+                )
+                signedIn = true
+            } catch (error: AccountDisabledException) {
+                handleDisabledAccount()
+            } catch (error: Exception) {
+                toast(AuthManager.message(error))
+            } finally {
+                cloudBusy = false
+            }
+            if (signedIn) backupCloud(silent = true)
+        }
+    }
+
+    private fun backupCloud(silent: Boolean = false) {
+        if (!CloudStore.isSignedIn()) {
+            if (!silent) signInGoogle()
+            return
+        }
+        if (cloudBusy) return
+        cloudBusy = true
+        if (!silent) toast(getString(R.string.cloud_backup_running))
+        lifecycleScope.launch {
+            try {
+                withContext(Dispatchers.IO) {
+                    CloudStore.backup(this@MainActivity, database)
+                }
+                if (!silent) toast(getString(R.string.cloud_backup_success))
+            } catch (error: AccountDisabledException) {
+                handleDisabledAccount()
+            } catch (error: Exception) {
+                if (!silent) {
+                    toast(
+                        getString(
+                            R.string.cloud_backup_failed,
+                            error.message ?: getString(R.string.update_failed)
+                        )
+                    )
+                }
+            } finally {
+                cloudBusy = false
+            }
+        }
+    }
+
+    private fun restoreCloud() {
+        if (!CloudStore.isSignedIn()) {
+            toast(getString(R.string.cloud_not_signed_in))
+            signInGoogle()
+            return
+        }
+        if (cloudBusy) return
+        MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.cloud_restore_confirm_title)
+            .setMessage(R.string.cloud_restore_confirm_message)
+            .setNegativeButton(R.string.cancel, null)
+            .setPositiveButton(R.string.restore) { _, _ ->
+                cloudBusy = true
+                toast(getString(R.string.cloud_restore_running))
+                lifecycleScope.launch {
+                    try {
+                        val count = withContext(Dispatchers.IO) {
+                            CloudStore.restore(this@MainActivity, database)
+                        }
+                        loadNotes()
+                        toast(getString(R.string.cloud_restore_success, count))
+                    } catch (error: AccountDisabledException) {
+                        handleDisabledAccount()
+                    } catch (error: Exception) {
+                        toast(
+                            getString(
+                                R.string.cloud_restore_failed,
+                                error.message ?: getString(R.string.restore_failed)
+                            )
+                        )
+                    } finally {
+                        cloudBusy = false
+                    }
+                }
+            }
+            .show()
+    }
+
+    private fun confirmCloudLogout() {
+        MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.cloud_logout_confirm_title)
+            .setMessage(R.string.cloud_logout_confirm_message)
+            .setNegativeButton(R.string.cancel, null)
+            .setPositiveButton(R.string.cloud_logout) { _, _ ->
+                AuthManager.signOut()
+                toast(getString(R.string.cloud_logged_out))
+            }
+            .show()
+    }
+
+    private fun handleDisabledAccount() {
+        AuthManager.signOut()
+        toast(getString(R.string.cloud_account_disabled))
+    }
+
+    private fun syncAccountInBackground() {
+        if (!CloudStore.isSignedIn() || cloudBusy) return
+        cloudBusy = true
+        lifecycleScope.launch {
+            try {
+                withContext(Dispatchers.IO) {
+                    CloudStore.ensureProfile(this@MainActivity, database)
+                }
+                if (CloudStore.shouldAutoBackup(this@MainActivity)) {
+                    withContext(Dispatchers.IO) {
+                        CloudStore.backup(this@MainActivity, database)
+                    }
+                }
+            } catch (error: AccountDisabledException) {
+                handleDisabledAccount()
+            } catch (error: Exception) {
+                // Retry on the next resume; do not interrupt local editing.
+            } finally {
+                cloudBusy = false
+            }
+        }
     }
 
     private fun showTemplateDialog() {
@@ -751,6 +931,7 @@ class MainActivity : AppCompatActivity() {
                 }
             }
             maybeCheckForUpdates(false)
+            syncAccountInBackground()
         }
     }
 

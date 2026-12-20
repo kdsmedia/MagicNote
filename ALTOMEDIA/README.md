@@ -1,6 +1,6 @@
 # ALTOMEDIA
 
-Folder ini adalah sumber pembaruan OTA MagicNote dan panel admin Gemini.
+Folder ini adalah sumber pembaruan OTA MagicNote dan panel admin Firebase.
 
 ## Rilis OTA
 
@@ -18,12 +18,12 @@ Alur rilis:
 
 ```json
 {
-  "versionCode": 10,
-  "versionName": "1.2.7",
-  "apkUrl": "https://raw.githubusercontent.com/kdsmedia/MagicNote/main/ALTOMEDIA/MagicNote-1.2.7.apk",
-  "apkUrlFallback": "https://github.com/kdsmedia/MagicNote/releases/download/v1.2.7/MagicNote-1.2.7.apk",
+  "versionCode": 11,
+  "versionName": "1.3.0",
+  "apkUrl": "https://raw.githubusercontent.com/kdsmedia/MagicNote/main/ALTOMEDIA/MagicNote-1.3.0.apk",
+  "apkUrlFallback": "https://github.com/kdsmedia/MagicNote/releases/download/v1.3.0/MagicNote-1.3.0.apk",
   "sha256": "<sha256-apk>",
-  "size": 49038239,
+  "size": 52687582,
   "changelog": "Perbaikan dan fitur terbaru.",
   "mandatory": false
 }
@@ -35,17 +35,17 @@ Aplikasi akan membandingkan `versionCode` dengan versi terpasang, menampilkan po
 
 Hapus APK versi lama dari folder ini setelah rilis baru stabil agar repository tidak membengkak.
 
-## Panel admin Gemini
+## Panel admin Firebase
 
 Buka `admin/index.html` melalui GitHub Pages setelah workflow `Deploy ALTOMEDIA admin panel` berjalan:
 
 `https://kdsmedia.github.io/MagicNote/`
 
-Panel memakai GitHub Contents API dan membutuhkan fine-grained personal access token dengan izin **Contents: Read and write** untuk repository ini. Token disimpan hanya di `sessionStorage` tab browser.
+Panel memakai Firebase Authentication (Google) dan Firestore. Tidak ada token GitHub yang disimpan di browser.
 
 ### Login admin dengan Google
 
-Panel hanya membuka daftar kunci setelah login Google dengan akun **appsidhanie@gmail.com**. Akun Google lain ditolak, dan email harus terverifikasi. Login memakai **Firebase Authentication** dengan konfigurasi web di `admin/firebase-config.js`.
+Panel hanya membuka data setelah login Google dengan akun **appsidhanie@gmail.com**. Akun Google lain ditolak, dan email harus terverifikasi. Login memakai **Firebase Authentication** dengan konfigurasi web di `admin/firebase-config.js`.
 
 Siapkan Firebase satu kali:
 
@@ -54,25 +54,36 @@ Siapkan Firebase satu kali:
 3. Buka **Authentication → Settings → Authorized domains**, lalu tambahkan:
    - `kdsmedia.github.io`
    - `localhost` (biasanya sudah ada untuk uji lokal)
-4. Pastikan konfigurasi web di `admin/firebase-config.js` cocok dengan project Firebase. API key web Firebase memang publik; keamanan data diatur lewat Auth domain, provider, dan security rules. Jika API key dibatasi, izinkan `https://kdsmedia.github.io/*` dan `http://localhost:12000/*` di Google Cloud API key restrictions.
+4. Aktifkan **Firestore Database** dan **Firebase Storage**.
+5. Deploy aturan dari root repository:
+
+```bash
+firebase deploy --only firestore:rules,storage
+```
+
+6. Pastikan konfigurasi web di `admin/firebase-config.js` cocok dengan project Firebase. API key web Firebase memang publik; keamanan data diatur lewat Auth domain, provider, dan security rules.
 
 Workflow `Deploy ALTOMEDIA admin panel` berjalan otomatis saat `ALTOMEDIA/admin/**` berubah di `main`, atau bisa dijalankan manual lewat **Actions → Deploy ALTOMEDIA admin panel → Run workflow**.
 
-Catatan Firebase Android: `android/app/google-services.json` sudah memakai package `com.altomedia.magicnotes`, dan plugin `com.google.gms.google-services` diterapkan di Gradle. Panel admin web tetap memakai konfigurasi terpisah di `admin/firebase-config.js`.
+### Login Google Android
 
-> Package Android berubah dari `com.altomedia.magicnote` menjadi `com.altomedia.magicnotes`. Rilis 1.2.5 memakai package baru dan terpasang sebagai aplikasi terpisah; ekspor/impor backup untuk memindahkan catatan dari versi lama.
+`android/app/google-services.json` harus memuat OAuth client Android untuk package `com.altomedia.magicnotes` dengan SHA-1 rilis:
 
-Fitur panel:
+`2A:B4:39:CC:07:44:DF:98:36:BB:02:D7:36:17:14:D7:B9:2A:13:5F`
 
-- login Google khusus `appsidhanie@gmail.com`
-- tambah kunci
-- edit label dan nilai kunci
-- hapus kunci
-- aktifkan/nonaktifkan kunci
-- simpan langsung ke `ALTOMEDIA/gemini-keys.json`
+Tambahkan SHA-1 tersebut di Firebase Console → Project settings → Android app, lalu unduh ulang `google-services.json`. Untuk build debug, tambahkan juga SHA-1 debug perangkat pengembangan.
 
-> Login Google di halaman statis hanya membatasi antarmuka. Penentu keamanan sebenarnya tetap GitHub token dan izin repository. Jangan membagikan token, dan gunakan token fine-grained yang hanya punya akses ke repository ini.
+### Fitur panel
+
+- **Pengguna**: daftar email, nama, jumlah catatan, waktu aktif terakhir, backup terakhir, status aktif/nonaktif.
+- **Unduh backup**: membuka `users/{uid}/latest.zip` dari Firebase Storage.
+- **Hapus data & nonaktifkan**: menghapus backup cloud, mengosongkan metadata, dan menonaktifkan akun di aplikasi.
+- **ALTO · Kunci Gemini**: tambah/edit/hapus kunci, aktifkan/nonaktifkan, atur model dan system prompt. Data disimpan di Firestore `config/alto`.
+
+### ALTO
+
+ALTO memakai `config/alto` dan memanggil Gemini dari aplikasi. Kunci aktif dicoba bergantian jika Gemini menolak permintaan. Kunci dapat dibaca oleh pengguna yang sudah login; batasi API key ke package Android/SHA-1, pantau pemakaian, dan pertimbangkan backend proxy/Cloud Functions untuk produksi.
 
 ### Peringatan keamanan
 
-`gemini-keys.json` berada di repository publik. Siapa pun dapat membaca kunci yang disimpan di sana. Untuk produksi, gunakan repository privat, backend proxy, atau secret manager. Jangan menyimpan kunci dengan billing tidak terbatas di repository publik.
+Jangan commit service-account JSON, private key, GitHub token, atau kunci produksi. Untuk aplikasi publik, pindahkan pemanggilan Gemini ke backend agar kunci tidak pernah masuk ke perangkat.
