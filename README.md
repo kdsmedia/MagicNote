@@ -33,7 +33,7 @@ Keystore dan kata sandinya **tidak disimpan di Git**. File `android/keystore/`, 
 - Halaman tulis dengan judul catatan dan tanggal dibuat/diperbarui otomatis.
 - Ganti background kertas: 8 warna dan 4 motif (garis, kotak, titik, polos).
 - Ganti font catatan: Lora, tulisan tangan, Poppins, Nunito, Merriweather, dan mesin tik.
-- Warnai teks dengan 12 pilihan warna, plus tebal, miring, garis bawah, dan coret.
+- Warnai teks dengan 14 pilihan warna, plus tebal, miring, garis bawah, dan coret.
 - Sisipkan link dengan teks tampilan sendiri.
 - Sisipkan foto dari galeri. Gambar diperkecil otomatis agar hemat penyimpanan.
 - Sisipkan tanggal hari ini ke dalam catatan.

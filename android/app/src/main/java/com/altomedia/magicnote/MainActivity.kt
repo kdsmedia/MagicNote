@@ -199,7 +199,10 @@ class MainActivity : AppCompatActivity() {
         binding.selectCount.text = getString(R.string.select_count, selectedIds.size)
         binding.btnEditSelected.isEnabled = selectedIds.size == 1
         binding.btnDeleteSelected.isEnabled = selectedIds.isNotEmpty()
+        binding.btnEditSelected.alpha = if (selectedIds.size == 1) 1f else 0.38f
+        binding.btnDeleteSelected.alpha = if (selectedIds.isNotEmpty()) 1f else 0.38f
         binding.btnSelectAll.isEnabled = visibleNotes.isNotEmpty()
+        binding.btnSelectAll.alpha = if (visibleNotes.isNotEmpty()) 1f else 0.38f
         binding.btnSelectAll.setText(
             if (visibleNotes.isNotEmpty() && visibleNotes.all { selectedIds.contains(it.id) }) {
                 R.string.clear_selection
