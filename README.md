@@ -10,7 +10,7 @@ Aplikasi Android **bukan WebView**. Seluruh layar, editor, penyimpanan, dan eksp
 | --- | --- |
 | Nama aplikasi | **MagicNote** |
 | Package / applicationId | `com.altomedia.magicnote` |
-| Version | `1.0.0` (versionCode `1`) |
+| Version | `1.1.0` (versionCode `2`) |
 | Android minimum | API 23 (Android 6) |
 | Android target / compile | API 35 (Android 15) |
 | Keystore | `android/keystore/ALTOMEDIA.jks` |
@@ -85,6 +85,14 @@ Hasil build:
 
 - `android/app/build/outputs/apk/release/app-release.apk`
 - `android/app/build/outputs/bundle/release/app-release.aab`
+
+Artefak rilis di `dist/`:
+
+- `dist/MagicNote-1.1.0.apk`
+- `dist/MagicNote-1.1.0.aab`
+- `dist/SHA256SUMS.txt`
+
+APK universal berukuran sekitar 47 MB karena model OCR ML Kit dibundel untuk pemakaian offline; AAB sekitar 23 MB dan ukuran unduhan per perangkat lebih kecil setelah diproses Play Store.
 
 Jalankan test native:
 
