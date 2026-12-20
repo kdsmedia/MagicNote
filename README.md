@@ -1,6 +1,8 @@
 # MagicNote
 
-Aplikasi catatan sederhana yang berjalan di browser dan Android. Tulis ide, warnai teks, sisipkan gambar dan link, lalu biarkan catatan tersimpan otomatis di perangkatmu.
+Aplikasi catatan **native Android Kotlin** dengan versi web statis sebagai pendamping. Tulis ide, warnai teks, sisipkan gambar dan link, lalu biarkan catatan tersimpan otomatis di perangkatmu.
+
+Aplikasi Android **bukan WebView**. Seluruh layar, editor, penyimpanan, dan ekspor dibuat dengan Kotlin dan Android Views native.
 
 ## Identitas aplikasi
 
@@ -23,31 +25,24 @@ Sertifikat penandatangan:
 
 Keystore dan kata sandinya **tidak disimpan di Git**. File `android/keystore/`, `android/keystore.properties`, dan `android/local.properties` diabaikan oleh `.gitignore`. Simpan salinan keystore di tempat aman; kehilangan file ini membuat aplikasi tidak bisa diperbarui dengan tanda tangan yang sama.
 
-## Fitur
+## Fitur Android native
 
-- Daftar catatan di halaman awal, lengkap dengan pencarian.
-- Tombol **Baru** untuk membuat catatan dan **Pilih** untuk memilih catatan yang akan diedit atau dihapus.
-- Halaman tulis dengan judul catatan dan tanggal otomatis.
+- Halaman awal berisi daftar catatan, pencarian, dan penyematan (pin).
+- Tombol **Baru** untuk membuat catatan dan **Pilih** untuk masuk mode pilih banyak.
+- Mode pilih: pilih semua, edit satu catatan, hapus catatan terpilih, atau batal.
+- Halaman tulis dengan judul catatan dan tanggal dibuat/diperbarui otomatis.
 - Ganti background kertas: 8 warna dan 4 motif (garis, kotak, titik, polos).
 - Ganti font catatan: Lora, tulisan tangan, Poppins, Nunito, Merriweather, dan mesin tik.
-- Warnai teks dengan 12 pilihan warna, plus tebal, miring, garis bawah, coret, dan daftar butir.
+- Warnai teks dengan 12 pilihan warna, plus tebal, miring, garis bawah, dan coret.
 - Sisipkan link dengan teks tampilan sendiri.
-- Sisipkan foto lewat unggah, tempel (paste), atau seret dan lepas (drag & drop). Gambar diperkecil otomatis agar hemat penyimpanan.
+- Sisipkan foto dari galeri. Gambar diperkecil otomatis agar hemat penyimpanan.
 - Sisipkan tanggal hari ini ke dalam catatan.
-- Ekspor catatan menjadi file `.txt`. Di browser file diunduh; di Android pengguna memilih lokasi penyimpanan.
-- Tersimpan otomatis tanpa tombol simpan, termasuk saat berpindah halaman atau menutup aplikasi.
-- Data disimpan di `localStorage` dan tetap ada setelah refresh maupun aplikasi ditutup, sampai catatan dihapus.
-- Font dibundel lokal sehingga aplikasi tetap tampil sama saat offline.
-
-## Menjalankan versi web
-
-Tidak perlu build atau instalasi. Jalankan server statis dari folder ini:
-
-```bash
-python3 -m http.server 12000
-```
-
-Lalu buka `http://localhost:12000`.
+- Ekspor catatan menjadi file `.txt` lewat pemilih file Android (SAF).
+- Tersimpan otomatis tanpa tombol simpan, termasuk saat aplikasi dipindah ke background.
+- **Tanpa batas jumlah karakter.** Tidak ada `maxLength`, `LengthFilter`, atau pemotongan isi catatan. Judul dan isi disimpan sebagai `TEXT` di SQLite.
+- Data disimpan di SQLite lokal dan tetap ada setelah aplikasi ditutup, di-refresh, atau dibuka kembali, sampai catatan dihapus.
+- Font dibundel lokal sehingga tampilan tetap sama saat offline.
+- Tidak meminta izin internet. Aplikasi bekerja sepenuhnya offline.
 
 ## Build Android
 
@@ -80,6 +75,15 @@ Hasil build:
 - `android/app/build/outputs/apk/release/app-release.apk`
 - `android/app/build/outputs/bundle/release/app-release.aab`
 
+Jalankan test native:
+
+```bash
+cd android
+./gradlew testDebugUnitTest
+```
+
+Test mencakup penyimpanan SQLite, catatan sangat panjang, serialisasi rich text, sisip link, sisip gambar, autosave, dan pembuatan catatan dari halaman awal.
+
 Verifikasi tanda tangan:
 
 ```bash
@@ -87,16 +91,25 @@ $ANDROID_HOME/build-tools/35.0.0/apksigner verify --print-certs \
   android/app/build/outputs/apk/release/app-release.apk
 ```
 
+## Menjalankan versi web
+
+Versi web tetap tersedia untuk browser dan memakai `localStorage`:
+
+```bash
+python3 -m http.server 12000
+```
+
+Lalu buka `http://localhost:12000`.
+
 ## Struktur
 
-- `index.html` — halaman awal dan halaman tulis.
-- `styles.css` — tampilan kertas bergaris, kartu catatan, toolbar, dialog, dan layout responsif.
-- `app.js` — penyimpanan lokal, autosave, routing, editor, format teks, link, gambar, background, tanggal, dan ekspor.
-- `fonts.css`, `fonts/` — font yang dibundel lokal beserta lisensi SIL OFL.
-- `manifest.webmanifest`, `icons/` — identitas PWA dan ikon aplikasi.
-- `android/` — proyek Android WebView, resource, ikon launcher, dan konfigurasi signing lokal yang tidak di-commit.
+- `android/` — aplikasi Android native Kotlin: `MainActivity`, `EditorActivity`, `NoteAdapter`, SQLite, editor rich text, paper drawable, font lokal, dan resource UI.
+- `index.html`, `styles.css`, `app.js` — versi web statis.
+- `fonts.css`, `fonts/` — font web (woff2) beserta lisensi SIL OFL.
+- `android/app/src/main/assets/fonts/` — font TTF untuk aplikasi Android.
+- `manifest.webmanifest`, `icons/` — identitas PWA dan ikon web.
 - `AGENTS.md` — catatan arsitektur untuk pengembangan berikutnya.
 
 ## Catatan penyimpanan
 
-Catatan disimpan di browser dengan kunci `magicnotes.v1`. Di Android, WebView memakai origin `https://magicnote.local` dan penyimpanan aplikasi, sehingga data tetap ada setelah aplikasi ditutup atau diperbarui. Menghapus data aplikasi atau meng-uninstal aplikasi akan menghapus catatan. Gambar disimpan sebagai data URL yang sudah dikompresi, dan aplikasi akan menampilkan peringatan jika ruang penyimpanan penuh.
+Android menyimpan catatan di database SQLite `magicnote.db` (tabel `notes`) di penyimpanan internal aplikasi. Gambar disimpan di `files/images/` dan direferensikan dari isi catatan. Menghapus data aplikasi atau meng-uninstal aplikasi akan menghapus catatan. Versi web menyimpan catatan di `localStorage` dengan kunci `magicnotes.v1`; data web dan data Android terpisah karena merupakan dua aplikasi berbeda.

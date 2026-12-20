@@ -10,8 +10,8 @@ dist/
 android/local.properties
 android/keystore.properties
 android/keystore/
-android/app/src/main/assets/www/
 android/.gradle/
+android/.kotlin/
 android/build/
 android/app/build/
 *.jks

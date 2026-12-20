@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.MagicNote" parent="Theme.MagicNote.Base">
+        <item name="android:navigationBarColor">@color/magicnote_cream</item>
+        <item name="android:windowLightNavigationBar">true</item>
+    </style>
+</resources>

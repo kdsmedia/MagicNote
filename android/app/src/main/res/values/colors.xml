@@ -1,7 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="magicnote_cream">#F4EFE4</color>
-    <color name="magicnote_ink">#2B2722</color>
+    <color name="magicnote_surface">#FFFDF8</color>
+    <color name="magicnote_ink">#2F2B26</color>
+    <color name="magicnote_muted">#7A7368</color>
+    <color name="magicnote_line">#E6DFD2</color>
     <color name="magicnote_purple">#6C5CE7</color>
+    <color name="magicnote_purple_dark">#5A4BD1</color>
+    <color name="magicnote_purple_soft">#EFEAFF</color>
+    <color name="white">#FFFFFF</color>
     <color name="ic_launcher_background">#6C5CE7</color>
 </resources>

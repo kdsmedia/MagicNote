@@ -2,7 +2,7 @@
 
 ## Project
 
-MagicNote is an Indonesian note-taking app with a dependency-free static web frontend and a minimal Android WebView wrapper. Notes support rich formatting, paper themes, local fonts, images, links, and automatic localStorage persistence.
+MagicNote is a **native Android Kotlin note-taking app** with a static web version kept as a companion. The Android app is not a WebView: it uses Android Views, a native rich-text editor, SQLite, and the Storage Access Framework.
 
 ## Identity
 
@@ -15,26 +15,25 @@ MagicNote is an Indonesian note-taking app with a dependency-free static web fro
 
 ## Files
 
-- `index.html` — home list view + editor view, icon sprite, link/confirm dialogs.
-- `styles.css` — paper patterns/colors, cards, toolbar, popovers, dialogs, responsive layout.
-- `app.js` — all behavior, wrapped in one IIFE.
-- `fonts.css`, `fonts/` — bundled Google Fonts (SIL OFL) used by the web app and Android assets.
-- `manifest.webmanifest`, `icons/` — PWA identity and install icons.
-- `android/` — Android Gradle project. `MainActivity.java` hosts the WebView.
-- `README.md` — user-facing feature, identity, and build instructions.
+- `android/app/src/main/java/com/altomedia/magicnote/MainActivity.kt` — home list, search, select mode, pin, new note.
+- `android/app/src/main/java/com/altomedia/magicnote/EditorActivity.kt` — editor, toolbar, dialogs, autosave, export, delete.
+- `android/app/src/main/java/com/altomedia/magicnote/NoteAdapter.kt` — RecyclerView adapter and note cards.
+- `android/app/src/main/java/com/altomedia/magicnote/data/Note.kt` — note model.
+- `android/app/src/main/java/com/altomedia/magicnote/data/NoteDatabase.kt` — SQLiteOpenHelper CRUD, search, summaries.
+- `android/app/src/main/java/com/altomedia/magicnote/util/RichText.kt` — rich-text JSON serialization, spans, links, images.
+- `android/app/src/main/java/com/altomedia/magicnote/util/Paper.kt` — paper colors, patterns, tiled background drawable.
+- `android/app/src/main/java/com/altomedia/magicnote/util/NoteFont.kt` — bundled TTF font definitions.
+- `android/app/src/main/java/com/altomedia/magicnote/util/WindowInsets.kt` — edge-to-edge insets helper.
+- `android/app/src/main/res/layout/` — native layouts.
+- `android/app/src/main/assets/fonts/` — bundled TTF fonts and licenses.
+- `index.html`, `styles.css`, `app.js` — separate static web version.
+- `README.md` — user-facing identity, features, build, and storage notes.
 
-## Run web
-
-```bash
-python3 -m http.server 12000
-```
-
-Open `http://localhost:12000`. No build step, bundler, or package manager is used.
-
-## Build Android
+## Build and test
 
 ```bash
 cd android
+./gradlew testDebugUnitTest
 ./gradlew assembleRelease bundleRelease
 ```
 
@@ -43,7 +42,7 @@ Outputs:
 - `android/app/build/outputs/apk/release/app-release.apk`
 - `android/app/build/outputs/bundle/release/app-release.aab`
 
-The `syncWebAssets` Gradle task copies the web files into `android/app/src/main/assets/www` before every build. Do not edit generated assets there.
+Tests use Robolectric and run on the JVM. They cover SQLite CRUD/search, very long notes, rich-text round trips, links, images, autosave, and launching the editor from the home screen. Add tests for behavior changes; do not rely only on compilation.
 
 ## Secrets and ignored files
 
@@ -52,7 +51,6 @@ Never commit:
 - `android/keystore/` (contains `ALTOMEDIA.jks`)
 - `android/keystore.properties` (contains signing passwords)
 - `android/local.properties` (machine-specific SDK path)
-- `android/app/src/main/assets/www/` (generated from web sources)
 - `android/build/`, `android/app/build/`, `android/.gradle/`
 - `dist/`, `*.apk`, `*.aab`, `*.jks`, `*.keystore`
 
@@ -60,26 +58,57 @@ The release signing config reads `android/keystore.properties`. If that file is 
 
 ## Architecture notes
 
-- Hash routing: `#/` shows the home list, `#/note/<id>` opens the editor. `route()` flushes the current note before switching views.
-- All notes live under localStorage key `magicnotes.v1` as `{ version: 1, notes: [...] }`. Keep this key for data compatibility even though the brand is now singular.
-- Note model: `id, title, content (HTML), bgColor, bgPattern, font, createdAt, updatedAt`.
-- Autosave: input events set `state.dirty`, debounce 500 ms, plus a 4 s interval while dirty, plus flush on back, `visibilitychange`, `pagehide`, and `beforeunload`.
-- `saveCurrent()` tracks `state.needsPersist` so failed writes (e.g. quota full) are retried even when title/content are unchanged. Failed writes must not be treated as saved.
-- `sanitizeHTML()` runs before content is injected into the editor or saved. Allowlist tags/attrs only. Use `<template>` (inert document) when parsing untrusted HTML, never a live `<div>`, to avoid image `onerror` execution.
-- Image uploads are resized to max 1024 px and encoded as JPEG data URLs. Guard async image insertion with `editorToken` so a note switch cannot insert into the wrong note.
-- Toolbar buttons call `preventDefault()` on `mousedown` to preserve the editor selection; popover buttons do the same. Keep this behavior when adding controls.
-- Editor formatting uses `document.execCommand` with `styleWithCSS` enabled. Sanitizer must keep `<span style>` color/weight/decoration values, `<a>`, `<img>`, lists, and `<font>`.
-- Export builds plain text by walking the editor DOM (`htmlToText`), not by stripping tags with regex. In Android, `exportTxt()` delegates to `AndroidBridge.exportText()` so the system file picker writes the `.txt`; in the browser it uses a Blob download.
-- Android WebView loads local assets from `https://magicnote.local` through `MainActivity.LocalWebViewClient.shouldInterceptRequest()`. This gives localStorage a stable origin and keeps file access disabled. Unknown paths return 404; path traversal is rejected.
-- External `http`, `https`, `mailto`, and `tel` links open in the system browser/app via `openExternal()`. Other schemes are ignored. Long-pressing a link in the editor calls `AndroidBridge.openLink()`.
-- `AndroidBridge` exposes only `exportText(filename, text)` and `openLink(url)`. Do not add file-system or arbitrary-intent methods.
-- Android back handling: close an open dialog, cancel select mode, clear search, return to home from the editor, then exit. API 33+ uses `OnBackInvokedDispatcher`; older APIs use `onBackPressed()`.
-- Android edge-to-edge: API 30+ uses `setDecorFitsSystemWindows(false)` and a root `OnApplyWindowInsetsListener` that pads for system bars, display cutout, and IME.
-- The WebView disables file access, mixed content, automatic window creation, and algorithmic darkening. It enables DOM storage and content access (needed for the image file chooser). Fonts are local, so no runtime network is required for the UI.
+### Home and selection
+
+- `MainActivity` loads lightweight summaries via `NoteDatabase.getSummaries(query)`. The query uses `substr(plain_text, 1, 240)` for previews and filters with SQL `LIKE`, so opening the home screen does not load full note bodies.
+- Sort order is `pinned DESC, updated_at DESC`.
+- Select mode is UI state in `MainActivity`; `selectedIds` is a `LinkedHashSet`. Long-press enters select mode, the **Pilih** button toggles it, and the bottom bar handles select-all, edit-one, delete-selected, and cancel.
+- A note card click opens the editor; in select mode it toggles selection. The pin button is hidden in select mode.
+
+### Storage
+
+- SQLite database: `magicnote.db`, table `notes`.
+- Columns: `id, title, content_json, plain_text, bg_color, bg_pattern, font, pinned, created_at, updated_at`.
+- `content_json` stores the rich-text run model. `plain_text` stores the full searchable text.
+- There is **no character limit**: no `maxLength`, no `InputFilter.LengthFilter`, no content truncation. SQLite `TEXT` stores the full title and body. Only the home preview is truncated to 240 characters.
+- Images are saved as JPEG files under `files/images/` and referenced by absolute path inside `content_json`.
+
+### Rich text
+
+- `RichText.encode()` converts an `Editable` into `{"version":1,"runs":[...]}`. Text runs store bold, italic, underline, strike, color, and link URL. Image runs store the file path.
+- `RichText.encode()` uses `nextSpanTransition()` to walk style boundaries instead of checking every character; keep this when editing the serializer.
+- `RichText.decode()` rebuilds a `SpannableStringBuilder` with `StyleSpan`, `ForegroundColorSpan`, `UnderlineSpan`, `StrikethroughSpan`, `URLSpan`, and `ImageSpan`.
+- Formatting actions use the current selection. If there is no selection, `targetRange()` applies the action to the word at the cursor; if there is no word, the UI asks the user to select text.
+- Link insertion replaces the selection with the display text and applies a `URLSpan`, link color, and underline. URL normalization accepts `http`, `https`, `mailto`, and `tel`; other schemes are rejected.
+- Image insertion decodes with sampling, scales to at most 1024 px, saves JPEG, and inserts an `ImageSpan`. Guard the selection across the system image picker with `pendingImageSelection`.
+
+### Autosave and lifecycle
+
+- `EditorActivity` watches title and body changes, debounces 650 ms, then saves the full note.
+- `onPause()` saves immediately, so moving the app to the background preserves the latest edits.
+- `saveNote()` updates `updatedAt`, writes SQLite, and updates the status label and timestamp meta.
+- Deleting a note sets `noteDeleted = true` before finishing so `onPause()` cannot save a deleted note again.
+- `saveAndFinish()` is used by the back button and the system back callback.
+
+### Export and UI
+
+- Export uses `ActivityResultContracts.CreateDocument("text/plain")` and writes UTF-8, so the user chooses the destination through Android SAF.
+- The export text includes title, created/updated timestamps, and the full body; it is not truncated.
+- Paper backgrounds use a tiled `BitmapDrawable` (28 dp tile) for lines, grid, or dots; plain uses `ColorDrawable`.
+- Dark paper (`night`) changes only the body text/hint colors. The title, meta, and top bar stay on the cream app background and remain ink-colored.
+- Edge-to-edge insets are applied on the root view; system bars, display cutout, and IME are padded. MainActivity and EditorActivity both use `applyEdgeToEdge()`.
+- External fonts are bundled under `assets/fonts/`. Do not add network font loading or an INTERNET permission.
+
+### Web companion
+
+- The root web app is separate and still uses `localStorage` key `magicnotes.v1`.
+- Keep the web version dependency-free; it has no build step.
+- Do not reintroduce Google Fonts links in the web app; `fonts/` contains local woff2 files.
+- Web and Android data stores are independent; there is no sync.
 
 ## UI conventions
 
 - Copy is in Indonesian, casual but concise.
-- Keep the warm paper aesthetic and the ruled-paper editor as the default.
-- Preserve responsive behavior: toolbar wraps on mobile, editor metadata moves to its own row, home header is static on small screens.
-- Keep zero runtime dependencies. All fonts are bundled under `fonts/`; do not reintroduce Google Fonts links or other external runtime resources.
+- Keep the warm paper aesthetic, purple accent, rounded cards, and the ruled-paper editor.
+- Preserve responsive behavior: the toolbar scrolls horizontally, note cards stack, and the editor uses the full remaining height.
+- Prefer native Android Views and Material components. Do not add a WebView.

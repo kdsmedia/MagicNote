@@ -1,1 +1,2 @@
-# The app uses framework WebView APIs only; no custom keep rules are required.
+# MagicNote uses native Android Views and SQLite. No reflection-based
+# serialization is used, so no custom keep rules are required.
