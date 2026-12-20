@@ -1250,8 +1250,12 @@ class EditorActivity : AppCompatActivity() {
 
     private fun applyPaper() {
         val paper = Papers.color(note.bgColor)
-        binding.paperContainer.background =
-            Papers.background(this, note.bgColor, note.bgPattern)
+        val pattern = Papers.pattern(note.bgPattern)
+        binding.paperContainer.background = when (pattern.id) {
+            "lines", "grid" -> Papers.solid(note.bgColor)
+            else -> Papers.background(this, note.bgColor, note.bgPattern)
+        }
+        binding.editor.setPaper(paper, pattern)
         val ink = ContextCompat.getColor(this, R.color.magicnote_ink)
         val muted = ContextCompat.getColor(this, R.color.magicnote_muted)
         val bodyColor = if (paper.dark) Color.parseColor("#F4EFE4") else ink

@@ -43,6 +43,8 @@ object Papers {
 
     fun pattern(id: String?): PaperPattern = patterns.firstOrNull { it.id == id } ?: patterns[0]
 
+    fun solid(colorId: String?): Drawable = ColorDrawable(color(colorId).color)
+
     fun background(
         context: Context,
         colorId: String?,

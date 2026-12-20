@@ -13,6 +13,7 @@ import android.util.TypedValue
 import android.view.View
 import android.widget.LinearLayout
 import android.widget.TextView
+import com.altomedia.magicnotes.widget.PaperTextView
 import java.io.ByteArrayOutputStream
 
 object NoteImageExporter {
@@ -32,13 +33,17 @@ object NoteImageExporter {
         fontId: String?
     ): ByteArray {
         val paper = Papers.color(paperId)
+        val pattern = Papers.pattern(patternId)
         val ink = if (paper.dark) Color.parseColor("#F4EFE4") else Color.parseColor("#2F2B26")
         val muted = if (paper.dark) Color.parseColor("#B9B4AA") else Color.parseColor("#7A7368")
 
         val container = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(PADDING.toInt(), PADDING.toInt(), PADDING.toInt(), PADDING.toInt())
-            background = Papers.background(context, paperId, patternId, SCALE)
+            background = when (pattern.id) {
+                "lines", "grid" -> Papers.solid(paperId)
+                else -> Papers.background(context, paperId, patternId, SCALE)
+            }
         }
 
         container.addView(
@@ -65,7 +70,7 @@ object NoteImageExporter {
         })
 
         val exportBody = SpannableStringBuilder(body).also { fitImages(context, it) }
-        val bodyView = TextView(context).apply {
+        val bodyView = PaperTextView(context).apply {
             setText(exportBody, TextView.BufferType.SPANNABLE)
             setTextSize(TypedValue.COMPLEX_UNIT_PX, 17f * SCALE)
             typeface = NoteFonts.typeface(context, fontId)
@@ -73,6 +78,7 @@ object NoteImageExporter {
             setLineSpacing(6f * SCALE, 1f)
             includeFontPadding = false
             setPadding(0, (18 * SCALE).toInt(), 0, (18 * SCALE).toInt())
+            setPaper(paper, pattern)
         }
         container.addView(
             bodyView,

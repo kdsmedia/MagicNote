@@ -8,7 +8,7 @@ MagicNote is a **native Android Kotlin note-taking app** with a static web versi
 
 - App name: `MagicNote`
 - Android package / applicationId: `com.altomedia.magicnotes`
-- Version: `1.2.4` (versionCode `7`)
+- Version: `1.2.5` (versionCode `8`)
 - Android minSdk `23`, targetSdk `36`, compileSdk `36` (Android 16)
 - Build: AGP `8.10.1`, Gradle `8.11.1`, build-tools `36.0.0`, JDK 17+
 - Release keystore: `android/keystore/ALTOMEDIA.jks`, alias `kdsmedia`, validity 10,000 days
@@ -118,7 +118,7 @@ The release signing config reads `android/keystore.properties`. If that file is 
 - The editor has live word/character/reading-time stats, find/replace with highlighted matches, focus mode, and duplicate-note action in the overflow menu.
 - Local summary is extractive (sentence frequency), not a cloud AI call. It can be copied or inserted.
 - OCR uses bundled ML Kit text recognition; voice input uses the device `RecognizerIntent`. Both are optional and degrade with a toast when unavailable.
-- Paper backgrounds use a tiled `BitmapDrawable` (28 dp tile) for lines, grid, or dots; plain uses `ColorDrawable`.
+- Paper backgrounds use a tiled `BitmapDrawable` (28 dp tile) for dots; plain uses `ColorDrawable`. Lines and grid are drawn by `PaperRenderer` from `Layout` baselines (`baseline + 5dp`) so they follow font metrics instead of crossing glyphs. `PaperEditText` and `PaperTextView` use the renderer in the editor and PNG export.
 - Dark paper (`night`) changes body, hint, title, and meta colors so text stays readable.
 - Edge-to-edge insets are applied on the root view; system bars, display cutout, and IME are padded. MainActivity and EditorActivity both use `applyEdgeToEdge()`.
 - External fonts are bundled under `assets/fonts/`. Do not add network font loading or an INTERNET permission.
