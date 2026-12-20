@@ -1,7 +1,9 @@
 package com.altomedia.magicnotes
 
 import android.content.Intent
+import android.net.Uri
 import android.os.Bundle
+import android.provider.OpenableColumns
 import android.text.Spannable
 import android.text.SpannableString
 import android.text.SpannableStringBuilder
@@ -24,6 +26,7 @@ import com.altomedia.magicnotes.util.BackupManager
 import com.altomedia.magicnotes.util.NoteTemplates
 import com.altomedia.magicnotes.util.Reminders
 import com.altomedia.magicnotes.util.RichText
+import com.altomedia.magicnotes.util.TextImport
 import com.altomedia.magicnotes.util.UpdateInfo
 import com.altomedia.magicnotes.util.UpdateManager
 import com.altomedia.magicnotes.util.applyEdgeToEdge
@@ -104,6 +107,12 @@ class MainActivity : AppCompatActivity() {
                 }
             }
             .show()
+    }
+
+    private val importLauncher = registerForActivityResult(
+        ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri != null) importText(uri)
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -381,6 +390,7 @@ class MainActivity : AppCompatActivity() {
         val labels = arrayOf(
             getString(R.string.backup),
             getString(R.string.restore_backup),
+            getString(R.string.import_text),
             getString(R.string.template),
             getString(R.string.update_check),
             lockLabel
@@ -393,8 +403,16 @@ class MainActivity : AppCompatActivity() {
                     1 -> restoreLauncher.launch(
                         arrayOf("application/zip", "application/octet-stream")
                     )
-                    2 -> showTemplateDialog()
-                    3 -> maybeCheckForUpdates(true)
+                    2 -> importLauncher.launch(
+                        arrayOf(
+                            "text/plain",
+                            "text/markdown",
+                            "text/x-markdown",
+                            "application/octet-stream"
+                        )
+                    )
+                    3 -> showTemplateDialog()
+                    4 -> maybeCheckForUpdates(true)
                     else -> toggleAppLock()
                 }
             }
@@ -412,6 +430,67 @@ class MainActivity : AppCompatActivity() {
             }
             .setNegativeButton(R.string.cancel, null)
             .show()
+    }
+
+    private fun importText(uri: Uri) {
+        val text = try {
+            contentResolver.openInputStream(uri)
+                ?.bufferedReader(Charsets.UTF_8)
+                ?.use { it.readText() }
+        } catch (error: Exception) {
+            null
+        }
+        if (text == null) {
+            toast(getString(R.string.import_failed))
+            return
+        }
+        if (text.length > TextImport.MAX_CHARS) {
+            toast(getString(R.string.import_too_large))
+            return
+        }
+
+        val body = TextImport.body(text)
+        if (body.isBlank()) {
+            toast(getString(R.string.import_empty))
+            return
+        }
+
+        if (filter == Filter.TRASH) {
+            filter = Filter.ALL
+            filterValue = ""
+        }
+        val now = System.currentTimeMillis()
+        val note = Note(
+            id = UUID.randomUUID().toString(),
+            title = TextImport.title(displayName(uri), body),
+            contentJson = RichText.encode(SpannableStringBuilder(body)),
+            plainText = body,
+            bgColor = "cream",
+            bgPattern = "lines",
+            font = "lora",
+            pinned = false,
+            createdAt = now,
+            updatedAt = now,
+            folder = if (filter == Filter.FOLDER) filterValue else ""
+        )
+        database.insert(note)
+        loadNotes()
+        toast(getString(R.string.import_success))
+        openEditor(note.id)
+    }
+
+    private fun displayName(uri: Uri): String? = try {
+        contentResolver.query(
+            uri,
+            arrayOf(OpenableColumns.DISPLAY_NAME),
+            null,
+            null,
+            null
+        )?.use { cursor ->
+            if (cursor.moveToFirst()) cursor.getString(0) else null
+        }
+    } catch (error: Exception) {
+        uri.lastPathSegment
     }
 
     private fun createNoteFromTemplate(template: com.altomedia.magicnotes.util.NoteTemplate) {

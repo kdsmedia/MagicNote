@@ -12,17 +12,17 @@ Alur rilis:
 
 1. Naikkan `versionCode` dan `versionName` di `android/app/build.gradle`. Pastikan `compileSdk`/`targetSdk` mengikuti syarat Google Play (saat ini 36).
 2. Build APK release yang ditandatangani dengan keystore ALTOMEDIA.
-3. Salin APK ke folder ini dengan nama `MagicNote-<versi>.apk`, lalu commit dengan `git add -f` karena `*.apk` diabaikan Git. Ikon listing Play Store ada di `icon-512.png`.
+3. Unggah APK sebagai asset GitHub Release dengan nama `MagicNote-<versi>.apk`. File APK/AAB diabaikan Git, jadi jangan hanya menaruhnya di folder ini. Ikon listing Play Store ada di `icon-512.png`.
 4. Hitung SHA-256 APK.
 5. Perbarui `latest.json`:
 
 ```json
 {
-  "versionCode": 8,
-  "versionName": "1.2.5",
-  "apkUrl": "https://raw.githubusercontent.com/kdsmedia/MagicNote/main/ALTOMEDIA/MagicNote-1.2.5.apk",
+  "versionCode": 9,
+  "versionName": "1.2.6",
+  "apkUrl": "https://github.com/kdsmedia/MagicNote/releases/download/v1.2.6/MagicNote-1.2.6.apk",
   "sha256": "<sha256-apk>",
-  "size": 49035667,
+  "size": 49037765,
   "changelog": "Perbaikan dan fitur terbaru.",
   "mandatory": false
 }

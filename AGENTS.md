@@ -8,7 +8,7 @@ MagicNote is a **native Android Kotlin note-taking app** with a static web versi
 
 - App name: `MagicNote`
 - Android package / applicationId: `com.altomedia.magicnotes`
-- Version: `1.2.5` (versionCode `8`)
+- Version: `1.2.6` (versionCode `9`)
 - Android minSdk `23`, targetSdk `36`, compileSdk `36` (Android 16)
 - Build: AGP `8.10.1`, Gradle `8.11.1`, build-tools `36.0.0`, JDK 17+
 - Release keystore: `android/keystore/ALTOMEDIA.jks`, alias `kdsmedia`, validity 10,000 days
@@ -16,29 +16,29 @@ MagicNote is a **native Android Kotlin note-taking app** with a static web versi
 
 ## Files
 
-- `android/app/src/main/java/com/altomedia/magicnote/MainActivity.kt` — home list, search, filters, sort, select mode, trash, backup/restore, share intent, app lock.
-- `android/app/src/main/java/com/altomedia/magicnote/EditorActivity.kt` — editor, toolbar, dialogs, autosave, reminders, voice/OCR, export, soft delete.
-- `android/app/src/main/java/com/altomedia/magicnote/NoteAdapter.kt` — RecyclerView adapter and note cards.
-- `android/app/src/main/java/com/altomedia/magicnote/data/Note.kt` — note model.
-- `android/app/src/main/java/com/altomedia/magicnote/data/NoteDatabase.kt` — SQLiteOpenHelper CRUD, search, summaries, folders, tags, trash, reminders.
-- `android/app/src/main/java/com/altomedia/magicnote/util/RichText.kt` — rich-text JSON serialization, spans, links, images, code style.
-- `android/app/src/main/java/com/altomedia/magicnote/util/Paper.kt` — paper colors, patterns, tiled background drawable.
-- `android/app/src/main/java/com/altomedia/magicnote/util/NoteFont.kt` — bundled TTF font definitions.
-- `android/app/src/main/java/com/altomedia/magicnote/util/WindowInsets.kt` — edge-to-edge insets helper.
-- `android/app/src/main/java/com/altomedia/magicnote/util/BackupManager.kt` — ZIP backup/restore of notes and images.
-- `android/app/src/main/java/com/altomedia/magicnote/util/TagUtils.kt` — tag normalization and display.
-- `android/app/src/main/java/com/altomedia/magicnote/util/Reminders.kt` — WorkManager scheduling and notifications.
-- `android/app/src/main/java/com/altomedia/magicnote/util/ReminderWorker.kt` — reminder worker.
-- `android/app/src/main/java/com/altomedia/magicnote/util/AppLock.kt` — biometric/device-credential lock.
-- `android/app/src/main/java/com/altomedia/magicnote/util/NoteTemplates.kt` — built-in note templates.
-- `android/app/src/main/java/com/altomedia/magicnote/util/NoteStats.kt` — word, character, and reading-time counts.
-- `android/app/src/main/java/com/altomedia/magicnote/util/TextSearch.kt` — plain-text find/replace matching.
-- `android/app/src/main/java/com/altomedia/magicnote/util/SearchHighlightSpan.kt` — temporary find-result highlight.
-- `android/app/src/main/java/com/altomedia/magicnote/util/NoteImageExporter.kt` — renders a note to a 1080 px PNG.
-- `android/app/src/main/java/com/altomedia/magicnote/widget/MagicNoteWidgetProvider.kt` — home-screen widget.
-- `android/app/src/main/java/com/altomedia/magicnote/util/UpdateManager.kt` — OTA manifest, download, SHA-256/signature verification, installer.
-- `ALTOMEDIA/latest.json` — OTA metadata read by the app.
-- `ALTOMEDIA/MagicNote-*.apk` — signed OTA payloads.
+- `android/app/src/main/java/com/altomedia/magicnotes/MainActivity.kt` — home list, search, filters, sort, select mode, trash, backup/restore, text import, share intent, app lock.
+- `android/app/src/main/java/com/altomedia/magicnotes/EditorActivity.kt` — editor, toolbar, dialogs, autosave, reminders, voice/OCR, export, soft delete.
+- `android/app/src/main/java/com/altomedia/magicnotes/NoteAdapter.kt` — RecyclerView adapter and note cards.
+- `android/app/src/main/java/com/altomedia/magicnotes/data/Note.kt` — note model.
+- `android/app/src/main/java/com/altomedia/magicnotes/data/NoteDatabase.kt` — SQLiteOpenHelper CRUD, search, summaries, folders, tags, trash, reminders.
+- `android/app/src/main/java/com/altomedia/magicnotes/util/RichText.kt` — rich-text JSON serialization, spans, links, images, code style.
+- `android/app/src/main/java/com/altomedia/magicnotes/util/Paper.kt` — paper colors, patterns, tiled background drawable.
+- `android/app/src/main/java/com/altomedia/magicnotes/util/NoteFont.kt` — bundled TTF font definitions.
+- `android/app/src/main/java/com/altomedia/magicnotes/util/WindowInsets.kt` — edge-to-edge insets helper.
+- `android/app/src/main/java/com/altomedia/magicnotes/util/BackupManager.kt` — ZIP backup/restore of notes and images.
+- `android/app/src/main/java/com/altomedia/magicnotes/util/TagUtils.kt` — tag normalization and display.
+- `android/app/src/main/java/com/altomedia/magicnotes/util/Reminders.kt` — WorkManager scheduling and notifications.
+- `android/app/src/main/java/com/altomedia/magicnotes/util/ReminderWorker.kt` — reminder worker.
+- `android/app/src/main/java/com/altomedia/magicnotes/util/AppLock.kt` — biometric/device-credential lock.
+- `android/app/src/main/java/com/altomedia/magicnotes/util/NoteTemplates.kt` — built-in note templates.
+- `android/app/src/main/java/com/altomedia/magicnotes/util/TextImport.kt` — `.txt`/`.md` import title/body normalization.
+- `android/app/src/main/java/com/altomedia/magicnotes/util/NoteStats.kt` — word, character, and reading-time counts.
+- `android/app/src/main/java/com/altomedia/magicnotes/util/TextSearch.kt` — plain-text find/replace matching.
+- `android/app/src/main/java/com/altomedia/magicnotes/util/SearchHighlightSpan.kt` — temporary find-result highlight.
+- `android/app/src/main/java/com/altomedia/magicnotes/util/NoteImageExporter.kt` — renders a note to a 1080 px PNG.
+- `android/app/src/main/java/com/altomedia/magicnotes/widget/MagicNoteWidgetProvider.kt` — home-screen widget.
+- `android/app/src/main/java/com/altomedia/magicnotes/util/UpdateManager.kt` — OTA manifest, download, SHA-256/signature verification, installer.
+- `ALTOMEDIA/latest.json` and `ALTOMEDIA/SHA256SUMS.txt` — OTA metadata. APK/AAB files are GitHub Release assets, not committed.
 - `ALTOMEDIA/admin/index.html` — GitHub Pages Gemini key admin panel.
 - `ALTOMEDIA/gemini-keys.json` — managed Gemini key list (public-repo warning).
 - `android/app/src/main/res/layout/` — native layouts.
@@ -59,7 +59,7 @@ Outputs:
 - `android/app/build/outputs/apk/release/app-release.apk`
 - `android/app/build/outputs/bundle/release/app-release.aab`
 
-Tests use Robolectric and run on the JVM. They cover SQLite CRUD/search, folders/tags, trash, reminders, app-lock preference, backup/restore, OTA manifest parsing and SHA-256, very long notes, rich-text round trips including code style, links, images, autosave, live stats, text search, PNG rendering, and launching the editor from the home screen. Add tests for behavior changes; do not rely only on compilation.
+Tests use Robolectric and run on the JVM. They cover SQLite CRUD/search, folders/tags, trash, reminders, app-lock preference, backup/restore, OTA manifest parsing and SHA-256, very long notes, rich-text round trips including code style, links, images, autosave, live stats, text search, text import, PNG rendering, and launching the editor from the home screen. Add tests for behavior changes; do not rely only on compilation.
 
 ## Secrets and ignored files
 
@@ -116,6 +116,7 @@ The release signing config reads `android/keystore.properties`. If that file is 
 - Formats: TXT, Markdown, HTML, PDF, Word-compatible `.doc`, PNG image, and Android share. The export includes title, timestamps, folder, tags, and the full body; it is not truncated.
 - PNG export renders a 1080 px-wide layout with paper background, title, metadata, body spans, and scaled images. Notes taller than 12,000 px are rejected with a suggestion to use PDF.
 - The editor has live word/character/reading-time stats, find/replace with highlighted matches, focus mode, and duplicate-note action in the overflow menu.
+- Text import reads `.txt`/`.md` through the Storage Access Framework, derives a title from a Markdown heading, file name, or first line, and opens the new note in the editor.
 - Local summary is extractive (sentence frequency), not a cloud AI call. It can be copied or inserted.
 - OCR uses bundled ML Kit text recognition; voice input uses the device `RecognizerIntent`. Both are optional and degrade with a toast when unavailable.
 - Paper backgrounds use a tiled `BitmapDrawable` (28 dp tile) for dots; plain uses `ColorDrawable`. Lines and grid are drawn by `PaperRenderer` from `Layout` baselines (`baseline + 5dp`) so they follow font metrics instead of crossing glyphs. `PaperEditText` and `PaperTextView` use the renderer in the editor and PNG export.
@@ -127,7 +128,7 @@ The release signing config reads `android/keystore.properties`. If that file is 
 
 - `MainActivity` checks `https://raw.githubusercontent.com/kdsmedia/MagicNote/main/ALTOMEDIA/latest.json` on resume (throttled to 6 hours) and via **Cek pembaruan**. Release builds only; debug builds skip the automatic check so Robolectric tests do not hit the network.
 - `latest.json` must contain `versionCode`, `versionName`, `apkUrl`, `sha256`, `size`, `changelog`, and `mandatory`.
-- The app compares `versionCode`, shows **Update Aplikasi**, downloads from `raw.githubusercontent.com`/GitHub hosts, verifies exact size, SHA-256, and the APK signing certificate, then opens the Android installer through `FileProvider`.
+- The app compares `versionCode`, shows **Update Aplikasi**, downloads from the release asset URL, verifies exact size, SHA-256, and the APK signing certificate, then opens the Android installer through `FileProvider`.
 - Android always asks the user to confirm sideloaded APK installation; silent install is not possible without device-owner/root privileges.
 - Manifest needs `INTERNET`, `ACCESS_NETWORK_STATE`, `REQUEST_INSTALL_PACKAGES`, and the `${applicationId}.fileprovider` provider with `res/xml/file_paths.xml`.
 

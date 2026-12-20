@@ -1,9 +1,9 @@
 {
-  "versionCode": 8,
-  "versionName": "1.2.5",
-  "apkUrl": "https://raw.githubusercontent.com/kdsmedia/MagicNote/main/ALTOMEDIA/MagicNote-1.2.5.apk",
-  "sha256": "f158dc922e07b719c89b9ed80d701965d78131a2459012e9f2f6797bf577263f",
-  "size": 49035665,
-  "changelog": "Garis kertas kini mengikuti posisi baseline teks, jadi garis tidak lagi menembus huruf. Perbaikan yang sama berlaku pada hasil ekspor gambar.",
+  "versionCode": 9,
+  "versionName": "1.2.6",
+  "apkUrl": "https://github.com/kdsmedia/MagicNote/releases/download/v1.2.6/MagicNote-1.2.6.apk",
+  "sha256": "fc8b0754f253e6ac36749837d9087ee48a2c9ba53451d5d8a85e5cf6ee5893e2",
+  "size": 49037765,
+  "changelog": "Fitur baru: impor catatan dari file .txt atau .md. Judul diambil dari heading Markdown, nama file, atau baris pertama.",
   "mandatory": false
 }

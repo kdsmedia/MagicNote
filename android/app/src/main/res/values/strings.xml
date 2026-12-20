@@ -97,6 +97,11 @@
     <string name="save">Simpan</string>
     <string name="backup">Backup semua catatan</string>
     <string name="restore_backup">Restore dari backup</string>
+    <string name="import_text">Impor catatan (.txt/.md)</string>
+    <string name="import_success">Catatan diimpor.</string>
+    <string name="import_empty">File tidak berisi teks.</string>
+    <string name="import_failed">Gagal membaca file.</string>
+    <string name="import_too_large">File terlalu besar (maksimal 1 juta karakter).</string>
     <string name="backup_success">Backup tersimpan.</string>
     <string name="backup_failed">Gagal membuat backup.</string>
     <string name="restore_success">%1$d catatan dipulihkan.</string>
