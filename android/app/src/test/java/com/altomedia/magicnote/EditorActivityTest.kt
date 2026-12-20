@@ -94,6 +94,25 @@ class EditorActivityTest {
     }
 
     @Test
+    fun updatesLiveStatsWhileTyping() {
+        val intent = Intent(context, EditorActivity::class.java)
+            .putExtra(EditorActivity.EXTRA_NOTE_ID, note.id)
+
+        ActivityScenario.launch<EditorActivity>(intent).use { scenario ->
+            scenario.onActivity { activity ->
+                activity.findViewById<EditText>(R.id.editor)
+                    .setText("satu dua tiga empat")
+
+                val stats = activity.findViewById<android.widget.TextView>(R.id.editor_stats)
+                assertEquals(
+                    activity.getString(R.string.editor_stats, 4, 19, 1),
+                    stats.text.toString()
+                )
+            }
+        }
+    }
+
+    @Test
     fun loadsExistingContent() {
         note.title = "Catatan lama"
         note.contentJson =

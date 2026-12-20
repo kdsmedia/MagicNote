@@ -22,6 +22,8 @@ import android.os.Handler
 import android.os.Looper
 import android.speech.RecognizerIntent
 import android.text.Layout
+import android.text.Spannable
+import android.text.SpannableStringBuilder
 import android.text.StaticLayout
 import android.text.TextPaint
 import android.view.Gravity
@@ -36,16 +38,22 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
+import androidx.core.view.isVisible
 import androidx.core.widget.doAfterTextChanged
 import com.altomedia.magicnote.data.Note
 import com.altomedia.magicnote.data.NoteDatabase
 import com.altomedia.magicnote.databinding.ActivityEditorBinding
+import com.altomedia.magicnote.databinding.DialogFindReplaceBinding
 import com.altomedia.magicnote.databinding.DialogLinkBinding
 import com.altomedia.magicnote.util.NoteFonts
+import com.altomedia.magicnote.util.NoteImageExporter
+import com.altomedia.magicnote.util.NoteStats
 import com.altomedia.magicnote.util.Papers
 import com.altomedia.magicnote.util.Reminders
 import com.altomedia.magicnote.util.RichText
+import com.altomedia.magicnote.util.SearchHighlightSpan
 import com.altomedia.magicnote.util.TagUtils
+import com.altomedia.magicnote.util.TextSearch
 import com.altomedia.magicnote.util.applyEdgeToEdge
 import com.altomedia.magicnote.widget.MagicNoteWidgetProvider
 import com.google.mlkit.vision.common.InputImage
@@ -58,6 +66,7 @@ import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
 import java.util.Locale
+import java.util.UUID
 
 class EditorActivity : AppCompatActivity() {
     private lateinit var binding: ActivityEditorBinding
@@ -66,6 +75,7 @@ class EditorActivity : AppCompatActivity() {
 
     private var suppressWatcher = false
     private var noteDeleted = false
+    private var focusMode = false
     private var pendingExportBytes: ByteArray? = null
     private var pendingImageSelection = 0
     private var pendingReminderTime: Long? = null
@@ -88,6 +98,10 @@ class EditorActivity : AppCompatActivity() {
     private val pdfExportLauncher = registerForActivityResult(
         ActivityResultContracts.CreateDocument("application/pdf")
     ) { uri -> finishExport(uri, R.string.export_success_pdf) }
+
+    private val imageExportLauncher = registerForActivityResult(
+        ActivityResultContracts.CreateDocument("image/png")
+    ) { uri -> finishExport(uri, R.string.export_success_png) }
 
     private val notificationPermissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
@@ -168,6 +182,7 @@ class EditorActivity : AppCompatActivity() {
         applyPaper()
         applyFont()
         updateMeta()
+        updateStats()
         updateClassification()
         updateReminderButton()
         updatePin()
@@ -187,7 +202,10 @@ class EditorActivity : AppCompatActivity() {
             if (!suppressWatcher) scheduleSave()
         }
         binding.editor.doAfterTextChanged {
-            if (!suppressWatcher) scheduleSave()
+            if (!suppressWatcher) {
+                updateStats()
+                scheduleSave()
+            }
         }
         binding.titleInput.setOnEditorActionListener { _, actionId, _ ->
             if (actionId == EditorInfo.IME_ACTION_NEXT || actionId == EditorInfo.IME_ACTION_DONE) {
@@ -230,20 +248,241 @@ class EditorActivity : AppCompatActivity() {
         }
         binding.btnVoice.setOnClickListener { startVoiceInput() }
         binding.btnOcr.setOnClickListener { ocrLauncher.launch("image/*") }
+        binding.btnFind.setOnClickListener { showFindReplaceDialog() }
         binding.btnFolder.setOnClickListener { showFolderDialog() }
         binding.btnTags.setOnClickListener { showTagsDialog() }
         binding.btnPin.setOnClickListener { togglePin() }
         binding.btnExport.setOnClickListener { showExportDialog() }
+        binding.btnMore.setOnClickListener { showEditorMoreDialog() }
         binding.btnDelete.setOnClickListener { confirmDelete() }
     }
 
     private fun setupBackHandling() {
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
-                saveAndFinish()
+                if (focusMode) setFocusMode(false) else saveAndFinish()
             }
         })
     }
+
+    private fun updateStats() {
+        val stats = NoteStats.from(binding.editor.text)
+        binding.editorStats.text = getString(
+            R.string.editor_stats,
+            stats.words,
+            stats.characters,
+            stats.readingMinutes
+        )
+    }
+
+    private fun setFocusMode(enabled: Boolean) {
+        focusMode = enabled
+        binding.titleInput.isVisible = !enabled
+        binding.meta.isVisible = !enabled
+        binding.classificationRow.isVisible = !enabled
+        binding.toolbarScroll.isVisible = !enabled
+        binding.editorStats.isVisible = !enabled
+        binding.btnPin.isVisible = !enabled
+        binding.btnExport.isVisible = !enabled
+        binding.btnDelete.isVisible = !enabled
+        binding.btnMore.imageTintList = ColorStateList.valueOf(
+            ContextCompat.getColor(
+                this,
+                if (enabled) R.color.magicnote_purple else R.color.magicnote_ink
+            )
+        )
+        binding.btnMore.contentDescription = getString(
+            if (enabled) R.string.focus_off else R.string.more_actions
+        )
+        binding.editor.requestFocus()
+    }
+
+    private fun showEditorMoreDialog() {
+        val labels = arrayOf(
+            getString(if (focusMode) R.string.focus_off else R.string.focus_on),
+            getString(R.string.duplicate_note),
+            getString(R.string.find_replace)
+        )
+        MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.more_actions)
+            .setItems(labels) { _, which ->
+                when (which) {
+                    0 -> setFocusMode(!focusMode)
+                    1 -> duplicateNote()
+                    else -> showFindReplaceDialog()
+                }
+            }
+            .setNegativeButton(R.string.cancel, null)
+            .show()
+    }
+
+    private fun duplicateNote() {
+        saveNote()
+        val now = System.currentTimeMillis()
+        val title = if (note.title.isBlank()) {
+            getString(R.string.untitled_copy)
+        } else {
+            "${note.title} (salinan)"
+        }
+        val copy = note.copy(
+            id = UUID.randomUUID().toString(),
+            title = title,
+            pinned = false,
+            createdAt = now,
+            updatedAt = now,
+            deletedAt = null,
+            reminderAt = null
+        )
+        try {
+            database.insert(copy)
+            toast(getString(R.string.duplicated))
+            startActivity(
+                Intent(this, EditorActivity::class.java)
+                    .putExtra(EXTRA_NOTE_ID, copy.id)
+            )
+            finish()
+        } catch (error: Exception) {
+            toast(getString(R.string.save_failed))
+        }
+    }
+
+    private fun showFindReplaceDialog() {
+        val dialogBinding = DialogFindReplaceBinding.inflate(layoutInflater)
+        val dialog = MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.find_replace)
+            .setView(dialogBinding.root)
+            .setNegativeButton(R.string.close, null)
+            .create()
+
+        dialog.setOnShowListener {
+            dialogBinding.findInput.requestFocus()
+            dialog.window?.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE)
+            dialogBinding.btnFindNext.setOnClickListener { findNext(dialogBinding) }
+            dialogBinding.btnReplace.setOnClickListener { replaceCurrent(dialogBinding) }
+            dialogBinding.btnReplaceAll.setOnClickListener { replaceAll(dialogBinding) }
+            dialogBinding.findInput.doAfterTextChanged {
+                dialogBinding.findInputLayout.error = null
+                updateFindStatus(dialogBinding)
+            }
+            updateFindStatus(dialogBinding)
+        }
+        dialog.setOnDismissListener { clearSearchHighlights() }
+        dialog.show()
+    }
+
+    private fun findQuery(dialogBinding: DialogFindReplaceBinding): String =
+        dialogBinding.findInput.text?.toString().orEmpty()
+
+    private fun updateFindStatus(dialogBinding: DialogFindReplaceBinding) {
+        val query = findQuery(dialogBinding)
+        clearSearchHighlights()
+        if (query.isEmpty()) {
+            dialogBinding.findStatus.text = ""
+            return
+        }
+        val matches = TextSearch.findAll(binding.editor.text, query)
+        dialogBinding.findStatus.text = if (matches.isEmpty()) {
+            getString(R.string.find_no_results)
+        } else {
+            getString(R.string.find_results, matches.size)
+        }
+        if (matches.isNotEmpty()) {
+            val editable = binding.editor.text
+            matches.forEach { match ->
+                editable.setSpan(
+                    SearchHighlightSpan(),
+                    match.start,
+                    match.end,
+                    Spannable.SPAN_EXCLUSIVE_EXCLUSIVE
+                )
+            }
+            binding.editor.invalidate()
+        }
+    }
+
+    private fun clearSearchHighlights() {
+        val editable = binding.editor.text
+        editable.getSpans(0, editable.length, SearchHighlightSpan::class.java)
+            .forEach { editable.removeSpan(it) }
+        binding.editor.invalidate()
+    }
+
+    private fun findNext(dialogBinding: DialogFindReplaceBinding) {
+        val query = findQuery(dialogBinding)
+        if (query.isEmpty()) {
+            dialogBinding.findInputLayout.error = getString(R.string.find_empty)
+            return
+        }
+        val text = binding.editor.text
+        val from = maxOf(binding.editor.selectionStart, binding.editor.selectionEnd)
+        var match = TextSearch.next(text, query, from)
+        if (match == null && from > 0) match = TextSearch.next(text, query, 0)
+        if (match == null) {
+            dialogBinding.findStatus.text = getString(R.string.find_no_results)
+            return
+        }
+        binding.editor.requestFocus()
+        binding.editor.setSelection(match.start, match.end)
+        binding.editor.post {
+            val layout = binding.editor.layout ?: return@post
+            val line = layout.getLineForOffset(match.start)
+            binding.editorScroll.smoothScrollTo(
+                0,
+                (binding.editor.top + layout.getLineTop(line) - dp(72)).coerceAtLeast(0)
+            )
+        }
+    }
+
+    private fun replaceCurrent(dialogBinding: DialogFindReplaceBinding) {
+        val query = findQuery(dialogBinding)
+        if (query.isEmpty()) {
+            dialogBinding.findInputLayout.error = getString(R.string.find_empty)
+            return
+        }
+        val editable = binding.editor.text
+        val start = minOf(binding.editor.selectionStart, binding.editor.selectionEnd)
+            .coerceIn(0, editable.length)
+        val end = maxOf(binding.editor.selectionStart, binding.editor.selectionEnd)
+            .coerceIn(0, editable.length)
+        val selected = editable.subSequence(start, end).toString()
+        if (selected.equals(query, ignoreCase = true)) {
+            clearSearchHighlights()
+            editable.replace(start, end, dialogBinding.replaceInput.text?.toString().orEmpty())
+            binding.editor.setSelection((start + dialogBinding.replaceInput.text?.length.orZero())
+                .coerceAtMost(editable.length))
+            scheduleSave()
+            updateStats()
+        }
+        updateFindStatus(dialogBinding)
+        findNext(dialogBinding)
+    }
+
+    private fun replaceAll(dialogBinding: DialogFindReplaceBinding) {
+        val query = findQuery(dialogBinding)
+        if (query.isEmpty()) {
+            dialogBinding.findInputLayout.error = getString(R.string.find_empty)
+            return
+        }
+        val matches = TextSearch.findAll(binding.editor.text, query)
+        if (matches.isEmpty()) {
+            dialogBinding.findStatus.text = getString(R.string.find_no_results)
+            return
+        }
+        val replacement = dialogBinding.replaceInput.text?.toString().orEmpty()
+        val editable = binding.editor.text
+        clearSearchHighlights()
+        matches.asReversed().forEach { match ->
+            editable.replace(match.start, match.end, replacement)
+        }
+        binding.editor.setSelection((matches.first().start + replacement.length)
+            .coerceAtMost(editable.length))
+        scheduleSave()
+        updateStats()
+        updateFindStatus(dialogBinding)
+        toast(getString(R.string.replaced_count, matches.size))
+    }
+
+    private fun Int?.orZero(): Int = this ?: 0
 
     private fun toggleStyle(style: Int) {
         if (!RichText.toggleStyle(binding.editor, style)) {
@@ -491,6 +730,7 @@ class EditorActivity : AppCompatActivity() {
             getString(R.string.export_html),
             getString(R.string.export_pdf),
             getString(R.string.export_word),
+            getString(R.string.export_png),
             getString(R.string.share),
             getString(R.string.summary)
         )
@@ -503,7 +743,8 @@ class EditorActivity : AppCompatActivity() {
                     2 -> exportHtml()
                     3 -> exportPdf()
                     4 -> exportWord()
-                    5 -> shareNote()
+                    5 -> exportImage()
+                    6 -> shareNote()
                     else -> showSummaryDialog()
                 }
             }
@@ -543,6 +784,38 @@ class EditorActivity : AppCompatActivity() {
         saveNote()
         pendingExportBytes = buildWordExport().toByteArray(Charsets.UTF_8)
         wordExportLauncher.launch(exportFileName("doc"))
+    }
+
+    private fun exportImage() {
+        saveNote()
+        try {
+            val body = SpannableStringBuilder(binding.editor.text)
+            if (body.isBlank()) body.append(getString(R.string.empty_note))
+            pendingExportBytes = NoteImageExporter.render(
+                this,
+                noteTitle(),
+                buildImageMeta(),
+                body,
+                note.bgColor,
+                note.bgPattern,
+                note.font
+            )
+            imageExportLauncher.launch(exportFileName("png"))
+        } catch (error: IllegalArgumentException) {
+            toast(error.message ?: getString(R.string.export_image_too_large))
+        } catch (error: OutOfMemoryError) {
+            toast(getString(R.string.export_image_too_large))
+        } catch (error: Exception) {
+            toast(getString(R.string.export_image_failed))
+        }
+    }
+
+    private fun buildImageMeta(): String = buildString {
+        append("Dibuat: ").append(formatFull(note.createdAt))
+        append("  ·  Diperbarui: ").append(formatFull(note.updatedAt))
+        if (note.folder.isNotBlank()) append("  ·  Folder: ").append(note.folder)
+        val tags = TagUtils.parse(note.tags)
+        if (tags.isNotEmpty()) append("  ·  ").append(tags.joinToString(" ") { "#$it" })
     }
 
     private fun insertTextAtCursor(text: String) {
@@ -988,6 +1261,7 @@ class EditorActivity : AppCompatActivity() {
         binding.meta.setTextColor(bodyHint)
         binding.editor.setTextColor(bodyColor)
         binding.editor.setHintTextColor(bodyHint)
+        binding.editorStats.setTextColor(bodyHint)
     }
 
     private fun applyFont() {

@@ -43,12 +43,17 @@ object Papers {
 
     fun pattern(id: String?): PaperPattern = patterns.firstOrNull { it.id == id } ?: patterns[0]
 
-    fun background(context: Context, colorId: String?, patternId: String?): Drawable {
+    fun background(
+        context: Context,
+        colorId: String?,
+        patternId: String?,
+        tileScale: Float = context.resources.displayMetrics.density
+    ): Drawable {
         val paper = color(colorId)
         val pattern = pattern(patternId)
         if (pattern.id == "plain") return ColorDrawable(paper.color)
 
-        val density = context.resources.displayMetrics.density
+        val density = tileScale
         val step = (28f * density).toInt().coerceAtLeast(8)
         val tile = Bitmap.createBitmap(step, step, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(tile)

@@ -57,6 +57,16 @@
             android:tint="@color/magicnote_ink" />
 
         <ImageButton
+            android:id="@+id/btn_more"
+            android:layout_width="44dp"
+            android:layout_height="44dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/more_actions"
+            android:padding="10dp"
+            android:src="@drawable/ic_more"
+            android:tint="@color/magicnote_ink" />
+
+        <ImageButton
             android:id="@+id/btn_delete"
             android:layout_width="44dp"
             android:layout_height="44dp"
@@ -97,6 +107,7 @@
         android:textSize="12sp" />
 
     <LinearLayout
+        android:id="@+id/classification_row"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="horizontal"
@@ -124,6 +135,7 @@
     </LinearLayout>
 
     <HorizontalScrollView
+        android:id="@+id/toolbar_scroll"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="4dp"
@@ -255,6 +267,13 @@
                 android:layout_height="wrap_content"
                 android:layout_marginEnd="2dp"
                 android:text="@string/ocr" />
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btn_find"
+                style="@style/Widget.MagicNote.ToolbarButton"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="2dp"
+                android:text="@string/find_replace" />
             </LinearLayout>
         </LinearLayout>
     </HorizontalScrollView>
@@ -299,4 +318,15 @@
                 android:textSize="17sp" />
         </FrameLayout>
     </ScrollView>
+
+    <TextView
+        android:id="@+id/editor_stats"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:paddingStart="20dp"
+        android:paddingTop="4dp"
+        android:paddingEnd="20dp"
+        android:paddingBottom="8dp"
+        android:textColor="@color/magicnote_muted"
+        android:textSize="11sp" />
 </LinearLayout>

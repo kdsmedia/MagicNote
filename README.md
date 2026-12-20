@@ -10,7 +10,7 @@ Aplikasi Android **bukan WebView**. Seluruh layar, editor, penyimpanan, dan eksp
 | --- | --- |
 | Nama aplikasi | **MagicNote** |
 | Package / applicationId | `com.altomedia.magicnote` |
-| Version | `1.2.2` (versionCode `5`) |
+| Version | `1.2.3` (versionCode `6`) |
 | Android minimum | API 23 (Android 6) |
 | Android target / compile | API 36 (Android 16) |
 | Keystore | `android/keystore/ALTOMEDIA.jks` |
@@ -52,6 +52,11 @@ File keystore `android/keystore/ALTOMEDIA.jks` disimpan di repository ini atas p
 - **Pembaruan OTA**: cek `ALTOMEDIA/latest.json`, popup **Update Aplikasi**, unduh APK, verifikasi SHA-256 + tanda tangan, lalu buka installer Android.
 - **Panel admin Gemini** di GitHub Pages untuk tambah/edit/hapus/aktifkan/nonaktifkan API key di `ALTOMEDIA/gemini-keys.json`.
 - Tersimpan otomatis tanpa tombol simpan, termasuk saat aplikasi dipindah ke background.
+- Cari & ganti teks di editor dengan sorotan semua hasil, cari berikutnya, ganti, dan ganti semua.
+- Statistik langsung di bawah editor: jumlah kata, karakter, dan estimasi waktu baca.
+- Ekspor catatan menjadi gambar PNG 1080 px dengan judul, tanggal, kertas, font, dan isi catatan.
+- Mode fokus untuk menyembunyikan judul, toolbar, dan metadata agar ruang menulis lebih lega.
+- Duplikat catatan untuk membuat salinan lengkap dengan format, folder, dan tag.
 - **Tanpa batas jumlah karakter.** Tidak ada `maxLength`, `LengthFilter`, atau pemotongan isi catatan. Judul dan isi disimpan sebagai `TEXT` di SQLite.
 - Data disimpan di SQLite lokal dan tetap ada setelah aplikasi ditutup, di-refresh, atau dibuka kembali, sampai catatan dihapus.
 - Font dibundel lokal sehingga tampilan tetap sama saat offline.
@@ -90,10 +95,10 @@ Hasil build:
 
 Artefak rilis:
 
-- `ALTOMEDIA/MagicNote-1.2.2.apk` — APK OTA yang ditandatangani.
+- `ALTOMEDIA/MagicNote-1.2.3.apk` — APK OTA yang ditandatangani.
 - `ALTOMEDIA/latest.json` — metadata pembaruan.
 - `ALTOMEDIA/SHA256SUMS.txt` — checksum APK OTA.
-- `dist/MagicNote-1.2.2.aab` — bundle Play Store.
+- `dist/MagicNote-1.2.3.aab` — bundle Play Store.
 - `dist/SHA256SUMS.txt` — checksum AAB.
 - `ALTOMEDIA/icon-512.png` — ikon aplikasi 512×512 untuk listing Play Store.
 

@@ -8,7 +8,7 @@ MagicNote is a **native Android Kotlin note-taking app** with a static web versi
 
 - App name: `MagicNote`
 - Android package / applicationId: `com.altomedia.magicnote`
-- Version: `1.2.2` (versionCode `5`)
+- Version: `1.2.3` (versionCode `6`)
 - Android minSdk `23`, targetSdk `36`, compileSdk `36` (Android 16)
 - Build: AGP `8.10.1`, Gradle `8.11.1`, build-tools `36.0.0`, JDK 17+
 - Release keystore: `android/keystore/ALTOMEDIA.jks`, alias `kdsmedia`, validity 10,000 days
@@ -31,6 +31,10 @@ MagicNote is a **native Android Kotlin note-taking app** with a static web versi
 - `android/app/src/main/java/com/altomedia/magicnote/util/ReminderWorker.kt` — reminder worker.
 - `android/app/src/main/java/com/altomedia/magicnote/util/AppLock.kt` — biometric/device-credential lock.
 - `android/app/src/main/java/com/altomedia/magicnote/util/NoteTemplates.kt` — built-in note templates.
+- `android/app/src/main/java/com/altomedia/magicnote/util/NoteStats.kt` — word, character, and reading-time counts.
+- `android/app/src/main/java/com/altomedia/magicnote/util/TextSearch.kt` — plain-text find/replace matching.
+- `android/app/src/main/java/com/altomedia/magicnote/util/SearchHighlightSpan.kt` — temporary find-result highlight.
+- `android/app/src/main/java/com/altomedia/magicnote/util/NoteImageExporter.kt` — renders a note to a 1080 px PNG.
 - `android/app/src/main/java/com/altomedia/magicnote/widget/MagicNoteWidgetProvider.kt` — home-screen widget.
 - `android/app/src/main/java/com/altomedia/magicnote/util/UpdateManager.kt` — OTA manifest, download, SHA-256/signature verification, installer.
 - `ALTOMEDIA/latest.json` — OTA metadata read by the app.
@@ -55,7 +59,7 @@ Outputs:
 - `android/app/build/outputs/apk/release/app-release.apk`
 - `android/app/build/outputs/bundle/release/app-release.aab`
 
-Tests use Robolectric and run on the JVM. They cover SQLite CRUD/search, folders/tags, trash, reminders, app-lock preference, backup/restore, OTA manifest parsing and SHA-256, very long notes, rich-text round trips including code style, links, images, autosave, and launching the editor from the home screen. Add tests for behavior changes; do not rely only on compilation.
+Tests use Robolectric and run on the JVM. They cover SQLite CRUD/search, folders/tags, trash, reminders, app-lock preference, backup/restore, OTA manifest parsing and SHA-256, very long notes, rich-text round trips including code style, links, images, autosave, live stats, text search, PNG rendering, and launching the editor from the home screen. Add tests for behavior changes; do not rely only on compilation.
 
 ## Secrets and ignored files
 
@@ -109,7 +113,9 @@ The release signing config reads `android/keystore.properties`. If that file is 
 ### Export and UI
 
 - Export uses `ActivityResultContracts.CreateDocument` per MIME type and writes UTF-8/PDF bytes, so the user chooses the destination through Android SAF.
-- Formats: TXT, Markdown, HTML, PDF, Word-compatible `.doc`, and Android share. The export includes title, timestamps, folder, tags, and the full body; it is not truncated.
+- Formats: TXT, Markdown, HTML, PDF, Word-compatible `.doc`, PNG image, and Android share. The export includes title, timestamps, folder, tags, and the full body; it is not truncated.
+- PNG export renders a 1080 px-wide layout with paper background, title, metadata, body spans, and scaled images. Notes taller than 12,000 px are rejected with a suggestion to use PDF.
+- The editor has live word/character/reading-time stats, find/replace with highlighted matches, focus mode, and duplicate-note action in the overflow menu.
 - Local summary is extractive (sentence frequency), not a cloud AI call. It can be copied or inserted.
 - OCR uses bundled ML Kit text recognition; voice input uses the device `RecognizerIntent`. Both are optional and degrade with a toast when unavailable.
 - Paper backgrounds use a tiled `BitmapDrawable` (28 dp tile) for lines, grid, or dots; plain uses `ColorDrawable`.
