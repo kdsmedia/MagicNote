@@ -2,6 +2,7 @@ package com.altomedia.magicnote
 
 import android.content.Context
 import android.content.Intent
+import android.view.View
 import android.widget.EditText
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
@@ -70,6 +71,26 @@ class EditorActivityTest {
         assertNotNull(saved)
         assertEquals("Rencana liburan", saved?.title)
         assertEquals("Pergi ke pantai bersama keluarga.", saved?.plainText)
+    }
+
+    @Test
+    fun checklistButtonTogglesMarker() {
+        val intent = Intent(context, EditorActivity::class.java)
+            .putExtra(EditorActivity.EXTRA_NOTE_ID, note.id)
+
+        ActivityScenario.launch<EditorActivity>(intent).use { scenario ->
+            scenario.onActivity { activity ->
+                val editor = activity.findViewById<EditText>(R.id.editor)
+                editor.setText("☐ Beli susu")
+                editor.setSelection(2)
+
+                activity.findViewById<View>(R.id.btn_checklist).performClick()
+                assertEquals("☑ Beli susu", editor.text.toString())
+
+                activity.findViewById<View>(R.id.btn_checklist).performClick()
+                assertEquals("☐ Beli susu", editor.text.toString())
+            }
+        }
     }
 
     @Test

@@ -563,7 +563,26 @@ class EditorActivity : AppCompatActivity() {
         val end = maxOf(binding.editor.selectionStart, binding.editor.selectionEnd)
             .coerceIn(0, editable.length)
         if (start == end) {
-            insertTextAtCursor("☐ ")
+            val lineStart = editable.lastIndexOf('\n', start - 1).let {
+                if (it < 0) 0 else it + 1
+            }
+            val prefix = editable.subSequence(
+                lineStart,
+                minOf(lineStart + 2, editable.length)
+            ).toString()
+            when (prefix) {
+                "☐ " -> {
+                    editable.replace(lineStart, lineStart + 1, "☑")
+                    binding.editor.setSelection(start)
+                    scheduleSave()
+                }
+                "☑ " -> {
+                    editable.replace(lineStart, lineStart + 1, "☐")
+                    binding.editor.setSelection(start)
+                    scheduleSave()
+                }
+                else -> insertTextAtCursor("☐ ")
+            }
             return
         }
         val selected = editable.subSequence(start, end).toString()
