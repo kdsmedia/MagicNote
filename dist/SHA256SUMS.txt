@@ -1,1 +1,1 @@
-ae00e24c9fcb205fe350fa6acbd696c63e420e1029e1314e9a539b30483de427  MagicNote-1.2.6.aab
+c1db3af2addea7ca575f20a0d51f04ae4abaaef681c923ca5273f4a75b7c279b  MagicNote-1.2.7.aab

@@ -755,22 +755,28 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun maybeCheckForUpdates(force: Boolean) {
-        if (updateCheckInProgress || intentHandled) return
+        if (updateCheckInProgress) return
+        if (!force && intentHandled) return
         if (!force && BuildConfig.DEBUG) return
         if (!force && AppLock.isEnabled(this) && !unlocked) return
 
         val preferences = getSharedPreferences("update_prefs", MODE_PRIVATE)
         val lastCheck = preferences.getLong("last_check", 0L)
-        val sixHours = 6L * 60L * 60L * 1000L
-        if (!force && System.currentTimeMillis() - lastCheck < sixHours) return
-        preferences.edit().putLong("last_check", System.currentTimeMillis()).apply()
+        val oneHour = 60L * 60L * 1000L
+        if (!force && System.currentTimeMillis() - lastCheck < oneHour) return
 
         updateCheckInProgress = true
         Thread {
-            val info = UpdateManager.fetchLatest()
+            val result = UpdateManager.fetchLatestResult()
             runOnUiThread {
                 updateCheckInProgress = false
                 if (isFinishing || isDestroyed) return@runOnUiThread
+                if (result.isFailure) {
+                    if (force) toast(getString(R.string.update_check_failed))
+                    return@runOnUiThread
+                }
+                preferences.edit().putLong("last_check", System.currentTimeMillis()).apply()
+                val info = result.getOrNull()
                 if (info != null && UpdateManager.isNewer(info, BuildConfig.VERSION_CODE)) {
                     showUpdateDialog(info)
                 } else if (force) {

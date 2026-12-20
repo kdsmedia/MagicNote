@@ -1,9 +1,10 @@
 {
-  "versionCode": 9,
-  "versionName": "1.2.6",
-  "apkUrl": "https://github.com/kdsmedia/MagicNote/releases/download/v1.2.6/MagicNote-1.2.6.apk",
-  "sha256": "fc8b0754f253e6ac36749837d9087ee48a2c9ba53451d5d8a85e5cf6ee5893e2",
-  "size": 49037765,
-  "changelog": "Fitur baru: impor catatan dari file .txt atau .md. Judul diambil dari heading Markdown, nama file, atau baris pertama.",
-  "mandatory": false
+  "versionCode": 10,
+  "versionName": "1.2.7",
+  "apkUrl": "https://raw.githubusercontent.com/kdsmedia/MagicNote/main/ALTOMEDIA/MagicNote-1.2.7.apk",
+  "sha256": "4f91cd2271902ded28d229d105dd3db61a740ec57ecac64a19b82b1020ff66e0",
+  "size": 49038239,
+  "changelog": "Perbaikan OTA: cek pembaruan tidak lagi terkunci 6 jam setelah gagal, tombol Cek pembaruan selalu berjalan, unduhan punya URL cadangan, dan kegagalan koneksi diberi pesan jelas.",
+  "mandatory": false,
+  "apkUrlFallback": "https://github.com/kdsmedia/MagicNote/releases/download/v1.2.7/MagicNote-1.2.7.apk"
 }

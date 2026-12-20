@@ -66,6 +66,29 @@ class UpdateManagerTest {
     }
 
     @Test
+    fun parsesFallbackDownloadUrl() {
+        val info = UpdateManager.parseLatest(
+            """{"versionCode":10,"versionName":"1.2.7","apkUrl":"https://raw.githubusercontent.com/kdsmedia/MagicNote/main/ALTOMEDIA/app.apk","apkUrlFallback":"https://github.com/kdsmedia/MagicNote/releases/download/v1.2.7/app.apk","sha256":"$hash","size":12345}"""
+        )
+
+        assertNotNull(info)
+        assertEquals(
+            "https://github.com/kdsmedia/MagicNote/releases/download/v1.2.7/app.apk",
+            info?.apkUrlFallback
+        )
+    }
+
+    @Test
+    fun ignoresUnsafeFallbackDownloadUrl() {
+        val info = UpdateManager.parseLatest(
+            """{"versionCode":10,"versionName":"1.2.7","apkUrl":"https://raw.githubusercontent.com/kdsmedia/MagicNote/main/ALTOMEDIA/app.apk","apkUrlFallback":"http://evil.test/app.apk","sha256":"$hash","size":12345}"""
+        )
+
+        assertNotNull(info)
+        assertNull(info?.apkUrlFallback)
+    }
+
+    @Test
     fun comparesVersionCodes() {
         val info = UpdateManager.parseLatest(
             """{"versionCode":4,"versionName":"1.3.0","apkUrl":"https://raw.githubusercontent.com/kdsmedia/MagicNote/main/ALTOMEDIA/app.apk","sha256":"$hash"}"""

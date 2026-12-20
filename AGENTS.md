@@ -8,7 +8,7 @@ MagicNote is a **native Android Kotlin note-taking app** with a static web versi
 
 - App name: `MagicNote`
 - Android package / applicationId: `com.altomedia.magicnotes`
-- Version: `1.2.6` (versionCode `9`)
+- Version: `1.2.7` (versionCode `10`)
 - Android minSdk `23`, targetSdk `36`, compileSdk `36` (Android 16)
 - Build: AGP `8.10.1`, Gradle `8.11.1`, build-tools `36.0.0`, JDK 17+
 - Release keystore: `android/keystore/ALTOMEDIA.jks`, alias `kdsmedia`, validity 10,000 days
@@ -38,7 +38,7 @@ MagicNote is a **native Android Kotlin note-taking app** with a static web versi
 - `android/app/src/main/java/com/altomedia/magicnotes/util/NoteImageExporter.kt` — renders a note to a 1080 px PNG.
 - `android/app/src/main/java/com/altomedia/magicnotes/widget/MagicNoteWidgetProvider.kt` — home-screen widget.
 - `android/app/src/main/java/com/altomedia/magicnotes/util/UpdateManager.kt` — OTA manifest, download, SHA-256/signature verification, installer.
-- `ALTOMEDIA/latest.json` and `ALTOMEDIA/SHA256SUMS.txt` — OTA metadata. APK/AAB files are GitHub Release assets, not committed.
+- `ALTOMEDIA/latest.json` and `ALTOMEDIA/SHA256SUMS.txt` — OTA metadata. `ALTOMEDIA/MagicNote-*.apk` is the committed primary OTA payload; GitHub Release assets are the fallback and Play Store artifact.
 - `ALTOMEDIA/admin/index.html` — GitHub Pages Gemini key admin panel.
 - `ALTOMEDIA/gemini-keys.json` — managed Gemini key list (public-repo warning).
 - `android/app/src/main/res/layout/` — native layouts.
@@ -128,7 +128,7 @@ The release signing config reads `android/keystore.properties`. If that file is 
 
 - `MainActivity` checks `https://raw.githubusercontent.com/kdsmedia/MagicNote/main/ALTOMEDIA/latest.json` on resume (throttled to 6 hours) and via **Cek pembaruan**. Release builds only; debug builds skip the automatic check so Robolectric tests do not hit the network.
 - `latest.json` must contain `versionCode`, `versionName`, `apkUrl`, `sha256`, `size`, `changelog`, and `mandatory`.
-- The app compares `versionCode`, shows **Update Aplikasi**, downloads from the release asset URL, verifies exact size, SHA-256, and the APK signing certificate, then opens the Android installer through `FileProvider`.
+- The app compares `versionCode`, shows **Update Aplikasi**, downloads from `apkUrl` and retries `apkUrlFallback` on failure, verifies exact size, SHA-256, and the APK signing certificate, then opens the Android installer through `FileProvider`.
 - Android always asks the user to confirm sideloaded APK installation; silent install is not possible without device-owner/root privileges.
 - Manifest needs `INTERNET`, `ACCESS_NETWORK_STATE`, `REQUEST_INSTALL_PACKAGES`, and the `${applicationId}.fileprovider` provider with `res/xml/file_paths.xml`.
 

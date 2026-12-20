@@ -23,7 +23,8 @@ data class UpdateInfo(
     val sha256: String,
     val size: Long,
     val changelog: String,
-    val mandatory: Boolean
+    val mandatory: Boolean,
+    val apkUrlFallback: String? = null
 )
 
 object UpdateManager {
@@ -51,12 +52,23 @@ object UpdateManager {
             val size = objectValue.optLong("size", 0L)
             val changelog = objectValue.optString("changelog", "").trim()
             val mandatory = objectValue.optBoolean("mandatory", false)
+            val fallback = objectValue.optString("apkUrlFallback", "").trim()
+                .takeIf { it.isNotBlank() && isAllowedUrl(it, DOWNLOAD_HOSTS) }
 
             if (versionCode <= 0 || versionName.isBlank() || size < 0L) return null
             if (!sha256.matches(Regex("[0-9a-f]{64}"))) return null
             if (!isAllowedUrl(apkUrl, DOWNLOAD_HOSTS)) return null
 
-            UpdateInfo(versionCode, versionName, apkUrl, sha256, size, changelog, mandatory)
+            UpdateInfo(
+                versionCode,
+                versionName,
+                apkUrl,
+                sha256,
+                size,
+                changelog,
+                mandatory,
+                fallback
+            )
         } catch (error: Exception) {
             null
         }
@@ -65,7 +77,9 @@ object UpdateManager {
     fun isNewer(info: UpdateInfo, currentVersionCode: Int): Boolean =
         info.versionCode > currentVersionCode
 
-    fun fetchLatest(): UpdateInfo? {
+    fun fetchLatest(): UpdateInfo? = fetchLatestResult().getOrNull()
+
+    fun fetchLatestResult(): Result<UpdateInfo> {
         val manifest = URL("$MANIFEST_URL?t=${System.currentTimeMillis()}")
         val connection = (manifest.openConnection() as HttpURLConnection).apply {
             connectTimeout = TIMEOUT_MS
@@ -76,12 +90,19 @@ object UpdateManager {
             setRequestProperty("Cache-Control", "no-cache")
         }
         return try {
-            if (connection.responseCode !in 200..299) return null
-            if (connection.url.host != MANIFEST_HOST) return null
+            val code = connection.responseCode
+            if (code !in 200..299) {
+                return Result.failure(IOException("HTTP $code"))
+            }
+            if (connection.url.host != MANIFEST_HOST) {
+                return Result.failure(IOException("Host manifest tidak diizinkan"))
+            }
             val body = connection.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
-            parseLatest(body)
+            val info = parseLatest(body)
+                ?: return Result.failure(IOException("Manifest pembaruan tidak valid"))
+            Result.success(info)
         } catch (error: Exception) {
-            null
+            Result.failure(error)
         } finally {
             connection.disconnect()
         }
@@ -93,7 +114,25 @@ object UpdateManager {
         info: UpdateInfo,
         onProgress: (Int) -> Unit = {}
     ): File {
-        if (!isAllowedUrl(info.apkUrl, DOWNLOAD_HOSTS)) {
+        val urls = listOfNotNull(info.apkUrl, info.apkUrlFallback).distinct()
+        var failure: Exception? = null
+        for (url in urls) {
+            try {
+                return downloadFrom(context, info, url, onProgress)
+            } catch (error: Exception) {
+                failure = error
+            }
+        }
+        throw IOException(failure?.message ?: "Unduhan gagal", failure)
+    }
+
+    private fun downloadFrom(
+        context: Context,
+        info: UpdateInfo,
+        url: String,
+        onProgress: (Int) -> Unit
+    ): File {
+        if (!isAllowedUrl(url, DOWNLOAD_HOSTS)) {
             throw IOException("Alamat APK tidak diizinkan")
         }
 
@@ -101,7 +140,7 @@ object UpdateManager {
         directory.listFiles()?.forEach { it.delete() }
         val target = File(directory, "MagicNote-${info.versionName}.apk")
 
-        val connection = (URL(info.apkUrl).openConnection() as HttpURLConnection).apply {
+        val connection = (URL(url).openConnection() as HttpURLConnection).apply {
             connectTimeout = TIMEOUT_MS
             readTimeout = TIMEOUT_MS
             requestMethod = "GET"
