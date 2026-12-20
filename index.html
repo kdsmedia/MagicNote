@@ -3,13 +3,14 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>MagicNotes — Catatan ajaibmu</title>
-  <meta name="description" content="MagicNotes: tulis, warnai, dan simpan catatan dengan mudah. Tersimpan otomatis di perangkatmu.">
+  <title>MagicNote — Catatan ajaibmu</title>
+  <meta name="description" content="MagicNote: tulis, warnai, dan simpan catatan dengan mudah. Tersimpan otomatis di perangkatmu.">
   <meta name="theme-color" content="#f4efe4">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%236c5ce7'/%3E%3Cpath d='M32 13l4.6 12.4L49 30l-12.4 4.6L32 47l-4.6-12.4L15 30l12.4-4.6z' fill='%23fff'/%3E%3C/svg%3E">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Lora:ital,wght@0,400;0,500;0,600;1,400&family=Caveat:wght@500;600;700&family=Courier+Prime:wght@400;700&family=Poppins:wght@400;500;600&family=Nunito:wght@400;600;700&family=Merriweather:wght@400;700&display=swap" rel="stylesheet">
+  <meta name="application-name" content="MagicNote">
+  <meta name="apple-mobile-web-app-title" content="MagicNote">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="stylesheet" href="fonts.css">
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
@@ -41,11 +42,11 @@
     <!-- ============ HOME ============ -->
     <section id="view-home" class="view view-home">
       <header class="home-header">
-        <a class="brand" href="#/" aria-label="MagicNotes, ke halaman awal">
+        <a class="brand" href="#/" aria-label="MagicNote, ke halaman awal">
           <span class="brand-mark">
             <svg class="icon"><use href="#i-sparkles"></use></svg>
           </span>
-          <span class="brand-word">Magic<span class="brand-accent">Notes</span></span>
+          <span class="brand-word">Magic<span class="brand-accent">Note</span></span>
         </a>
 
         <div class="home-tools">
@@ -90,7 +91,7 @@
             </svg>
           </div>
           <h2 id="empty-title">Mulai catatan pertamamu</h2>
-          <p id="empty-text">Tulis ide, tempel gambar, warnai teks, dan biarkan MagicNotes menyimpannya untukmu.</p>
+          <p id="empty-text">Tulis ide, tempel gambar, warnai teks, dan biarkan MagicNote menyimpannya untukmu.</p>
           <button class="btn btn-primary" id="btn-empty-new" type="button">
             <svg class="icon" aria-hidden="true"><use href="#i-plus"></use></svg>
             <span>Buat catatan</span>

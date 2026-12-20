@@ -210,7 +210,7 @@
       if (!Array.isArray(list)) return [];
       return list.map(normalizeNote);
     } catch (error) {
-      console.warn('MagicNotes: gagal membaca penyimpanan', error);
+      console.warn('MagicNote: gagal membaca penyimpanan', error);
       return [];
     }
   }
@@ -237,7 +237,7 @@
       localStorage.setItem(STORAGE_KEY, JSON.stringify({ version: 1, notes: state.notes }));
       return true;
     } catch (error) {
-      console.error('MagicNotes: gagal menyimpan', error);
+      console.error('MagicNote: gagal menyimpan', error);
       if (!storageWarned) {
         storageWarned = true;
         const quota = error && (
@@ -424,7 +424,7 @@
     closePopover();
     showView('home');
     renderHome();
-    document.title = 'MagicNotes — Catatan ajaibmu';
+    document.title = 'MagicNote — Catatan ajaibmu';
   }
 
   function leaveEditor() {
@@ -525,7 +525,7 @@
       els.emptyTitle.textContent = searching ? 'Tidak ada yang cocok' : 'Mulai catatan pertamamu';
       els.emptyText.textContent = searching
         ? 'Coba kata kunci lain, atau buat catatan baru untuk ide barumu.'
-        : 'Tulis ide, tempel gambar, warnai teks, dan biarkan MagicNotes menyimpannya untukmu.';
+        : 'Tulis ide, tempel gambar, warnai teks, dan biarkan MagicNote menyimpannya untukmu.';
       els.btnEmptyNew.hidden = searching;
     }
 
@@ -594,7 +594,7 @@
     setSaveStatus('saved', 'Tersimpan otomatis');
 
     showView('editor');
-    document.title = `${note.title.trim() || 'Catatan tanpa judul'} — MagicNotes`;
+    document.title = `${note.title.trim() || 'Catatan tanpa judul'} — MagicNote`;
     updateFormatState();
     window.scrollTo(0, 0);
   }
@@ -663,7 +663,7 @@
     state.needsPersist = false;
     setSaveStatus('saved', `Tersimpan ${timeFmt.format(new Date(note.updatedAt))}`);
     updateEditorMeta(note);
-    document.title = `${title.trim() || 'Catatan tanpa judul'} — MagicNotes`;
+    document.title = `${title.trim() || 'Catatan tanpa judul'} — MagicNote`;
     return true;
   }
 
@@ -1138,11 +1138,21 @@
     ].join('\n');
     const text = `${header}\n${body || '(Catatan kosong)'}\n`;
 
+    const filename = `${slugify(title) || 'catatan'}-${dateStamp(note.updatedAt)}.txt`;
+    if (window.AndroidBridge && typeof window.AndroidBridge.exportText === 'function') {
+      try {
+        window.AndroidBridge.exportText(filename, text);
+        return;
+      } catch (error) {
+        console.warn('MagicNote: gagal memanggil ekspor Android', error);
+      }
+    }
+
     const blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
-    link.download = `${slugify(title) || 'catatan'}-${dateStamp(note.updatedAt)}.txt`;
+    link.download = filename;
     document.body.append(link);
     link.click();
     link.remove();
@@ -1306,7 +1316,7 @@
 
     els.titleInput.addEventListener('input', () => {
       markDirty();
-      document.title = `${els.titleInput.value.trim() || 'Catatan tanpa judul'} — MagicNotes`;
+      document.title = `${els.titleInput.value.trim() || 'Catatan tanpa judul'} — MagicNote`;
     });
 
     els.titleInput.addEventListener('keydown', (event) => {
@@ -1321,6 +1331,13 @@
     els.editor.addEventListener('input', () => {
       updateEmptyState();
       markDirty();
+    });
+
+    els.editor.addEventListener('contextmenu', (event) => {
+      const link = event.target.closest('a');
+      if (!link || !window.AndroidBridge || typeof window.AndroidBridge.openLink !== 'function') return;
+      event.preventDefault();
+      window.AndroidBridge.openLink(link.href);
     });
 
     els.editor.addEventListener('focus', () => {
