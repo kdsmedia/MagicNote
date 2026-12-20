@@ -10,7 +10,7 @@ Aplikasi memeriksa:
 
 Alur rilis:
 
-1. Naikkan `versionCode` dan `versionName` di `android/app/build.gradle`.
+1. Naikkan `versionCode` dan `versionName` di `android/app/build.gradle`. Pastikan `compileSdk`/`targetSdk` mengikuti syarat Google Play (saat ini 36).
 2. Build APK release yang ditandatangani dengan keystore ALTOMEDIA.
 3. Salin APK ke folder ini dengan nama `MagicNote-<versi>.apk`.
 4. Hitung SHA-256 APK.

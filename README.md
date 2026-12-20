@@ -10,9 +10,9 @@ Aplikasi Android **bukan WebView**. Seluruh layar, editor, penyimpanan, dan eksp
 | --- | --- |
 | Nama aplikasi | **MagicNote** |
 | Package / applicationId | `com.altomedia.magicnote` |
-| Version | `1.2.0` (versionCode `3`) |
+| Version | `1.2.1` (versionCode `4`) |
 | Android minimum | API 23 (Android 6) |
-| Android target / compile | API 35 (Android 15) |
+| Android target / compile | API 36 (Android 16) |
 | Keystore | `android/keystore/ALTOMEDIA.jks` |
 | Alias | `kdsmedia` |
 | Masa berlaku sertifikat | 10.000 hari |
@@ -59,7 +59,7 @@ File keystore `android/keystore/ALTOMEDIA.jks` disimpan di repository ini atas p
 
 ## Build Android
 
-Prasyarat: JDK 17 atau lebih baru, Android SDK platform 35, dan build-tools 35.0.0. Buat `android/local.properties` berisi lokasi SDK:
+Prasyarat: JDK 17 atau lebih baru, Android SDK platform 36, dan build-tools 36.0.0. Buat `android/local.properties` berisi lokasi SDK:
 
 ```properties
 sdk.dir=/path/ke/Android/Sdk
@@ -90,10 +90,10 @@ Hasil build:
 
 Artefak rilis:
 
-- `ALTOMEDIA/MagicNote-1.2.0.apk` — APK OTA yang ditandatangani.
+- `ALTOMEDIA/MagicNote-1.2.1.apk` — APK OTA yang ditandatangani.
 - `ALTOMEDIA/latest.json` — metadata pembaruan.
 - `ALTOMEDIA/SHA256SUMS.txt` — checksum APK OTA.
-- `dist/MagicNote-1.2.0.aab` — bundle Play Store.
+- `dist/MagicNote-1.2.1.aab` — bundle Play Store.
 - `dist/SHA256SUMS.txt` — checksum AAB.
 
 APK universal berukuran sekitar 47 MB karena model OCR ML Kit dibundel untuk pemakaian offline; AAB sekitar 23 MB dan ukuran unduhan per perangkat lebih kecil setelah diproses Play Store.
