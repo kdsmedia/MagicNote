@@ -8,7 +8,7 @@ MagicNote is a **native Android Kotlin note-taking app** with a static web versi
 
 - App name: `MagicNote`
 - Android package / applicationId: `com.altomedia.magicnotes`
-- Version: `1.2.3` (versionCode `6`)
+- Version: `1.2.4` (versionCode `7`)
 - Android minSdk `23`, targetSdk `36`, compileSdk `36` (Android 16)
 - Build: AGP `8.10.1`, Gradle `8.11.1`, build-tools `36.0.0`, JDK 17+
 - Release keystore: `android/keystore/ALTOMEDIA.jks`, alias `kdsmedia`, validity 10,000 days

@@ -56,6 +56,16 @@ class UpdateManagerTest {
     }
 
     @Test
+    fun acceptsGitHubReleaseAssetUrl() {
+        val info = UpdateManager.parseLatest(
+            """{"versionCode":7,"versionName":"1.2.4","apkUrl":"https://github.com/kdsmedia/MagicNote/releases/download/v1.2.4/MagicNote-1.2.4.apk","sha256":"$hash","size":12345}"""
+        )
+
+        assertNotNull(info)
+        assertEquals(7, info?.versionCode)
+    }
+
+    @Test
     fun comparesVersionCodes() {
         val info = UpdateManager.parseLatest(
             """{"versionCode":4,"versionName":"1.3.0","apkUrl":"https://raw.githubusercontent.com/kdsmedia/MagicNote/main/ALTOMEDIA/app.apk","sha256":"$hash"}"""

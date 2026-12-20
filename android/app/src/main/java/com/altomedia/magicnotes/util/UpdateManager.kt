@@ -34,7 +34,8 @@ object UpdateManager {
     private val DOWNLOAD_HOSTS = setOf(
         "raw.githubusercontent.com",
         "github.com",
-        "objects.githubusercontent.com"
+        "objects.githubusercontent.com",
+        "release-assets.githubusercontent.com"
     )
     private const val UPDATE_DIR = "updates"
     private const val MAX_APK_BYTES = 200L * 1024L * 1024L

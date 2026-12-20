@@ -12,17 +12,17 @@ Alur rilis:
 
 1. Naikkan `versionCode` dan `versionName` di `android/app/build.gradle`. Pastikan `compileSdk`/`targetSdk` mengikuti syarat Google Play (saat ini 36).
 2. Build APK release yang ditandatangani dengan keystore ALTOMEDIA.
-3. Salin APK ke folder ini dengan nama `MagicNote-<versi>.apk`. Ikon listing Play Store ada di `icon-512.png`.
+3. Unggah APK sebagai asset GitHub Release dengan nama `MagicNote-<versi>.apk`. File APK/AAB diabaikan Git, jadi jangan hanya menaruhnya di folder ini. Ikon listing Play Store ada di `icon-512.png`.
 4. Hitung SHA-256 APK.
 5. Perbarui `latest.json`:
 
 ```json
 {
-  "versionCode": 6,
-  "versionName": "1.2.3",
-  "apkUrl": "https://raw.githubusercontent.com/kdsmedia/MagicNote/main/ALTOMEDIA/MagicNote-1.2.3.apk",
+  "versionCode": 7,
+  "versionName": "1.2.4",
+  "apkUrl": "https://github.com/kdsmedia/MagicNote/releases/download/v1.2.4/MagicNote-1.2.4.apk",
   "sha256": "<sha256-apk>",
-  "size": 12345678,
+  "size": 49035642,
   "changelog": "Perbaikan dan fitur terbaru.",
   "mandatory": false
 }
@@ -59,7 +59,7 @@ Workflow `Deploy ALTOMEDIA admin panel` berjalan otomatis saat `ALTOMEDIA/admin/
 
 Catatan Firebase Android: `android/app/google-services.json` sudah memakai package `com.altomedia.magicnotes`, dan plugin `com.google.gms.google-services` diterapkan di Gradle. Panel admin web tetap memakai konfigurasi terpisah di `admin/firebase-config.js`.
 
-> Package Android berubah dari `com.altomedia.magicnote` menjadi `com.altomedia.magicnotes`. Build dengan package baru terpasang sebagai aplikasi terpisah; ekspor/impor backup untuk memindahkan catatan. APK `MagicNote-1.2.3.apk` di folder ini masih package lama sampai rilis berikutnya dibuat.
+> Package Android berubah dari `com.altomedia.magicnote` menjadi `com.altomedia.magicnotes`. Rilis 1.2.4 memakai package baru dan terpasang sebagai aplikasi terpisah; ekspor/impor backup untuk memindahkan catatan dari versi lama.
 
 Fitur panel:
 

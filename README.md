@@ -10,7 +10,7 @@ Aplikasi Android **bukan WebView**. Seluruh layar, editor, penyimpanan, dan eksp
 | --- | --- |
 | Nama aplikasi | **MagicNote** |
 | Package / applicationId | `com.altomedia.magicnotes` |
-| Version | `1.2.3` (versionCode `6`) |
+| Version | `1.2.4` (versionCode `7`) |
 | Android minimum | API 23 (Android 6) |
 | Android target / compile | API 36 (Android 16) |
 | Keystore | `android/keystore/ALTOMEDIA.jks` |
@@ -18,7 +18,7 @@ Aplikasi Android **bukan WebView**. Seluruh layar, editor, penyimpanan, dan eksp
 | Masa berlaku sertifikat | 10.000 hari |
 | Pemilik sertifikat | `CN=ALTOMEDIA, OU=Developer, O=ALTOMEDIA, L=Karawang, ST=Jawa Barat, C=ID` |
 
-> **Catatan migrasi package:** package berubah dari `com.altomedia.magicnote` menjadi `com.altomedia.magicnotes` agar cocok dengan Firebase. Android menganggap package baru sebagai aplikasi terpisah, jadi catatan lama tidak otomatis pindah. Ekspor/impor backup sebelum memasang build package baru. APK 1.2.3 yang sudah ada di folder `ALTOMEDIA` masih memakai package lama sampai rilis berikutnya dibuat.
+> **Catatan migrasi package:** package berubah dari `com.altomedia.magicnote` menjadi `com.altomedia.magicnotes` agar cocok dengan Firebase. Android menganggap package baru sebagai aplikasi terpisah, jadi catatan lama tidak otomatis pindah. Rilis 1.2.4 memakai package baru; ekspor/impor backup untuk memindahkan catatan dari versi lama.
 
 Sertifikat penandatangan:
 
@@ -97,10 +97,9 @@ Hasil build:
 
 Artefak rilis:
 
-- `ALTOMEDIA/MagicNote-1.2.3.apk` — APK OTA yang ditandatangani.
+- GitHub Release `v1.2.4` — asset `MagicNote-1.2.4.apk` untuk OTA dan `MagicNote-1.2.4.aab` untuk Play Store.
 - `ALTOMEDIA/latest.json` — metadata pembaruan.
 - `ALTOMEDIA/SHA256SUMS.txt` — checksum APK OTA.
-- `dist/MagicNote-1.2.3.aab` — bundle Play Store.
 - `dist/SHA256SUMS.txt` — checksum AAB.
 - `ALTOMEDIA/icon-512.png` — ikon aplikasi 512×512 untuk listing Play Store.
 
@@ -116,7 +115,7 @@ Saat aplikasi dibuka, MagicNote memeriksa:
 
 `https://raw.githubusercontent.com/kdsmedia/MagicNote/main/ALTOMEDIA/latest.json`
 
-Jika `versionCode` di metadata lebih baru, aplikasi menampilkan popup dengan tombol **Update Aplikasi**. Setelah ditekan, APK diunduh dari folder `ALTOMEDIA`, diperiksa SHA-256 dan sertifikat penandatangannya, lalu installer Android dibuka. Android tetap meminta konfirmasi pemasangan dari pengguna; ini batasan keamanan Android, bukan unduhan diam-diam.
+Jika `versionCode` di metadata lebih baru, aplikasi menampilkan popup dengan tombol **Update Aplikasi**. Setelah ditekan, APK diunduh dari asset GitHub Release, diperiksa SHA-256 dan sertifikat penandatangannya, lalu installer Android dibuka. Android tetap meminta konfirmasi pemasangan dari pengguna; ini batasan keamanan Android, bukan unduhan diam-diam.
 
 Untuk merilis versi baru, ikuti `ALTOMEDIA/README.md`: naikkan versi, build APK bertanda tangan, salin ke `ALTOMEDIA`, perbarui `latest.json`, lalu push ke `main`.
 

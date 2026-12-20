@@ -1,9 +1,9 @@
 {
-  "versionCode": 6,
-  "versionName": "1.2.3",
-  "apkUrl": "https://raw.githubusercontent.com/kdsmedia/MagicNote/main/ALTOMEDIA/MagicNote-1.2.3.apk",
-  "sha256": "82600f3f93eacc9b450060d1098f6d20e78a25191d9446e7cfc9f674bd7fabda",
-  "size": 49033097,
-  "changelog": "Cari & ganti teks, statistik catatan, ekspor gambar PNG, mode fokus, dan duplikat catatan.",
+  "versionCode": 7,
+  "versionName": "1.2.4",
+  "apkUrl": "https://github.com/kdsmedia/MagicNote/releases/download/v1.2.4/MagicNote-1.2.4.apk",
+  "sha256": "15532f97529b5ffcc3383630828e3b8d72f3812f5aecfad7a417a55401f4b25e",
+  "size": 49035639,
+  "changelog": "Package Android disesuaikan dengan Firebase (com.altomedia.magicnotes). Build ini adalah aplikasi terpisah; ekspor/impor backup untuk memindahkan catatan.",
   "mandatory": false
 }
