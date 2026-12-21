@@ -1957,7 +1957,7 @@
         }
 
         function getActiveApiKey() {
-            return (getAssignedGeminiKey() || apiKey || '').trim();
+            return (getAssignedGeminiKey() || apiKey || defaultScriptApiKey || '').trim();
         }
 
         function getScriptApiKey() {

@@ -1,5 +1,6 @@
 package com.altomedia.magicnotes.util
 
+import com.altomedia.magicnotes.BuildConfig
 import com.google.firebase.auth.FirebaseUser
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.SetOptions
@@ -39,6 +40,8 @@ object AdminStore {
 
     fun isAdmin(user: FirebaseUser? = CloudStore.user()): Boolean =
         user?.email?.equals(ADMIN_EMAIL, ignoreCase = true) == true && user.isEmailVerified
+
+    fun defaultGeminiKey(): String = BuildConfig.DEFAULT_GEMINI_API_KEY.trim()
 
     suspend fun users(): List<AdminUser> {
         val snapshot = FirebaseFirestore.getInstance()

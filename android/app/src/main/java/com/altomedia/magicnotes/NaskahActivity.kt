@@ -297,13 +297,15 @@ class NaskahActivity : AppCompatActivity() {
         if (AuthManager.currentUser() == null) return
         lifecycleScope.launch {
             val key = withContext(Dispatchers.IO) {
-                runCatching {
-                    AdminStore.loadAlto().keys
-                        .firstOrNull { it.active && it.key.isNotBlank() }
-                        ?.key
-                }.getOrNull()
+                AdminStore.defaultGeminiKey().ifBlank {
+                    runCatching {
+                        AdminStore.loadAlto().keys
+                            .firstOrNull { it.active && it.key.isNotBlank() }
+                            ?.key
+                    }.getOrNull().orEmpty()
+                }
             }
-            if (!key.isNullOrBlank()) {
+            if (key.isNotBlank()) {
                 getSharedPreferences(PREFS_NAME, MODE_PRIVATE).edit()
                     .putString(PREF_DEFAULT_SCRIPT_KEY, key)
                     .apply()

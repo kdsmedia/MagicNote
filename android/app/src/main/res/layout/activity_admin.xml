@@ -161,7 +161,8 @@
                     android:paddingEnd="14dp"
                     android:textColor="@color/magicnote_ink"
                     android:textColorHint="@color/magicnote_muted"
-                    android:textSize="14sp" />
+                    android:textSize="14sp"
+                    android:visibility="gone" />
 
                 <EditText
                     android:id="@+id/altoPrompt"
@@ -178,32 +179,38 @@
                     android:padding="14dp"
                     android:textColor="@color/magicnote_ink"
                     android:textColorHint="@color/magicnote_muted"
-                    android:textSize="14sp" />
+                    android:textSize="14sp"
+                    android:visibility="gone" />
 
                 <TextView
+                    android:id="@+id/altoKeysTitle"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="16dp"
                     android:text="@string/admin_alto_keys"
                     android:textColor="@color/magicnote_ink"
                     android:textSize="15sp"
-                    android:textStyle="bold" />
+                    android:textStyle="bold"
+                    android:visibility="gone" />
 
                 <TextView
+                    android:id="@+id/altoKeysHint"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="2dp"
                     android:autoLink="web"
                     android:text="@string/admin_alto_hint_free_key"
                     android:textColor="@color/magicnote_muted"
-                    android:textSize="12sp" />
+                    android:textSize="12sp"
+                    android:visibility="gone" />
 
                 <LinearLayout
                     android:id="@+id/altoKeyList"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="8dp"
-                    android:orientation="vertical" />
+                    android:orientation="vertical"
+                    android:visibility="gone" />
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btnAddAltoKey"
@@ -211,7 +218,8 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="6dp"
-                    android:text="@string/admin_alto_add_key" />
+                    android:text="@string/admin_alto_add_key"
+                    android:visibility="gone" />
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btnSaveAlto"

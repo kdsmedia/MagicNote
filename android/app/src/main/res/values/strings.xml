@@ -353,7 +353,7 @@
     <string name="admin_load_failed">Gagal memuat data: %1$s</string>
     <string name="admin_action_failed">Tindakan gagal: %1$s</string>
     <string name="admin_admin_only">Panel ini hanya untuk akun admin.</string>
-    <string name="admin_alto_title">ALTO · Kunci Gemini</string>
+    <string name="admin_alto_title">ALTO · Asisten AI</string>
     <string name="admin_alto_enabled">Aktifkan ALTO untuk pengguna</string>
     <string name="admin_alto_model">Model Gemini</string>
     <string name="admin_alto_prompt">System prompt ALTO</string>

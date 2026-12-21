@@ -469,10 +469,7 @@ class AdminActivity : AppCompatActivity() {
         config.enabled = binding.altoEnabled.isChecked
         config.model = binding.altoModel.text?.toString().orEmpty()
         config.systemPrompt = binding.altoPrompt.text?.toString().orEmpty()
-        if (config.keys.any { it.label.isBlank() || it.key.isBlank() }) {
-            toast(getString(R.string.admin_alto_key_invalid))
-            return
-        }
+        config.keys.removeAll { it.label.isBlank() || it.key.isBlank() }
         binding.btnSaveAlto.isEnabled = false
         lifecycleScope.launch {
             try {

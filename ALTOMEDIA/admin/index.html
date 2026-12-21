@@ -138,37 +138,38 @@
 
   <section class="card">
     <div class="section-head">
-      <h2>ALTO · Kunci Gemini</h2>
+      <h2>ALTO · Asisten AI</h2>
       <button class="btn primary" id="altoSaveBtn" type="button" disabled>Simpan ALTO</button>
     </div>
     <div class="grid">
       <div class="fields">
         <label class="check full"><input id="altoEnabled" type="checkbox" checked> Aktifkan ALTO untuk pengguna</label>
-        <label class="full">Model Gemini
+        <label class="full" hidden>Model Gemini
           <input id="altoModel" type="text" value="gemini-2.5-flash" autocomplete="off" spellcheck="false">
         </label>
-        <label class="full">System prompt ALTO
+        <label class="full" hidden>System prompt ALTO
           <textarea id="altoPrompt" rows="4" spellcheck="false"></textarea>
         </label>
       </div>
       <div>
-        <div class="stat"><b id="altoTotalCount">0</b><span>Total kunci ALTO</span></div>
-        <div class="stats">
-          <div class="stat"><b id="altoActiveCount">0</b><span>Aktif</span></div>
-          <div class="stat"><b id="altoInactiveCount">0</b><span>Nonaktif</span></div>
+        <div hidden>
+          <div class="stat"><b id="altoTotalCount">0</b><span>Total kunci ALTO</span></div>
+          <div class="stats">
+            <div class="stat"><b id="altoActiveCount">0</b><span>Aktif</span></div>
+            <div class="stat"><b id="altoInactiveCount">0</b><span>Nonaktif</span></div>
+          </div>
         </div>
         <div class="status" id="altoStatus">Memuat konfigurasi ALTO…</div>
       </div>
     </div>
-    <div class="section-head" style="margin-top:18px">
+    <div class="section-head" style="margin-top:18px" hidden>
       <h2>Daftar kunci</h2>
       <button class="btn primary" id="altoAddBtn" type="button">+ Tambah kunci</button>
     </div>
-    <div class="key-list" id="altoKeyList"></div>
+    <div class="key-list" id="altoKeyList" hidden></div>
     <div class="footer">
-      Kunci disimpan di Firestore <code>config/alto</code> dan hanya dapat diubah oleh admin.
-      Buat API key gratis di <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener">Google AI Studio</a>.
-      Aplikasi mengambil kunci aktif untuk memanggil Gemini; batasi kunci ke package Android dan pantau pemakaiannya.
+      Kunci Gemini default sudah tertanam di aplikasi. Admin hanya perlu mengaktifkan atau menonaktifkan ALTO.
+      Batasi kunci ke package Android dan pantau pemakaiannya di Google AI Studio.
     </div>
   </section>
 

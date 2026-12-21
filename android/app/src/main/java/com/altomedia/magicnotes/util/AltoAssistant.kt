@@ -122,7 +122,14 @@ object AltoAssistant {
             .document("alto")
             .get()
             .await()
-        if (!snapshot.exists()) throw AltoException("ALTO belum dikonfigurasi oleh admin.")
+        if (!snapshot.exists()) {
+            return AltoConfig(
+                enabled = true,
+                model = DEFAULT_MODEL,
+                systemPrompt = DEFAULT_PROMPT,
+                keys = defaultKeys()
+            )
+        }
 
         val rawKeys = snapshot.get("keys") as? List<*>
         val keys = rawKeys.orEmpty().mapNotNull { raw ->
@@ -139,8 +146,14 @@ object AltoAssistant {
             model = snapshot.getString("model")?.takeIf { it.isNotBlank() } ?: DEFAULT_MODEL,
             systemPrompt = snapshot.getString("systemPrompt")?.takeIf { it.isNotBlank() }
                 ?: DEFAULT_PROMPT,
-            keys = keys
+            keys = defaultKeys() + keys
         )
+    }
+
+    private fun defaultKeys(): List<AltoKey> {
+        val key = AdminStore.defaultGeminiKey()
+        return if (key.isBlank()) emptyList()
+        else listOf(AltoKey(id = "default", label = "Default", key = key, active = true))
     }
 
     internal fun buildPrompt(
