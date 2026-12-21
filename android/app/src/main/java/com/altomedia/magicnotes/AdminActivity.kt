@@ -201,7 +201,7 @@ class AdminActivity : AppCompatActivity() {
 
         card.addView(actionButton(
             getString(R.string.admin_user_delete),
-            color(0xFFB3261E.toInt())
+            0xFFB3261E.toInt()
         ) {
             confirmDeleteUser(user)
         })
@@ -354,7 +354,7 @@ class AdminActivity : AppCompatActivity() {
         })
         actions.addView(actionButton(
             getString(R.string.admin_alto_key_delete),
-            color(0xFFB3261E.toInt())
+            0xFFB3261E.toInt()
         ) {
             confirmDeleteAltoKey(key)
         })
