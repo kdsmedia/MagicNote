@@ -38,13 +38,14 @@ data class AltoConfig(
 class AltoException(message: String, val code: Int = 0) : Exception(message)
 
 object AltoAssistant {
-    private const val DEFAULT_MODEL = "gemini-2.5-flash"
+    private const val DEFAULT_MODEL = "gemini-flash-lite-latest"
     private val FALLBACK_MODELS = listOf(
-        "gemini-flash-lite-latest",
         "gemini-2.5-flash",
         "gemini-flash-latest",
         "gemini-3.1-flash-lite",
-        "gemini-3.5-flash-lite"
+        "gemini-3.5-flash-lite",
+        "gemini-3.5-flash",
+        "gemini-3.6-flash"
     )
     private const val MAX_NOTE_CHARS = 12_000
     private const val DEFAULT_PROMPT =
