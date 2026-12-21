@@ -228,7 +228,7 @@
     <div class="key-list" id="userList"></div>
     <div class="footer">
       Data pengguna berasal dari Firestore. Tombol nonaktifkan memblokir akun saat aplikasi dibuka.
-      Hapus data cloud menghapus backup dan profil; akun Firebase Auth tetap ada sampai dihapus lewat Admin SDK.
+      Hapus profil mengosongkan metadata pengguna dan menonaktifkan akun; catatan lokal di perangkat pengguna tidak terhapus. Akun Firebase Auth tetap ada sampai dihapus lewat Admin SDK.
     </div>
   </section>
 </div>
@@ -405,14 +405,10 @@
               ${escapeHtml(user.displayName || "Tanpa nama")} · ${Number(user.noteCount || 0)} catatan
               · terakhir aktif ${escapeHtml(formatDate(user.lastSeenAt))}
             </div>
-            <div class="key-value">
-              Backup terakhir: ${escapeHtml(formatDate(user.lastBackupAt))}
-            </div>
           </div>
           <div class="key-actions">
             <button class="btn" data-user-action="toggle">${disabled ? "Aktifkan" : "Nonaktifkan"}</button>
-            <button class="btn" data-user-action="backup" ${user.lastBackupAt ? "" : "disabled"}>Unduh backup</button>
-            <button class="btn danger" data-user-action="delete">Hapus data &amp; nonaktifkan</button>
+            <button class="btn danger" data-user-action="delete">Hapus profil &amp; nonaktifkan</button>
           </div>
         </article>`;
     }).join("");
@@ -432,35 +428,22 @@
             user.disabled = !user.disabled;
             renderUsers();
             setUsersStatus(`Akun ${user.email || user.uid} ${user.disabled ? "dinonaktifkan" : "diaktifkan"}.`, "ok");
-          } else if (action === "backup") {
-            const ref = firebase.st.ref(firebase.storage, `users/${user.uid}/latest.zip`);
-            const url = await firebase.st.getDownloadURL(ref);
-            window.open(url, "_blank", "noopener,noreferrer");
-            setUsersStatus(`Backup ${user.email || user.uid} dibuka di tab baru.`, "ok");
           } else if (action === "delete") {
-            if (!confirm(`Hapus backup cloud dan nonaktifkan ${user.email || user.uid}? Akun Firebase Auth tetap ada.`)) return;
-            const ref = firebase.st.ref(firebase.storage, `users/${user.uid}/latest.zip`);
-            try {
-              await firebase.st.deleteObject(ref);
-            } catch (error) {
-              if (error?.code !== "storage/object-not-found") throw error;
-            }
+            if (!confirm(`Kosongkan profil cloud dan nonaktifkan ${user.email || user.uid}? Akun Firebase Auth tetap ada.`)) return;
             await firebase.fs.setDoc(
               firebase.fs.doc(firebase.db, "users", user.uid),
               {
                 disabled: true,
                 dataDeletedAt: new Date().toISOString(),
-                lastBackupAt: null,
                 noteCount: 0
               },
               { merge: true }
             );
             user.disabled = true;
             user.dataDeletedAt = new Date().toISOString();
-            user.lastBackupAt = 0;
             user.noteCount = 0;
             renderUsers();
-            setUsersStatus(`Data cloud ${user.email || user.uid} dihapus dan akun dinonaktifkan.`, "ok");
+            setUsersStatus(`Profil ${user.email || user.uid} dikosongkan dan akun dinonaktifkan.`, "ok");
           }
         } catch (error) {
           setUsersStatus(error.message || "Tindakan admin gagal.", "error");
@@ -641,11 +624,10 @@
     }
     firebaseInit = (async () => {
       const base = `https://www.gstatic.com/firebasejs/${FIREBASE_VERSION}`;
-      const [appSdk, authSdk, firestoreSdk, storageSdk] = await Promise.all([
+      const [appSdk, authSdk, firestoreSdk] = await Promise.all([
         import(`${base}/firebase-app.js`),
         import(`${base}/firebase-auth.js`),
-        import(`${base}/firebase-firestore.js`),
-        import(`${base}/firebase-storage.js`)
+        import(`${base}/firebase-firestore.js`)
       ]);
       const app = appSdk.initializeApp(config);
       const auth = authSdk.getAuth(app);
@@ -653,10 +635,8 @@
       firebase = {
         auth,
         db: firestoreSdk.getFirestore(app),
-        storage: storageSdk.getStorage(app),
         sdk: authSdk,
-        fs: firestoreSdk,
-        st: storageSdk
+        fs: firestoreSdk
       };
       authSdk.onAuthStateChanged(auth, handleUser);
       authSdk.getRedirectResult(auth).catch((error) => showLogin(firebaseMessage(error), "error"));

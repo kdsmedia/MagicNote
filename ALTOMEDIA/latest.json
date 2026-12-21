@@ -1,10 +1,10 @@
 {
-  "versionCode": 12,
-  "versionName": "1.3.1",
-  "apkUrl": "https://raw.githubusercontent.com/kdsmedia/MagicNote/main/ALTOMEDIA/MagicNote-1.3.1.apk",
-  "sha256": "73ffd9b206629b123035f8c28e756f24aff55aa7019e35387169d0125a40d692",
-  "size": 52730407,
-  "changelog": "Panel admin sekarang ada di dalam aplikasi dan hanya terbuka untuk akun admin. Login memakai tombol Google resmi dengan ikon Google. Admin tetap bisa memakai MagicNote sebagai pengguna biasa, mengelola pengguna, backup cloud, dan kunci Gemini ALTO.",
+  "versionCode": 13,
+  "versionName": "1.3.2",
+  "apkUrl": "https://raw.githubusercontent.com/kdsmedia/MagicNote/main/ALTOMEDIA/MagicNote-1.3.2.apk",
+  "sha256": "555211a52a3773d8c51807fc286f002304dda5ade63a8b129f9ddb4d270773f1",
+  "size": 52682047,
+  "changelog": "Menu LIRIK untuk membuat lirik lagu dengan BPM dan rima konsisten, tombol keluar di panel admin, dan Firebase Storage dihapus.",
   "mandatory": false,
-  "apkUrlFallback": "https://github.com/kdsmedia/MagicNote/releases/download/v1.3.1/MagicNote-1.3.1.apk"
+  "apkUrlFallback": "https://github.com/kdsmedia/MagicNote/releases/download/v1.3.2/MagicNote-1.3.2.apk"
 }

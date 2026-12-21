@@ -47,6 +47,16 @@
             app:tint="@color/magicnote_purple" />
 
         <ImageButton
+            android:id="@+id/btn_lyric"
+            android:layout_width="44dp"
+            android:layout_height="44dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/lyric_description"
+            android:padding="10dp"
+            android:src="@drawable/ic_lyrics"
+            app:tint="@color/magicnote_purple" />
+
+        <ImageButton
             android:id="@+id/btn_pin"
             android:layout_width="44dp"
             android:layout_height="44dp"

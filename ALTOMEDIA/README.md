@@ -18,12 +18,12 @@ Alur rilis:
 
 ```json
 {
-  "versionCode": 12,
-  "versionName": "1.3.1",
-  "apkUrl": "https://raw.githubusercontent.com/kdsmedia/MagicNote/main/ALTOMEDIA/MagicNote-1.3.1.apk",
-  "apkUrlFallback": "https://github.com/kdsmedia/MagicNote/releases/download/v1.3.1/MagicNote-1.3.1.apk",
+  "versionCode": 13,
+  "versionName": "1.3.2",
+  "apkUrl": "https://raw.githubusercontent.com/kdsmedia/MagicNote/main/ALTOMEDIA/MagicNote-1.3.2.apk",
+  "apkUrlFallback": "https://github.com/kdsmedia/MagicNote/releases/download/v1.3.2/MagicNote-1.3.2.apk",
   "sha256": "<sha256-apk>",
-  "size": 52687582,
+  "size": 52682047,
   "changelog": "Perbaikan dan fitur terbaru.",
   "mandatory": false
 }
@@ -54,11 +54,11 @@ Siapkan Firebase satu kali:
 3. Buka **Authentication → Settings → Authorized domains**, lalu tambahkan:
    - `kdsmedia.github.io`
    - `localhost` (biasanya sudah ada untuk uji lokal)
-4. Aktifkan **Firestore Database** dan **Firebase Storage**.
+4. Aktifkan **Firestore Database**. Firebase Storage tidak dipakai.
 5. Deploy aturan dari root repository:
 
 ```bash
-firebase deploy --only firestore:rules,storage
+firebase deploy --only firestore:rules
 ```
 
 6. Pastikan konfigurasi web di `admin/firebase-config.js` cocok dengan project Firebase. API key web Firebase memang publik; keamanan data diatur lewat Auth domain, provider, dan security rules.
@@ -75,14 +75,15 @@ Tambahkan SHA-1 tersebut di Firebase Console → Project settings → Android ap
 
 ### Fitur panel
 
-- **Pengguna**: daftar email, nama, jumlah catatan, waktu aktif terakhir, backup terakhir, status aktif/nonaktif.
-- **Unduh backup**: membuka `users/{uid}/latest.zip` dari Firebase Storage.
-- **Hapus data & nonaktifkan**: menghapus backup cloud, mengosongkan metadata, dan menonaktifkan akun di aplikasi.
+- **Pengguna**: daftar email, nama, jumlah catatan, waktu aktif terakhir, status aktif/nonaktif.
+- **Hapus profil & nonaktifkan**: mengosongkan metadata profil dan menonaktifkan akun di aplikasi. Catatan lokal pengguna tidak terhapus.
 - **ALTO · Kunci Gemini**: tambah/edit/hapus kunci, aktifkan/nonaktifkan, atur model dan system prompt. Data disimpan di Firestore `config/alto`.
 
 ### ALTO
 
 ALTO memakai `config/alto` dan memanggil Gemini dari aplikasi. Kunci aktif dicoba bergantian jika Gemini menolak permintaan. Kunci dapat dibaca oleh pengguna yang sudah login; batasi API key ke package Android/SHA-1, pantau pemakaian, dan pertimbangkan backend proxy/Cloud Functions untuk produksi.
+
+Tidak ada Firebase Storage. Backup catatan dilakukan lewat file ZIP lokal dari menu **Backup** di aplikasi.
 
 ### Peringatan keamanan
 

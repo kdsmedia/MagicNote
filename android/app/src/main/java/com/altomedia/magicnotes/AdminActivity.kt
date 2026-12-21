@@ -1,7 +1,6 @@
 package com.altomedia.magicnotes
 
 import android.content.DialogInterface
-import android.content.Intent
 import android.content.res.ColorStateList
 import android.os.Bundle
 import android.text.InputType
@@ -14,7 +13,6 @@ import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.content.res.AppCompatResources
 import androidx.core.content.ContextCompat
-import androidx.core.net.toUri
 import androidx.core.widget.doAfterTextChanged
 import androidx.lifecycle.lifecycleScope
 import com.altomedia.magicnotes.databinding.ActivityAdminBinding
@@ -22,6 +20,7 @@ import com.altomedia.magicnotes.util.AdminAltoConfig
 import com.altomedia.magicnotes.util.AdminAltoKey
 import com.altomedia.magicnotes.util.AdminStore
 import com.altomedia.magicnotes.util.AdminUser
+import com.altomedia.magicnotes.util.AuthManager
 import com.altomedia.magicnotes.util.CloudStore
 import com.altomedia.magicnotes.util.applyEdgeToEdge
 import com.google.firebase.auth.FirebaseAuth
@@ -57,6 +56,8 @@ class AdminActivity : AppCompatActivity() {
         binding.btnAdminBack.setOnClickListener { finish() }
         binding.btnAdminNotes.setOnClickListener { finish() }
         binding.btnAdminNotesBottom.setOnClickListener { finish() }
+        binding.btnAdminLogout.setOnClickListener { confirmLogout() }
+        binding.btnAdminLogoutBottom.setOnClickListener { confirmLogout() }
         binding.btnAdminRefresh.setOnClickListener { loadAll() }
         binding.btnAddAltoKey.setOnClickListener { showAltoKeyDialog(null) }
         binding.btnSaveAlto.setOnClickListener { saveAlto() }
@@ -87,6 +88,19 @@ class AdminActivity : AppCompatActivity() {
         super.onStop()
     }
 
+    private fun confirmLogout() {
+        MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.admin_logout_title)
+            .setMessage(R.string.admin_logout_message)
+            .setNegativeButton(R.string.cancel, null)
+            .setPositiveButton(R.string.admin_logout) { _, _ ->
+                AuthManager.signOut()
+                toast(getString(R.string.cloud_logged_out))
+                finish()
+            }
+            .show()
+    }
+
     private fun loadAll() {
         loadUsers()
         loadAlto()
@@ -99,12 +113,10 @@ class AdminActivity : AppCompatActivity() {
                 val users = withContext(Dispatchers.IO) { AdminStore.users() }
                 renderUsers(users)
                 val active = users.count { !it.disabled }
-                val backedUp = users.count { it.lastBackupAt > 0 }
                 binding.adminUsersSummary.text = getString(
                     R.string.admin_users_summary,
                     users.size,
-                    active,
-                    backedUp
+                    active
                 )
                 binding.adminStatus.text = ""
             } catch (error: Exception) {
@@ -168,11 +180,6 @@ class AdminActivity : AppCompatActivity() {
             user.noteCount,
             formatDate(user.lastSeenAt)
         )))
-        card.addView(detailText(getString(
-            R.string.admin_user_backup,
-            formatDate(user.lastBackupAt)
-        )))
-
         val primaryActions = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             layoutParams = LinearLayout.LayoutParams(
@@ -188,13 +195,6 @@ class AdminActivity : AppCompatActivity() {
             color(R.color.magicnote_purple)
         ) {
             setUserDisabled(user)
-        })
-        primaryActions.addView(actionButton(
-            getString(R.string.admin_user_download),
-            color(R.color.magicnote_ink),
-            enabled = user.lastBackupAt > 0
-        ) {
-            openBackup(user)
         })
         card.addView(primaryActions)
 
@@ -228,21 +228,6 @@ class AdminActivity : AppCompatActivity() {
         }
     }
 
-    private fun openBackup(user: AdminUser) {
-        lifecycleScope.launch {
-            try {
-                val url = withContext(Dispatchers.IO) { AdminStore.backupUrl(user.uid) }
-                startActivity(Intent(Intent.ACTION_VIEW, url.toUri()))
-                toast(getString(R.string.admin_user_backup_opened))
-            } catch (error: Exception) {
-                toast(getString(
-                    R.string.admin_action_failed,
-                    error.message ?: getString(R.string.update_failed)
-                ))
-            }
-        }
-    }
-
     private fun confirmDeleteUser(user: AdminUser) {
         if (user.uid == CloudStore.user()?.uid) {
             toast(getString(R.string.admin_self_protected))
@@ -258,7 +243,7 @@ class AdminActivity : AppCompatActivity() {
             .setPositiveButton(R.string.delete) { _, _ ->
                 lifecycleScope.launch {
                     try {
-                        withContext(Dispatchers.IO) { AdminStore.deleteUserCloud(user.uid) }
+                        withContext(Dispatchers.IO) { AdminStore.clearUserProfile(user.uid) }
                         toast(getString(R.string.admin_user_deleted))
                         loadUsers()
                     } catch (error: Exception) {

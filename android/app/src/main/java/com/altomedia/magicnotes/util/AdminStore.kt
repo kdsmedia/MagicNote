@@ -3,8 +3,6 @@ package com.altomedia.magicnotes.util
 import com.google.firebase.auth.FirebaseUser
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.SetOptions
-import com.google.firebase.storage.FirebaseStorage
-import com.google.firebase.storage.StorageException
 import kotlinx.coroutines.tasks.await
 
 data class AdminUser(
@@ -13,7 +11,6 @@ data class AdminUser(
     val displayName: String,
     val noteCount: Int,
     val lastSeenAt: Long,
-    val lastBackupAt: Long,
     val disabled: Boolean
 )
 
@@ -56,7 +53,6 @@ object AdminStore {
                 displayName = data["displayName"] as? String ?: "",
                 noteCount = (data["noteCount"] as? Number)?.toInt() ?: 0,
                 lastSeenAt = (data["lastSeenAt"] as? Number)?.toLong() ?: 0L,
-                lastBackupAt = (data["lastBackupAt"] as? Number)?.toLong() ?: 0L,
                 disabled = data["disabled"] == true
             )
         }.sortedByDescending { it.lastSeenAt }
@@ -70,14 +66,7 @@ object AdminStore {
             .await()
     }
 
-    suspend fun deleteUserCloud(uid: String) {
-        val reference = FirebaseStorage.getInstance().reference
-            .child("users/$uid/latest.zip")
-        try {
-            reference.delete().await()
-        } catch (error: StorageException) {
-            if (error.errorCode != StorageException.ERROR_OBJECT_NOT_FOUND) throw error
-        }
+    suspend fun clearUserProfile(uid: String) {
         FirebaseFirestore.getInstance()
             .collection("users")
             .document(uid)
@@ -85,20 +74,12 @@ object AdminStore {
                 mapOf(
                     "disabled" to true,
                     "dataDeletedAt" to System.currentTimeMillis(),
-                    "lastBackupAt" to null,
                     "noteCount" to 0
                 ),
                 SetOptions.merge()
             )
             .await()
     }
-
-    suspend fun backupUrl(uid: String): String =
-        FirebaseStorage.getInstance().reference
-            .child("users/$uid/latest.zip")
-            .downloadUrl
-            .await()
-            .toString()
 
     suspend fun loadAlto(): AdminAltoConfig {
         val snapshot = FirebaseFirestore.getInstance()

@@ -53,6 +53,14 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="@string/admin_notes" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnAdminLogout"
+            style="@style/Widget.MagicNote.Button.Text"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/admin_logout"
+            android:textColor="#B3261E" />
     </LinearLayout>
 
     <ScrollView
@@ -229,6 +237,15 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="20dp"
                 android:text="@string/admin_notes" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnAdminLogoutBottom"
+                style="@style/Widget.MagicNote.Button.Text"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:text="@string/admin_logout_bottom"
+                android:textColor="#B3261E" />
         </LinearLayout>
     </ScrollView>
 </LinearLayout>

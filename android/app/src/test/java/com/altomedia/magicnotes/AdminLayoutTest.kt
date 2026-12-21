@@ -23,5 +23,7 @@ class AdminLayoutTest {
         assertNotNull(view.findViewById(R.id.btnSaveAlto))
         assertNotNull(view.findViewById(R.id.adminUserList))
         assertNotNull(view.findViewById(R.id.altoKeyList))
+        assertNotNull(view.findViewById(R.id.btnAdminLogout))
+        assertNotNull(view.findViewById(R.id.btnAdminLogoutBottom))
     }
 }

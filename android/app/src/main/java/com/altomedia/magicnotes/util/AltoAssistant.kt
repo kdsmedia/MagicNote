@@ -15,7 +15,8 @@ enum class AltoMode {
     SUMMARIZE,
     TITLE,
     TAGS,
-    ASK
+    ASK,
+    LYRICS
 }
 
 data class AltoKey(
@@ -43,13 +44,53 @@ object AltoAssistant {
             "Pertahankan gaya bahasa pengguna, jangan menambahkan fakta yang tidak ada di catatan, " +
             "dan berikan hasil yang ringkas, jelas, serta siap dipakai."
 
+    private val LYRIC_MASTER = """
+        [Intro]
+
+        [Verse 1]
+        Lama kucari... arti bahagia
+        Di tengah dunia... yang sandiwara
+        Kau datang bawa... secercah cahaya
+        Hapus semua... duka dan lara
+
+        [Verse 2]
+        Kini hatiku... t'lah kau miliki
+        Ruang yang kosong... kini terisi
+        Cintamu tulus... takkan terbagi
+        Menjaga langkah... setiap hari
+
+        [Chorus]
+        Mengapa tak dari dulu... kau hadir untukku
+        Menghapus segala ragu... di dalam kalbu
+        Andai kau ada... di masa laluku
+        Takkan sedalam ini... luka hatiku
+
+        [Bridge]
+        Takdir punya... jalan sendiri
+        Pertemukan kita... di saat ini
+        Biarlah waktu... yang kita miliki
+        Jadi saksi... cinta abadi
+
+        [Chorus - Repeat]
+        Mengapa tak dari dulu... kau hadir untukku
+        Menghapus segala ragu... di dalam kalbu
+        Andai kau ada... di masa laluku
+        Takkan sedalam ini... luka hatiku
+
+        [Outro]
+        Terima kasih... kau telah datang
+        Membawa damai... yang kian tenang
+    """.trimIndent()
+
     suspend fun assist(
         context: Context,
         mode: AltoMode,
         title: String,
         content: String,
         selection: String,
-        question: String? = null
+        question: String? = null,
+        bpm: Int = 80,
+        genre: String = ""
     ): String {
         if (CloudStore.user() == null) {
             throw AltoException("Masuk dengan Google terlebih dahulu untuk memakai ALTO.")
@@ -59,7 +100,7 @@ object AltoAssistant {
         val keys = config.keys.filter { it.active && it.key.isNotBlank() }
         if (keys.isEmpty()) throw AltoException("Belum ada kunci Gemini aktif untuk ALTO.")
 
-        val prompt = buildPrompt(config.systemPrompt, mode, title, content, selection, question)
+        val prompt = buildPrompt(config.systemPrompt, mode, title, content, selection, question, bpm, genre)
         var lastError: Exception? = null
         for (key in keys) {
             try {
@@ -107,7 +148,9 @@ object AltoAssistant {
         title: String,
         content: String,
         selection: String,
-        question: String?
+        question: String?,
+        bpm: Int = 80,
+        genre: String = ""
     ): String {
         val note = content.take(MAX_NOTE_CHARS)
         val selected = selection.take(4_000)
@@ -131,6 +174,24 @@ object AltoAssistant {
             AltoMode.ASK ->
                 "$systemPrompt\n\n$header\n\nPertanyaan pengguna: ${question.orEmpty()}\n" +
                     "Jawab berdasarkan isi catatan. Jika jawabannya tidak ada di catatan, katakan demikian."
+            AltoMode.LYRICS ->
+                "$systemPrompt\n\n$header\n\n" +
+                    "MODE: LIRIK LAGU. Ubah isi catatan menjadi lirik lagu utuh dalam Bahasa Indonesia.\n" +
+                    "BPM: $bpm. Genre/suasana: ${genre.ifBlank { "pop ballad" }}.\n\n" +
+                    "Aturan wajib:\n" +
+                    "1. Rima akhir harus konsisten dan enak dinyanyikan. Gunakan pola AABB pada verse, " +
+                    "ABAB atau AAAA pada chorus, dan jaga bunyi vokal akhir tetap sama.\n" +
+                    "2. Sesuaikan jumlah suku kata dengan ketukan BPM $bpm. Setiap baris harus muat " +
+                    "4 ketukan (atau 8 ketukan untuk baris panjang) dan panjang baris harus konsisten " +
+                    "dalam satu bagian. Jangan menulis puisi bebas.\n" +
+                    "3. Gunakan elipsis (...) sebagai jeda napas dan pecah baris agar mudah dinyanyikan.\n" +
+                    "4. Struktur wajib: [Intro], [Verse 1], [Verse 2], [Chorus], [Bridge], " +
+                    "[Chorus - Repeat], [Outro].\n" +
+                    "5. Ambil tema, cerita, dan kata kunci dari isi catatan. Jangan menyalin isi master; " +
+                    "tiru hanya struktur, pola rima, dan cara memecah barisnya.\n" +
+                    "6. Hasil harus terasa seperti lirik lagu sungguhan, bukan puisi. " +
+                    "Keluarkan hanya lirik final tanpa penjelasan, judul tambahan, atau tanda kutip.\n\n" +
+                    "Master contoh gaya lirik:\n$LYRIC_MASTER"
         }
     }
 

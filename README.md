@@ -10,7 +10,7 @@ Aplikasi Android **bukan WebView**. Seluruh layar, editor, penyimpanan, dan eksp
 | --- | --- |
 | Nama aplikasi | **MagicNote** |
 | Package / applicationId | `com.altomedia.magicnotes` |
-| Version | `1.3.1` (versionCode `12`) |
+| Version | `1.3.2` (versionCode `13`) |
 | Android minimum | API 23 (Android 6) |
 | Android target / compile | API 36 (Android 16) |
 | Keystore | `android/keystore/ALTOMEDIA.jks` |
@@ -18,7 +18,7 @@ Aplikasi Android **bukan WebView**. Seluruh layar, editor, penyimpanan, dan eksp
 | Masa berlaku sertifikat | 10.000 hari |
 | Pemilik sertifikat | `CN=ALTOMEDIA, OU=Developer, O=ALTOMEDIA, L=Karawang, ST=Jawa Barat, C=ID` |
 
-> **Catatan migrasi package:** package berubah dari `com.altomedia.magicnote` menjadi `com.altomedia.magicnotes` agar cocok dengan Firebase. Android menganggap package baru sebagai aplikasi terpisah, jadi catatan lama tidak otomatis pindah. Rilis 1.3.1 memakai package baru; ekspor/impor backup untuk memindahkan catatan dari versi lama.
+> **Catatan migrasi package:** package berubah dari `com.altomedia.magicnote` menjadi `com.altomedia.magicnotes` agar cocok dengan Firebase. Android menganggap package baru sebagai aplikasi terpisah, jadi catatan lama tidak otomatis pindah. Rilis 1.3.2 memakai package baru; ekspor/impor backup untuk memindahkan catatan dari versi lama.
 
 Sertifikat penandatangan:
 
@@ -34,10 +34,11 @@ File keystore `android/keystore/ALTOMEDIA.jks` disimpan di repository ini atas p
 - Mode pilih: pilih semua, edit satu catatan, pindahkan ke Sampah, atau batal.
 - Sampah dengan pemulihan, hapus permanen, dan aksi **Urungkan** setelah menghapus.
 - Backup semua catatan + gambar ke satu file ZIP dan restore dari ZIP.
-- **Login Google** memakai tombol Google resmi dengan ikon Google, plus **backup otomatis ke cloud** per akun; pulihkan catatan di perangkat lain dengan akun yang sama.
+- **Login Google** memakai tombol Google resmi dengan ikon Google untuk profil pengguna, panel admin, dan ALTO. Catatan tetap disimpan lokal; tidak ada Firebase Storage.
 - **Panel admin di dalam aplikasi** khusus `appsidhanie@gmail.com`. Panel terbuka otomatis setelah admin login, tetapi admin tetap bisa menutupnya dan memakai MagicNote sebagai pengguna biasa.
-- Panel admin dapat melihat pengguna, menonaktifkan/mengaktifkan akun, membuka backup cloud, menghapus data cloud, dan mengelola kunci Gemini ALTO.
+- Panel admin dapat melihat pengguna, menonaktifkan/mengaktifkan akun, mengosongkan profil cloud, dan mengelola kunci Gemini ALTO.
 - **ALTO**, asisten menulis yang membaca catatan: lanjutkan tulisan, perbaiki, ringkas, sarankan judul/tag, dan tanya jawab tentang catatan.
+- **LIRIK**: tombol di editor untuk mengubah ide/teks catatan menjadi lirik lagu utuh. Isi BPM dan genre/suasana, lalu tekan **Jadikan Lirik**; ALTO memakai master lirik dengan aturan rima dan ketukan yang konsisten.
 - Impor catatan dari file `.txt` atau `.md`; judul diambil dari heading Markdown, nama file, atau baris pertama.
 - Pengingat catatan dengan pemilih tanggal/jam dan notifikasi lokal (WorkManager).
 - Kunci aplikasi dengan biometrik atau kunci layar perangkat.
@@ -102,14 +103,14 @@ Hasil build:
 
 Artefak rilis:
 
-- `ALTOMEDIA/MagicNote-1.3.1.apk` — APK OTA utama yang ditandatangani (di-commit dengan `git add -f`).
-- GitHub Release `v1.3.1` — asset `MagicNote-1.3.1.apk` sebagai URL cadangan dan `MagicNote-1.3.1.aab` untuk Play Store.
+- `ALTOMEDIA/MagicNote-1.3.2.apk` — APK OTA utama yang ditandatangani (di-commit dengan `git add -f`).
+- GitHub Release `v1.3.2` — asset `MagicNote-1.3.2.apk` sebagai URL cadangan dan `MagicNote-1.3.2.aab` untuk Play Store.
 - `ALTOMEDIA/latest.json` — metadata pembaruan, termasuk URL APK utama dan cadangan.
 - `ALTOMEDIA/SHA256SUMS.txt` — checksum APK OTA.
 - `dist/SHA256SUMS.txt` — checksum AAB.
 - `ALTOMEDIA/icon-512.png` — ikon aplikasi 512×512 untuk listing Play Store.
 
-APK universal berukuran sekitar 47 MB karena model OCR ML Kit dibundel untuk pemakaian offline; AAB sekitar 23 MB dan ukuran unduhan per perangkat lebih kecil setelah diproses Play Store.
+APK universal berukuran sekitar 50 MB karena model OCR ML Kit dibundel untuk pemakaian offline; AAB sekitar 26 MB dan ukuran unduhan per perangkat lebih kecil setelah diproses Play Store.
 
 ## Ikon aplikasi
 
@@ -125,37 +126,33 @@ Jika `versionCode` di metadata lebih baru, aplikasi menampilkan popup dengan tom
 
 Untuk merilis versi baru, ikuti `ALTOMEDIA/README.md`: naikkan versi, build APK bertanda tangan, salin ke `ALTOMEDIA`, perbarui `latest.json`, lalu push ke `main`.
 
-## Login Google dan backup cloud
+## Login Google dan profil cloud
 
-MagicNote memakai Firebase Authentication dengan provider Google. Setelah pengguna masuk, aplikasi:
+MagicNote memakai Firebase Authentication dengan provider Google. Setelah pengguna masuk, aplikasi menulis profil ke Firestore `users/{uid}` (email, nama, foto, jumlah catatan, waktu aktif, status nonaktif). Data ini dipakai panel admin dan sinkronisasi status akun.
 
-- Menulis profil ke Firestore `users/{uid}` (email, nama, foto, jumlah catatan, waktu aktif, status nonaktif).
-- Mengunggah ZIP backup ke Firebase Storage `users/{uid}/latest.zip`.
-- Memulihkan catatan dari backup cloud dengan tombol **Pulihkan dari cloud**.
-- Melakukan backup otomatis saat aplikasi dibuka jika backup terakhir lebih dari 6 jam.
-
-Catatan tetap disimpan lokal di SQLite dan aplikasi tetap bisa dipakai tanpa login. Login hanya diperlukan untuk backup cloud dan ALTO.
+Catatan tetap disimpan lokal di SQLite dan aplikasi tetap bisa dipakai tanpa login. Login diperlukan untuk panel admin, profil cloud, dan ALTO. **Firebase Storage tidak dipakai**; backup catatan dilakukan lewat file ZIP lokal dari menu **Backup**.
 
 Prasyarat Firebase:
 
 1. Aktifkan **Authentication → Google**.
-2. Aktifkan **Firestore Database** dan **Storage**.
+2. Aktifkan **Firestore Database**. Firebase Storage tidak diperlukan.
 3. Deploy aturan keamanan dari repository:
 
 ```bash
-firebase deploy --only firestore:rules,storage
+firebase deploy --only firestore:rules
 ```
 
-Aturan ada di `firestore.rules` dan `storage.rules`; konfigurasi project ada di `.firebaserc` dan `firebase.json`.
+Aturan ada di `firestore.rules`; konfigurasi project ada di `.firebaserc` dan `firebase.json`. File `storage.rules` sudah dihapus karena fitur Storage tidak dipakai.
 
-Admin dapat menonaktifkan akun lewat panel di aplikasi. Aplikasi akan keluar saat sinkronisasi berikutnya. Penghapusan akun Firebase Auth sepenuhnya memerlukan Admin SDK/Cloud Functions; panel hanya menghapus backup cloud dan menonaktifkan profil.
+Admin dapat menonaktifkan akun lewat panel di aplikasi. Aplikasi akan keluar saat sinkronisasi berikutnya. Penghapusan akun Firebase Auth sepenuhnya memerlukan Admin SDK/Cloud Functions; panel hanya mengosongkan profil cloud dan menonaktifkan akun.
 
 ## Panel admin di aplikasi
 
 - Hanya akun `appsidhanie@gmail.com` yang lolos pemeriksaan admin. Pemeriksaan dilakukan di aplikasi dan aturan Firestore; akun lain tidak melihat menu **Panel Admin** dan tidak bisa membuka activity panel.
 - Setelah admin login, panel admin terbuka otomatis. Tombol **Catatan Saya** menutup panel agar admin bisa memakai aplikasi seperti pengguna biasa.
-- Panel berisi daftar pengguna, status aktif/nonaktif, jumlah catatan, waktu aktif terakhir, backup terakhir, tombol unduh backup, hapus data cloud, serta pengaturan ALTO (model, system prompt, dan kunci Gemini).
+- Panel berisi daftar pengguna, status aktif/nonaktif, jumlah catatan, waktu aktif terakhir, aksi kosongkan profil/nonaktifkan, serta pengaturan ALTO (model, system prompt, dan kunci Gemini).
 - Akun admin tidak bisa menonaktifkan atau menghapus datanya sendiri dari panel.
+- Tidak ada Firebase Storage; panel tidak mengunduh atau menyimpan file backup.
 - Panel web `https://kdsmedia.github.io/MagicNote/` tetap ada sebagai cadangan, tetapi bukan lagi panel utama.
 
 ## ALTO
@@ -198,12 +195,11 @@ Panel memakai Firebase Authentication (Google) dan hanya menerima `appsidhanie@g
 
 Fitur panel:
 
-- **Pengguna**: daftar pengguna, jumlah catatan, waktu aktif terakhir, backup terakhir, aktif/nonaktif.
-- **Unduh backup**: membuka ZIP backup pengguna dari Firebase Storage.
-- **Hapus data & nonaktifkan**: menghapus backup cloud dan menonaktifkan profil.
+- **Pengguna**: daftar pengguna, jumlah catatan, waktu aktif terakhir, aktif/nonaktif.
+- **Hapus profil & nonaktifkan**: mengosongkan metadata profil dan menonaktifkan akun. Catatan lokal pengguna tidak terhapus.
 - **ALTO · Kunci Gemini**: tambah, edit, hapus, aktifkan/nonaktifkan kunci; atur model dan system prompt.
 
-Aturan Firestore/Storage membatasi tulis ke email admin. Panel statis tetap bukan pengganti otorisasi server untuk operasi Admin SDK; untuk menghapus akun Auth, gunakan Cloud Functions.
+Aturan Firestore membatasi tulis ke email admin. Panel statis tetap bukan pengganti otorisasi server untuk operasi Admin SDK; untuk menghapus akun Auth, gunakan Cloud Functions. Firebase Storage tidak dipakai.
 
 Jalankan test native:
 

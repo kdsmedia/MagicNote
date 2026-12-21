@@ -8,7 +8,7 @@ MagicNote is a **native Android Kotlin note-taking app** with a static web versi
 
 - App name: `MagicNote`
 - Android package / applicationId: `com.altomedia.magicnotes`
-- Version: `1.3.1` (versionCode `12`)
+- Version: `1.3.2` (versionCode `13`)
 - Android minSdk `23`, targetSdk `36`, compileSdk `36` (Android 16)
 - Build: AGP `8.10.1`, Gradle `8.11.1`, build-tools `36.0.0`, JDK 17+
 - Release keystore: `android/keystore/ALTOMEDIA.jks`, alias `kdsmedia`, validity 10,000 days
@@ -18,7 +18,7 @@ MagicNote is a **native Android Kotlin note-taking app** with a static web versi
 
 - `android/app/src/main/java/com/altomedia/magicnotes/MainActivity.kt` — home list, search, filters, sort, select mode, trash, backup/restore, text import, share intent, app lock, Google sign-in dialog, admin auto-open.
 - `android/app/src/main/java/com/altomedia/magicnotes/EditorActivity.kt` — editor, toolbar, dialogs, autosave, reminders, voice/OCR, export, soft delete.
-- `android/app/src/main/java/com/altomedia/magicnotes/AdminActivity.kt` — in-app admin panel: users, cloud backup, account status, ALTO model/prompt/keys; admin-only.
+- `android/app/src/main/java/com/altomedia/magicnotes/AdminActivity.kt` — in-app admin panel: users, account status, logout, ALTO model/prompt/keys; admin-only.
 - `android/app/src/main/java/com/altomedia/magicnotes/NoteAdapter.kt` — RecyclerView adapter and note cards.
 - `android/app/src/main/java/com/altomedia/magicnotes/data/Note.kt` — note model.
 - `android/app/src/main/java/com/altomedia/magicnotes/data/NoteDatabase.kt` — SQLiteOpenHelper CRUD, search, summaries, folders, tags, trash, reminders.
@@ -40,13 +40,13 @@ MagicNote is a **native Android Kotlin note-taking app** with a static web versi
 - `android/app/src/main/java/com/altomedia/magicnotes/widget/MagicNoteWidgetProvider.kt` — home-screen widget.
 - `android/app/src/main/java/com/altomedia/magicnotes/util/UpdateManager.kt` — OTA manifest, download, SHA-256/signature verification, installer.
 - `android/app/src/main/java/com/altomedia/magicnotes/util/AuthManager.kt` — Google Sign-In via Credential Manager and Firebase Authentication.
-- `android/app/src/main/java/com/altomedia/magicnotes/util/CloudStore.kt` — Firestore profile, Storage ZIP backup/restore, auto-backup throttle, disabled-account check.
+- `android/app/src/main/java/com/altomedia/magicnotes/util/CloudStore.kt` — Firestore profile and disabled-account check. No Firebase Storage.
 - `android/app/src/main/java/com/altomedia/magicnotes/util/AltoAssistant.kt` — ALTO prompt builder, Firestore config/key rotation, Gemini REST client.
-- `android/app/src/main/java/com/altomedia/magicnotes/util/AdminStore.kt` — admin email check, user listing, disable/delete cloud data, ALTO config read/write.
+- `android/app/src/main/java/com/altomedia/magicnotes/util/AdminStore.kt` — admin email check, user listing, disable/clear profile, ALTO config read/write.
 - `ALTOMEDIA/latest.json` and `ALTOMEDIA/SHA256SUMS.txt` — OTA metadata. `ALTOMEDIA/MagicNote-*.apk` is the committed primary OTA payload; GitHub Release assets are the fallback and Play Store artifact.
-- `ALTOMEDIA/admin/index.html` — optional GitHub Pages admin panel backup: users, cloud backup management, ALTO/Gemini keys. The primary panel is `AdminActivity`.
-- `ALTOMEDIA/gemini-keys.json` — legacy public key list; the 1.3.1 panel uses Firestore `config/alto` instead.
-- `firestore.rules`, `storage.rules`, `firebase.json`, `.firebaserc` — Firebase security rules and project config.
+- `ALTOMEDIA/admin/index.html` — optional GitHub Pages admin panel backup: users, profile status, ALTO/Gemini keys. The primary panel is `AdminActivity`.
+- `ALTOMEDIA/gemini-keys.json` — legacy public key list; the current panel uses Firestore `config/alto` instead.
+- `firestore.rules`, `firebase.json`, `.firebaserc` — Firebase security rules and project config. Firebase Storage is not used.
 - `android/app/src/main/res/layout/` — native layouts.
 - `android/app/src/main/assets/fonts/` — bundled TTF fonts and licenses.
 - `index.html`, `styles.css`, `app.js` — separate static web version.
@@ -130,19 +130,20 @@ The release signing config reads `android/keystore.properties`. If that file is 
 - Edge-to-edge insets are applied on the root view; system bars, display cutout, and IME are padded. MainActivity and EditorActivity both use `applyEdgeToEdge()`.
 - External fonts are bundled under `assets/fonts/`. Do not add network font loading or an INTERNET permission.
 
-### Google login and cloud backup
+### Google login and cloud profile
 
 - `AuthManager` uses Credential Manager + Google ID token, then exchanges it with `FirebaseAuth.signInWithCredential`.
 - `google-services.json` must contain both the Android OAuth client (release SHA-1 `2ab439cc0744df9836bb02d7361714d7b92a135f`) and the web client used as `serverClientId`.
-- Login is optional. Notes remain local SQLite; cloud backup is additive.
-- `CloudStore.ensureProfile()` writes `users/{uid}` and refuses disabled accounts. `CloudStore.backup()` writes a ZIP to `users/{uid}/latest.zip`; `restore()` merges it through `BackupManager`.
-- Auto-backup runs on `MainActivity.onResume()` at most once every 6 hours; manual actions are in **Lainnya → Akun & Cloud**.
-- Firestore/Storage rules allow the owner and admin email `appsidhanie@gmail.com` (verified). Deploy with `firebase deploy --only firestore:rules,storage`.
-- Admin panel can disable a user, download the backup, or delete the backup and disable the profile. Deleting the Firebase Auth account itself requires Admin SDK/Cloud Functions.
+- Login is optional. Notes remain local SQLite; Firestore stores only the user profile and admin/ALTO configuration.
+- `CloudStore.ensureProfile()` writes `users/{uid}` and refuses disabled accounts. There is no Firebase Storage backup; local ZIP export/import remains in **Backup**.
+- `MainActivity.onResume()` syncs the profile in the background.
+- Firestore rules allow the owner and admin email `appsidhanie@gmail.com` (verified). Deploy with `firebase deploy --only firestore:rules`.
+- Admin panel can disable a user or clear the profile. Deleting the Firebase Auth account itself requires Admin SDK/Cloud Functions.
 
 ### ALTO
 
-- The editor toolbar has an **ALTO** button. `AltoMode` supports `CONTINUE`, `IMPROVE`, `SUMMARIZE`, `TITLE`, `TAGS`, and `ASK`.
+- The editor toolbar has **ALTO** and **LIRIK** buttons. `AltoMode` supports `CONTINUE`, `IMPROVE`, `SUMMARIZE`, `TITLE`, `TAGS`, `ASK`, and `LYRICS`.
+- LIRIK takes the note text plus BPM and genre, then asks Gemini for a complete song lyric using the embedded master example and strict rhyme/beat rules. The result preview replaces the note only after the user confirms.
 - ALTO sends title, note body (truncated to 12,000 chars), and selected text (truncated to 4,000 chars) to Gemini. Results are previewed; the user inserts, replaces, copies, or cancels.
 - `AltoAssistant` reads `config/alto` from Firestore. The document contains `enabled`, `model`, `systemPrompt`, and `keys` (`id`, `label`, `key`, `active`).
 - Active keys are tried in order; 400/401/403/429/5xx falls through to the next key. Do not log note content or API keys.

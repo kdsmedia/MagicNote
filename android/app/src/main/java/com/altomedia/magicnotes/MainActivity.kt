@@ -407,8 +407,6 @@ class MainActivity : AppCompatActivity() {
             if (AdminStore.isAdmin(user)) {
                 actions += getString(R.string.admin_panel) to { openAdminPanel() }
             }
-            actions += getString(R.string.cloud_backup) to { backupCloud() }
-            actions += getString(R.string.cloud_restore) to { restoreCloud() }
         }
         actions += getString(R.string.backup) to {
             backupLauncher.launch("magicnote-backup-${stamp()}.zip")
@@ -446,22 +444,12 @@ class MainActivity : AppCompatActivity() {
             showGoogleSignInDialog()
             return
         }
-        val last = CloudStore.lastBackupAt(this)
-        val lastText = if (last == 0L) {
-            getString(R.string.account_never_backed_up)
-        } else {
-            SimpleDateFormat("dd MMM yyyy, HH:mm", Locale("id", "ID")).format(Date(last))
-        }
         val actions = arrayOf(
-            getString(R.string.cloud_backup) to { backupCloud() },
-            getString(R.string.cloud_restore) to { restoreCloud() },
             getString(R.string.cloud_logout) to { confirmCloudLogout() }
         )
         MaterialAlertDialogBuilder(this)
             .setTitle(R.string.account_title)
-            .setMessage(
-                getString(R.string.account_message, user.email ?: "", lastText)
-            )
+            .setMessage(getString(R.string.account_message, user.email ?: ""))
             .setItems(actions.map { it.first }.toTypedArray()) { _, which ->
                 actions[which].second()
             }
@@ -498,7 +486,7 @@ class MainActivity : AppCompatActivity() {
             try {
                 val user = AuthManager.signIn(this@MainActivity)
                 val profile = withContext(Dispatchers.IO) {
-                    CloudStore.ensureProfile(this@MainActivity, database)
+                    CloudStore.ensureProfile(database)
                 }
                 toast(
                     getString(
@@ -514,79 +502,10 @@ class MainActivity : AppCompatActivity() {
             } finally {
                 cloudBusy = false
             }
-            if (signedIn) {
-                if (AdminStore.isAdmin(CloudStore.user())) openAdminPanel()
-                backupCloud(silent = true)
+            if (signedIn && AdminStore.isAdmin(CloudStore.user())) {
+                openAdminPanel()
             }
         }
-    }
-
-    private fun backupCloud(silent: Boolean = false) {
-        if (!CloudStore.isSignedIn()) {
-            if (!silent) showGoogleSignInDialog()
-            return
-        }
-        if (cloudBusy) return
-        cloudBusy = true
-        if (!silent) toast(getString(R.string.cloud_backup_running))
-        lifecycleScope.launch {
-            try {
-                withContext(Dispatchers.IO) {
-                    CloudStore.backup(this@MainActivity, database)
-                }
-                if (!silent) toast(getString(R.string.cloud_backup_success))
-            } catch (error: AccountDisabledException) {
-                handleDisabledAccount()
-            } catch (error: Exception) {
-                if (!silent) {
-                    toast(
-                        getString(
-                            R.string.cloud_backup_failed,
-                            error.message ?: getString(R.string.update_failed)
-                        )
-                    )
-                }
-            } finally {
-                cloudBusy = false
-            }
-        }
-    }
-
-    private fun restoreCloud() {
-        if (!CloudStore.isSignedIn()) {
-            showGoogleSignInDialog()
-            return
-        }
-        if (cloudBusy) return
-        MaterialAlertDialogBuilder(this)
-            .setTitle(R.string.cloud_restore_confirm_title)
-            .setMessage(R.string.cloud_restore_confirm_message)
-            .setNegativeButton(R.string.cancel, null)
-            .setPositiveButton(R.string.restore) { _, _ ->
-                cloudBusy = true
-                toast(getString(R.string.cloud_restore_running))
-                lifecycleScope.launch {
-                    try {
-                        val count = withContext(Dispatchers.IO) {
-                            CloudStore.restore(this@MainActivity, database)
-                        }
-                        loadNotes()
-                        toast(getString(R.string.cloud_restore_success, count))
-                    } catch (error: AccountDisabledException) {
-                        handleDisabledAccount()
-                    } catch (error: Exception) {
-                        toast(
-                            getString(
-                                R.string.cloud_restore_failed,
-                                error.message ?: getString(R.string.restore_failed)
-                            )
-                        )
-                    } finally {
-                        cloudBusy = false
-                    }
-                }
-            }
-            .show()
     }
 
     private fun confirmCloudLogout() {
@@ -614,12 +533,7 @@ class MainActivity : AppCompatActivity() {
         lifecycleScope.launch {
             try {
                 withContext(Dispatchers.IO) {
-                    CloudStore.ensureProfile(this@MainActivity, database)
-                }
-                if (CloudStore.shouldAutoBackup(this@MainActivity)) {
-                    withContext(Dispatchers.IO) {
-                        CloudStore.backup(this@MainActivity, database)
-                    }
+                    CloudStore.ensureProfile(database)
                 }
             } catch (error: AccountDisabledException) {
                 handleDisabledAccount()

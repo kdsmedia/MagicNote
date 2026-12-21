@@ -52,6 +52,25 @@ class AltoAssistantTest {
     }
 
     @Test
+    fun lyricPromptIncludesBpmMasterAndSongRules() {
+        val prompt = AltoAssistant.buildPrompt(
+            systemPrompt,
+            AltoMode.LYRICS,
+            "Cerita",
+            "Aku merindukan seseorang yang datang terlambat.",
+            "",
+            null,
+            bpm = 96,
+            genre = "pop ballad"
+        )
+        assertTrue(prompt.contains("BPM: 96"))
+        assertTrue(prompt.contains("[Chorus]"))
+        assertTrue(prompt.contains("Lama kucari"))
+        assertTrue(prompt.contains("bukan puisi"))
+        assertTrue(prompt.contains("Aku merindukan seseorang"))
+    }
+
+    @Test
     fun longNotesAreTruncatedBeforeSending() {
         val longNote = "a".repeat(20_000)
         val prompt = AltoAssistant.buildPrompt(

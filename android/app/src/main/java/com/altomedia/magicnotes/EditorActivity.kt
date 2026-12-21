@@ -263,6 +263,7 @@ class EditorActivity : AppCompatActivity() {
         binding.btnTags.setOnClickListener { showTagsDialog() }
         binding.btnPin.setOnClickListener { togglePin() }
         binding.btnAlto.setOnClickListener { showAltoDialog() }
+        binding.btnLyric.setOnClickListener { showLyricDialog() }
         binding.btnExport.setOnClickListener { showExportDialog() }
         binding.btnMore.setOnClickListener { showEditorMoreDialog() }
         binding.btnDelete.setOnClickListener { confirmDelete() }
@@ -275,6 +276,7 @@ class EditorActivity : AppCompatActivity() {
             getString(R.string.alto_summarize),
             getString(R.string.alto_suggest_title),
             getString(R.string.alto_suggest_tags),
+            getString(R.string.lyric_menu),
             getString(R.string.alto_ask)
         )
         MaterialAlertDialogBuilder(this)
@@ -286,11 +288,50 @@ class EditorActivity : AppCompatActivity() {
                     2 -> runAlto(AltoMode.SUMMARIZE)
                     3 -> runAlto(AltoMode.TITLE)
                     4 -> runAlto(AltoMode.TAGS)
+                    5 -> showLyricDialog()
                     else -> askAlto()
                 }
             }
             .setNegativeButton(R.string.cancel, null)
             .show()
+    }
+
+    private fun showLyricDialog() {
+        if (CloudStore.user() == null) {
+            toast(getString(R.string.alto_sign_in))
+            return
+        }
+        if (binding.editor.text?.toString().isNullOrBlank()) {
+            toast(getString(R.string.lyric_empty))
+            return
+        }
+        val view = layoutInflater.inflate(R.layout.dialog_lyric, null)
+        val bpmInput = view.findViewById<EditText>(R.id.lyricBpm)
+        val genreInput = view.findViewById<EditText>(R.id.lyricGenre)
+        val dialog = MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.lyric_title)
+            .setView(view)
+            .setNegativeButton(R.string.cancel, null)
+            .setPositiveButton(R.string.lyric_action, null)
+            .create()
+        dialog.setOnShowListener {
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                val bpm = bpmInput.text?.toString()?.trim()?.toIntOrNull()
+                if (bpm == null || bpm !in 40..220) {
+                    bpmInput.error = getString(R.string.lyric_bpm_invalid)
+                    return@setOnClickListener
+                }
+                val genre = genreInput.text?.toString()?.trim().orEmpty()
+                dialog.dismiss()
+                runAlto(
+                    AltoMode.LYRICS,
+                    bpm = bpm,
+                    genre = genre,
+                    progressText = R.string.lyric_thinking
+                )
+            }
+        }
+        dialog.show()
     }
 
     private fun askAlto() {
@@ -316,7 +357,13 @@ class EditorActivity : AppCompatActivity() {
             .show()
     }
 
-    private fun runAlto(mode: AltoMode, question: String? = null) {
+    private fun runAlto(
+        mode: AltoMode,
+        question: String? = null,
+        bpm: Int = 80,
+        genre: String = "",
+        progressText: Int = R.string.alto_thinking
+    ) {
         if (CloudStore.user() == null) {
             toast(getString(R.string.alto_sign_in))
             return
@@ -337,7 +384,7 @@ class EditorActivity : AppCompatActivity() {
         }
 
         val progress = MaterialAlertDialogBuilder(this)
-            .setMessage(R.string.alto_thinking)
+            .setMessage(progressText)
             .setCancelable(false)
             .create()
         progress.show()
@@ -351,7 +398,9 @@ class EditorActivity : AppCompatActivity() {
                         title,
                         content,
                         selection,
-                        question
+                        question,
+                        bpm,
+                        genre
                     )
                 }
                 if (isFinishing || isDestroyed) return@launch
@@ -397,10 +446,14 @@ class EditorActivity : AppCompatActivity() {
             setPadding(dp(20), dp(12), dp(20), dp(8))
         }
         val scroll = ScrollView(this).apply { addView(text) }
-        val replace = mode == AltoMode.IMPROVE &&
-            binding.editor.selectionStart != binding.editor.selectionEnd
+        val replace = mode == AltoMode.LYRICS ||
+            (mode == AltoMode.IMPROVE &&
+                binding.editor.selectionStart != binding.editor.selectionEnd)
         MaterialAlertDialogBuilder(this)
-            .setTitle(R.string.alto_result_title)
+            .setTitle(
+                if (mode == AltoMode.LYRICS) R.string.lyric_result_title
+                else R.string.alto_result_title
+            )
             .setView(scroll)
             .setNegativeButton(R.string.cancel, null)
             .setNeutralButton(R.string.alto_copy) { _, _ -> copyAltoResult(result) }
@@ -421,10 +474,12 @@ class EditorActivity : AppCompatActivity() {
         val end = binding.editor.selectionEnd.coerceAtLeast(0)
         if (replace && start != end) {
             binding.editor.text.replace(minOf(start, end), maxOf(start, end), result)
+        } else if (replace) {
+            binding.editor.setText(result)
         } else {
             binding.editor.text.insert(start, result)
         }
-        binding.editor.setSelection(start + result.length)
+        binding.editor.setSelection(binding.editor.length())
         scheduleSave()
     }
 
@@ -455,6 +510,7 @@ class EditorActivity : AppCompatActivity() {
         binding.editorStats.isVisible = !enabled
         binding.btnPin.isVisible = !enabled
         binding.btnAlto.isVisible = !enabled
+        binding.btnLyric.isVisible = !enabled
         binding.btnExport.isVisible = !enabled
         binding.btnDelete.isVisible = !enabled
         binding.btnMore.imageTintList = ColorStateList.valueOf(
