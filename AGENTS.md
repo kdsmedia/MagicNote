@@ -8,7 +8,7 @@ MagicNote is a **native Android Kotlin note-taking app** with a static web versi
 
 - App name: `MagicNote`
 - Android package / applicationId: `com.altomedia.magicnotes`
-- Version: `1.4.6` (versionCode `20`)
+- Version: `1.4.7` (versionCode `21`)
 - Android minSdk `23`, targetSdk `36`, compileSdk `36` (Android 16)
 - Build: AGP `8.10.1`, Gradle `8.11.1`, build-tools `36.0.0`, JDK 17+
 - Release keystore: `android/keystore/ALTOMEDIA.jks`, alias `kdsmedia`, validity 10,000 days
@@ -55,7 +55,7 @@ MagicNote is a **native Android Kotlin note-taking app** with a static web versi
 - `android/app/src/main/res/layout/` — native layouts.
 - `android/app/src/main/assets/MagicNaskah.html` — bundled standalone MagicNaskah UI (the reference UI).
 - `android/app/src/main/assets/tailwind.js` — offline Tailwind runtime used by MagicNaskah.
-- `android/app/src/main/assets/firebase-config.js` — Firebase web config and native default-key handoff for MagicNaskah.
+- `android/app/src/main/assets/firebase-config.js` — Firebase Web app config for project `magicnotes-32d73` and native default-key handoff for MagicNaskah. It must stay on the same project as `google-services.json`; `NaskahLayoutTest` asserts this.
 - `android/app/src/main/assets/fonts/` — bundled TTF fonts and licenses.
 - `index.html`, `styles.css`, `app.js` — separate static web version.
 - `README.md` — user-facing identity, features, build, and storage notes.
@@ -73,7 +73,7 @@ Outputs:
 - `android/app/build/outputs/apk/release/app-release.apk`
 - `android/app/build/outputs/bundle/release/app-release.aab`
 
-Tests use Robolectric and run on the JVM. They cover SQLite CRUD/search, folders/tags, trash, reminders, app-lock preference, backup/restore, OTA manifest parsing and SHA-256, very long notes, rich-text round trips including code style, links, images, autosave, live stats, text search, text import, PNG rendering, launching the editor from the home screen, ALTO prompt construction, and blocking non-admin access to `AdminActivity`. Add tests for behavior changes; do not rely only on compilation. The current audit suite has 67 tests, all passing; lint has 0 errors.
+Tests use Robolectric and run on the JVM. They cover SQLite CRUD/search, folders/tags, trash, reminders, app-lock preference, backup/restore, OTA manifest parsing and SHA-256, very long notes, rich-text round trips including code style, links, images, autosave, live stats, text search, text import, PNG rendering, launching the editor from the home screen, ALTO prompt construction, and blocking non-admin access to `AdminActivity`. Add tests for behavior changes; do not rely only on compilation. The current audit suite has 68 tests, all passing; lint has 0 errors.
 
 ## Secrets and ignored files
 
@@ -143,6 +143,7 @@ The release signing config reads `android/keystore.properties`. If that file is 
 
 - `AuthManager` uses Credential Manager + Google ID token, then exchanges it with `FirebaseAuth.signInWithCredential`.
 - `google-services.json` must contain both the Android OAuth client (release SHA-1 `2ab439cc0744df9836bb02d7361714d7b92a135f`) and the web client used as `serverClientId`.
+- Native and MagicNaskah use the same Firebase project (`magicnotes-32d73`) but different app registrations: the Android app for native and the Web app for the HTML client. Firebase Auth users and UIDs are project-wide, so the same Google account produces the same UID in both. `NaskahLayoutTest` verifies the project IDs and Web app ID match.
 - Login is optional. Notes remain local SQLite; Firestore stores the user profile, admin/ALTO configuration, and MagicNaskah cloud projects/API-key data under `artifacts/{appId}`.
 - Notes are isolated by `owner_uid`: the Firebase UID when signed in, or `local` when signed out. Lists, search, folders, tags, trash, widget, reminders, profile note counts, and ZIP backups only read the active owner; MagicNaskah cloud projects are scoped separately by Firebase UID. Switching accounts reloads the list and clears account-scoped selections, filters, and reminder notifications.
 - `CloudStore.ensureProfile()` writes `users/{uid}` and refuses disabled accounts. There is no Firebase Storage backup; local ZIP export/import remains in **Backup**. ZIP backups include only images referenced by the active owner's notes.
@@ -180,7 +181,7 @@ The release signing config reads `android/keystore.properties`. If that file is 
 
 - `ALTOMEDIA/admin/index.html` is a dependency-free static panel deployed by GitHub Pages.
 - Login uses Firebase Authentication with the Google provider and accepts only `appsidhanie@gmail.com` with a verified email; Firebase browser-session persistence keeps the login tab-scoped.
-- `ALTOMEDIA/admin/firebase-config.js` holds the public Firebase web config for project `magicnotes-32d73`. The Firebase Auth authorized domains must include `kdsmedia.github.io`.
+- `ALTOMEDIA/admin/firebase-config.js` holds the same public Firebase Web app config used by MagicNaskah for project `magicnotes-32d73`. The Firebase Auth authorized domains must include `kdsmedia.github.io`.
 - The panel reads `users` from Firestore and `config/alto` for ALTO key management. It no longer needs a GitHub token; legacy GitHub key controls are hidden.
 - Firestore/Storage rules enforce the admin email for writes and allow owners to read/write their own `users/{uid}` subtree.
 - The Firebase/Google gate is client-side for UI; Firestore/Storage rules are the real authorization boundary.

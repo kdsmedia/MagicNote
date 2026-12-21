@@ -1,10 +1,10 @@
 {
-  "versionCode": 20,
-  "versionName": "1.4.6",
-  "apkUrl": "https://raw.githubusercontent.com/kdsmedia/MagicNote/main/ALTOMEDIA/MagicNote-1.4.6.apk",
-  "sha256": "9a5f82e4cb4edfc88826a0aff3ade5513e9860c1c8a74104cb46a2f5e0b23992",
-  "size": 53083083,
-  "changelog": "MagicNote 1.4.6: Popup konfirmasi MagicNaskah kini memakai dialog custom yang rapi, dengan tombol Batal, Escape, dan tombol back Android. Login Google cukup sekali dan otomatis berlaku untuk seluruh fitur native serta MagicNaskah; sesi tetap sinkron saat masuk, keluar, atau berganti akun.",
+  "versionCode": 21,
+  "versionName": "1.4.7",
+  "apkUrl": "https://raw.githubusercontent.com/kdsmedia/MagicNote/main/ALTOMEDIA/MagicNote-1.4.7.apk",
+  "sha256": "97aa35255db319809b97553cab4c056cc0c1b58b5c44483ee3697895f654f333",
+  "size": 53083183,
+  "changelog": "MagicNote 1.4.7: MagicNote dan MagicNaskah kini memakai project Firebase magicnotes-32d73 yang sama, sehingga login Google cukup sekali dan akun/UID otomatis dipakai di semua fitur. Popup konfirmasi MagicNaskah tetap custom dan rapi.",
   "mandatory": true,
-  "apkUrlFallback": "https://github.com/kdsmedia/MagicNote/raw/main/ALTOMEDIA/MagicNote-1.4.6.apk"
+  "apkUrlFallback": "https://github.com/kdsmedia/MagicNote/raw/main/ALTOMEDIA/MagicNote-1.4.7.apk"
 }

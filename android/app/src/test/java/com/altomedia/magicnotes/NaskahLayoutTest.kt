@@ -5,6 +5,7 @@ import android.view.ContextThemeWrapper
 import android.view.LayoutInflater
 import android.webkit.WebView
 import androidx.test.core.app.ApplicationProvider
+import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
@@ -52,6 +53,44 @@ class NaskahLayoutTest {
         }
         context.assets.open("tailwind.js").close()
         context.assets.open("firebase-config.js").close()
+    }
+
+    @Test
+    fun magicNaskahAndNativeUseSameFirebaseProject() {
+        val moduleDir = listOf(File("."), File("app"), File("android/app"))
+            .map(File::getAbsoluteFile)
+            .firstOrNull { File(it, "google-services.json").isFile }
+            ?: error("google-services.json not found")
+        val nativeConfig = File(moduleDir, "google-services.json").readText()
+        val webConfig = File(moduleDir, "src/main/assets/firebase-config.js").readText()
+        val adminConfigFile = listOf(
+            File(moduleDir, "../../ALTOMEDIA/admin/firebase-config.js"),
+            File(moduleDir, "../ALTOMEDIA/admin/firebase-config.js"),
+            File(moduleDir, "ALTOMEDIA/admin/firebase-config.js")
+        ).map(File::getCanonicalFile).firstOrNull { it.isFile }
+            ?: error("admin firebase-config.js not found")
+        val adminConfig = adminConfigFile.readText()
+        val nativeProject = Regex(""""project_id"\s*:\s*"([^"]+)"""")
+            .find(nativeConfig)?.groupValues?.get(1)
+        val webProject = Regex("""projectId\s*:\s*"([^"]+)"""")
+            .find(webConfig)?.groupValues?.get(1)
+        val webAppId = Regex("""appId\s*:\s*"([^"]+)"""")
+            .find(webConfig)?.groupValues?.get(1)
+        val adminProject = Regex("""projectId\s*:\s*"([^"]+)"""")
+            .find(adminConfig)?.groupValues?.get(1)
+        val adminAppId = Regex("""appId\s*:\s*"([^"]+)"""")
+            .find(adminConfig)?.groupValues?.get(1)
+        val webApiKey = Regex("""apiKey\s*:\s*"([^"]+)"""")
+            .find(webConfig)?.groupValues?.get(1)
+        val adminApiKey = Regex("""apiKey\s*:\s*"([^"]+)"""")
+            .find(adminConfig)?.groupValues?.get(1)
+
+        assertEquals("magicnotes-32d73", nativeProject)
+        assertEquals(nativeProject, webProject)
+        assertEquals(nativeProject, adminProject)
+        assertEquals(webAppId, adminAppId)
+        assertEquals(webApiKey, adminApiKey)
+        assertTrue("MagicNaskah must use the Firebase Web app registration", webAppId?.contains(":web:") == true)
     }
 
     @Test

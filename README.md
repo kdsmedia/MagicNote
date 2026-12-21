@@ -10,7 +10,7 @@ Seluruh layar MagicNote dibuat dengan Kotlin dan Android Views native. Satu laya
 | --- | --- |
 | Nama aplikasi | **MagicNote** |
 | Package / applicationId | `com.altomedia.magicnotes` |
-| Version | `1.4.6` (versionCode `20`) |
+| Version | `1.4.7` (versionCode `21`) |
 | Android minimum | API 23 (Android 6) |
 | Android target / compile | API 36 (Android 16) |
 | Keystore | `android/keystore/ALTOMEDIA.jks` |
@@ -39,7 +39,7 @@ File keystore `android/keystore/ALTOMEDIA.jks` disimpan di repository ini atas p
 - Panel admin dapat melihat pengguna, menonaktifkan/mengaktifkan akun, mengosongkan profil cloud, dan mengelola kunci Gemini ALTO.
 - **ALTO**, asisten menulis yang membaca catatan: lanjutkan tulisan, perbaiki, ringkas, sarankan judul/tag, dan tanya jawab tentang catatan.
 - **LIRIK**: tombol di editor untuk mengubah ide/teks catatan menjadi lirik lagu utuh. Isi BPM dan genre/suasana, lalu tekan **Jadikan Lirik**; ALTO memakai master lirik dengan aturan rima dan ketukan yang konsisten.
-- **MagicNaskah**: studio naskah film dengan tampilan dan fitur yang sama seperti `MagicNaskah.html`. Tersedia 31 gaya visual, 50 foto referensi pemeran, thumbnail poster, gambar dan video per adegan, filter episode, riwayat proyek, chat ALTO, panel admin, serta unduhan `.TXT`. Login Google, simpan proyek, dan API key memakai akun yang sama dengan MagicNote.
+- **MagicNaskah**: studio naskah film dengan tampilan dan fitur yang sama seperti `MagicNaskah.html`. Tersedia 31 gaya visual, 50 foto referensi pemeran, thumbnail poster, gambar dan video per adegan, filter episode, riwayat proyek, chat ALTO, panel admin, serta unduhan `.TXT`. MagicNote dan MagicNaskah memakai project Firebase `magicnotes-32d73` yang sama; login Google cukup sekali dan akun/UID yang dipakai identik.
 - Impor catatan dari file `.txt` atau `.md`; judul diambil dari heading Markdown, nama file, atau baris pertama.
 - Pengingat catatan dengan pemilih tanggal/jam dan notifikasi lokal (WorkManager).
 - Kunci aplikasi dengan biometrik atau kunci layar perangkat.

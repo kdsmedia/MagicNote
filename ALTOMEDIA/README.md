@@ -18,13 +18,13 @@ Alur rilis:
 
 ```json
 {
-  "versionCode": 20,
-  "versionName": "1.4.6",
-  "apkUrl": "https://raw.githubusercontent.com/kdsmedia/MagicNote/main/ALTOMEDIA/MagicNote-1.4.6.apk",
-  "apkUrlFallback": "https://github.com/kdsmedia/MagicNote/raw/main/ALTOMEDIA/MagicNote-1.4.6.apk",
+  "versionCode": 21,
+  "versionName": "1.4.7",
+  "apkUrl": "https://raw.githubusercontent.com/kdsmedia/MagicNote/main/ALTOMEDIA/MagicNote-1.4.7.apk",
+  "apkUrlFallback": "https://github.com/kdsmedia/MagicNote/raw/main/ALTOMEDIA/MagicNote-1.4.7.apk",
   "sha256": "<sha256-apk>",
-  "size": 53083083,
-  "changelog": "Popup custom dan login Google sekali untuk semua fitur.",
+  "size": 53083183,
+  "changelog": "Project Firebase sama dan login Google sekali untuk semua fitur.",
   "mandatory": true
 }
 ```
@@ -41,7 +41,7 @@ Buka `admin/index.html` melalui GitHub Pages setelah workflow `Deploy ALTOMEDIA 
 
 `https://kdsmedia.github.io/MagicNote/`
 
-Panel memakai Firebase Authentication (Google) dan Firestore. Tidak ada token GitHub yang disimpan di browser.
+Panel memakai Firebase Authentication (Google) dan Firestore dari project `magicnotes-32d73`, sama dengan aplikasi Android dan MagicNaskah. Tidak ada token GitHub yang disimpan di browser.
 
 ### Login admin dengan Google
 

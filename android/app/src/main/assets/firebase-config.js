@@ -1,10 +1,12 @@
+// Same Firebase project as android/app/google-services.json (magicnotes-32d73).
+// MagicNaskah uses the Web app registration because Firebase JS runs in the WebView.
 window.CINEPROMPT_FIREBASE_CONFIG = {
-    apiKey: "AIzaSyDrepSfOtsRxL_6tHBzmRSCMQD7bZ2y7ck",
+    apiKey: "AIzaSyA1M8_i2PPYGxCboEu1qljPCRqkhtxHqPU",
     authDomain: "magicnotes-32d73.firebaseapp.com",
     projectId: "magicnotes-32d73",
     storageBucket: "magicnotes-32d73.firebasestorage.app",
     messagingSenderId: "538547754639",
-    appId: "1:538547754639:android:f596d30643f531235482fa"
+    appId: "1:538547754639:web:af0d7cdc16bbbb395482fa"
 };
 
 try {
