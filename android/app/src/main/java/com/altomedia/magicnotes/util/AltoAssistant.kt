@@ -2,6 +2,7 @@ package com.altomedia.magicnotes.util
 
 import android.content.Context
 import com.google.firebase.firestore.FirebaseFirestore
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.tasks.await
 import org.json.JSONArray
 import org.json.JSONObject
@@ -38,6 +39,13 @@ class AltoException(message: String, val code: Int = 0) : Exception(message)
 
 object AltoAssistant {
     private const val DEFAULT_MODEL = "gemini-2.5-flash"
+    private val FALLBACK_MODELS = listOf(
+        "gemini-flash-lite-latest",
+        "gemini-2.5-flash",
+        "gemini-flash-latest",
+        "gemini-3.1-flash-lite",
+        "gemini-3.5-flash-lite"
+    )
     private const val MAX_NOTE_CHARS = 12_000
     private const val DEFAULT_PROMPT =
         "Kamu adalah ALTO, asisten menulis di aplikasi MagicNote. " +
@@ -93,19 +101,22 @@ object AltoAssistant {
         bpm: Int = 80,
         genre: String = ""
     ): String {
-        if (CloudStore.user() == null) {
-            throw AltoException("Masuk dengan Google terlebih dahulu untuk memakai ALTO.")
+        val config = if (CloudStore.user() == null) {
+            defaultConfig()
+        } else {
+            runCatching { loadConfig() }.getOrElse { defaultConfig() }
         }
-        val config = loadConfig()
         if (!config.enabled) throw AltoException("ALTO sedang dinonaktifkan oleh admin.")
         val keys = config.keys.filter { it.active && it.key.isNotBlank() }
-        if (keys.isEmpty()) throw AltoException("Belum ada kunci Gemini aktif untuk ALTO.")
+        if (keys.isEmpty()) {
+            throw AltoException("Kunci AI default belum tertanam di build ini. Build ulang aplikasi dengan kunci Gemini.")
+        }
 
         val prompt = buildPrompt(config.systemPrompt, mode, title, content, selection, question, bpm, genre)
         var lastError: Exception? = null
         for (key in keys) {
             try {
-                return callGemini(config.model, key.key, prompt)
+                return callGeminiWithFallback(config.model, key.key, prompt)
             } catch (error: Exception) {
                 lastError = error
                 if (error is AltoException && error.code !in listOf(400, 401, 403, 429, 500, 503)) {
@@ -116,20 +127,20 @@ object AltoAssistant {
         throw lastError ?: AltoException("ALTO tidak dapat menghubungi Gemini.")
     }
 
+    private fun defaultConfig() = AltoConfig(
+        enabled = true,
+        model = DEFAULT_MODEL,
+        systemPrompt = DEFAULT_PROMPT,
+        keys = defaultKeys()
+    )
+
     private suspend fun loadConfig(): AltoConfig {
         val snapshot = FirebaseFirestore.getInstance()
             .collection("config")
             .document("alto")
             .get()
             .await()
-        if (!snapshot.exists()) {
-            return AltoConfig(
-                enabled = true,
-                model = DEFAULT_MODEL,
-                systemPrompt = DEFAULT_PROMPT,
-                keys = defaultKeys()
-            )
-        }
+        if (!snapshot.exists()) return defaultConfig()
 
         val rawKeys = snapshot.get("keys") as? List<*>
         val keys = rawKeys.orEmpty().mapNotNull { raw ->
@@ -228,7 +239,7 @@ object AltoAssistant {
         var lastError: Exception? = null
         for (key in keys) {
             try {
-                return callGemini(config.model, key.key, prompt, 8192)
+                return callGeminiWithFallback(config.model, key.key, prompt, 8192)
             } catch (error: Exception) {
                 lastError = error
                 if (error is AltoException && error.code !in listOf(400, 401, 403, 429, 500, 503)) {
@@ -305,7 +316,7 @@ object AltoAssistant {
         var lastError: Exception? = null
         for (key in keys) {
             try {
-                return callGemini(
+                return callGeminiWithFallback(
                     model = config.model,
                     apiKey = key.key,
                     prompt = prompt,
@@ -324,18 +335,59 @@ object AltoAssistant {
         throw lastError ?: AltoException("MagicNaskah tidak dapat menghubungi Gemini.")
     }
 
-    private fun callGemini(
+    private suspend fun callGeminiWithFallback(
         model: String,
         apiKey: String,
         prompt: String,
-        maxOutputTokens: Int = 1024,
+        maxOutputTokens: Int = 2048,
         jsonMode: Boolean = false,
         temperature: Double = 0.7,
         images: List<Pair<String, String>> = emptyList()
     ): String {
-        val encodedModel = URLEncoder.encode(model, "UTF-8")
+        val models = (listOf(model) + FALLBACK_MODELS)
+            .map { it.removePrefix("models/").trim() }
+            .filter { it.isNotBlank() }
+            .distinct()
+        var lastError: Exception? = null
+        for (candidate in models) {
+            for (attempt in 0..1) {
+                try {
+                    return callGemini(
+                        model = candidate,
+                        apiKey = apiKey,
+                        prompt = prompt,
+                        maxOutputTokens = maxOutputTokens,
+                        jsonMode = jsonMode,
+                        temperature = temperature,
+                        images = images
+                    )
+                } catch (error: Exception) {
+                    lastError = error
+                    val code = (error as? AltoException)?.code ?: 0
+                    if (code in listOf(400, 401, 403)) throw error
+                    if (code in listOf(429, 500, 502, 503, 504) && attempt == 0) {
+                        delay(900)
+                    } else {
+                        break
+                    }
+                }
+            }
+        }
+        throw lastError ?: AltoException("ALTO tidak dapat menghubungi Gemini.")
+    }
+
+    private fun callGemini(
+        model: String,
+        apiKey: String,
+        prompt: String,
+        maxOutputTokens: Int = 2048,
+        jsonMode: Boolean = false,
+        temperature: Double = 0.7,
+        images: List<Pair<String, String>> = emptyList()
+    ): String {
+        val encodedModel = URLEncoder.encode(model.removePrefix("models/").trim(), "UTF-8")
         val connection = URL(
-            "https://generativelanguage.googleapis.com/v1beta/models/$encodedModel:generateContent?key=$apiKey"
+            "https://generativelanguage.googleapis.com/v1beta/models/$encodedModel:generateContent?key=${URLEncoder.encode(apiKey, "UTF-8")}"
         ).openConnection() as HttpURLConnection
         try {
             connection.requestMethod = "POST"
@@ -393,30 +445,57 @@ object AltoAssistant {
     }
 
     internal fun parseGeminiResponse(response: String): String {
-        val candidate = try {
-            JSONObject(response).getJSONArray("candidates").getJSONObject(0)
+        val root = try {
+            JSONObject(response)
         } catch (error: Exception) {
-            null
-        } ?: throw AltoException("ALTO tidak mengembalikan kandidat jawaban.")
-
-        val finishReason = candidate.optString("finishReason").uppercase(Locale.ROOT)
-        val text = candidate
-            .optJSONObject("content")
-            ?.optJSONArray("parts")
-            ?.optJSONObject(0)
-            ?.optString("text")
-            ?.trim()
-            .orEmpty()
-
-        if (finishReason == "MAX_TOKENS") {
-            throw AltoException("Hasil ALTO terpotong karena terlalu panjang. Coba ringkas catatan.")
+            throw AltoException("Respons Gemini tidak valid.")
         }
-        if (finishReason == "SAFETY" || finishReason == "BLOCKLIST" ||
-            finishReason == "PROHIBITED_CONTENT" || finishReason == "SPII"
-        ) {
+        val blockReason = root.optJSONObject("promptFeedback")
+            ?.optString("blockReason")
+            .orEmpty()
+        if (blockReason.isNotBlank()) {
             throw AltoException("Permintaan diblokir oleh filter keamanan Gemini.")
         }
-        if (text.isBlank()) throw AltoException("ALTO tidak mengembalikan teks.")
-        return text
+
+        val candidates = root.optJSONArray("candidates")
+            ?: throw AltoException("ALTO tidak mengembalikan kandidat jawaban.")
+        var blockedReason = ""
+        for (index in 0 until candidates.length()) {
+            val candidate = candidates.optJSONObject(index) ?: continue
+            val finishReason = candidate.optString("finishReason").uppercase(Locale.ROOT)
+            val text = candidate
+                .optJSONObject("content")
+                ?.optJSONArray("parts")
+                ?.let { parts ->
+                    buildString {
+                        for (partIndex in 0 until parts.length()) {
+                            val part = parts.optJSONObject(partIndex) ?: continue
+                            if (part.optBoolean("thought")) continue
+                            val value = part.optString("text")
+                            if (value.isNotBlank()) {
+                                if (isNotEmpty()) append('\n')
+                                append(value.trim())
+                            }
+                        }
+                    }
+                }
+                .orEmpty()
+                .trim()
+
+            if (finishReason == "MAX_TOKENS") {
+                throw AltoException("Hasil ALTO terpotong karena terlalu panjang. Coba ringkas catatan.")
+            }
+            if (finishReason == "SAFETY" || finishReason == "BLOCKLIST" ||
+                finishReason == "PROHIBITED_CONTENT" || finishReason == "SPII"
+            ) {
+                blockedReason = finishReason
+                continue
+            }
+            if (text.isNotBlank()) return text
+        }
+        if (blockedReason.isNotBlank()) {
+            throw AltoException("Permintaan diblokir oleh filter keamanan Gemini.")
+        }
+        throw AltoException("ALTO tidak mengembalikan teks.")
     }
 }

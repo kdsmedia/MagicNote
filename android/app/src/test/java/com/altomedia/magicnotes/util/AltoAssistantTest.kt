@@ -113,6 +113,31 @@ class AltoAssistantTest {
     }
 
     @Test
+    fun geminiResponseJoinsTextPartsAndSkipsThoughts() {
+        val response = """{"candidates":[{"finishReason":"STOP","content":{"parts":[
+            {"text":"Bagian pertama.","thought":true},
+            {"text":"Bagian kedua."},
+            {"inlineData":{"mimeType":"image/png","data":"abc"}},
+            {"text":"Bagian ketiga."}
+        ]}}]}"""
+        assertEquals(
+            "Bagian kedua.\nBagian ketiga.",
+            AltoAssistant.parseGeminiResponse(response)
+        )
+    }
+
+    @Test
+    fun geminiResponseRejectsPromptFeedbackBlock() {
+        val response = """{"promptFeedback":{"blockReason":"SAFETY"},"candidates":[]}"""
+        try {
+            AltoAssistant.parseGeminiResponse(response)
+            throw AssertionError("Prompt feedback block should fail")
+        } catch (error: AltoException) {
+            assertTrue(error.message.orEmpty().contains("keamanan"))
+        }
+    }
+
+    @Test
     fun longNotesAreTruncatedBeforeSending() {
         val longNote = "a".repeat(20_000)
         val prompt = AltoAssistant.buildPrompt(

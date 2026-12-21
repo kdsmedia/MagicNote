@@ -370,10 +370,6 @@ class EditorActivity : AppCompatActivity() {
         genre: String = "",
         progressText: Int = R.string.alto_thinking
     ) {
-        if (CloudStore.user() == null) {
-            toast(getString(R.string.alto_sign_in))
-            return
-        }
         saveNote()
         val title = binding.titleInput.text?.toString().orEmpty()
         val content = binding.editor.text?.toString().orEmpty()
@@ -398,7 +394,7 @@ class EditorActivity : AppCompatActivity() {
         lifecycleScope.launch {
             try {
                 val result = withContext(Dispatchers.IO) {
-                    CloudStore.ensureProfile(database)
+                    if (CloudStore.user() != null) CloudStore.ensureProfile(database)
                     AltoAssistant.assist(
                         this@EditorActivity,
                         mode,
