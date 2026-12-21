@@ -480,10 +480,7 @@ class MainActivity : AppCompatActivity() {
             .setNegativeButton(R.string.cancel, null)
             .create()
         val button = view.findViewById<SignInButton>(R.id.googleSignInButton)
-        button.setSize(
-            if (resources.configuration.screenWidthDp < 360) SignInButton.SIZE_STANDARD
-            else SignInButton.SIZE_WIDE
-        )
+        button.setSize(SignInButton.SIZE_STANDARD)
         button.setColorScheme(SignInButton.COLOR_LIGHT)
         button.setOnClickListener {
             dialog.dismiss()
