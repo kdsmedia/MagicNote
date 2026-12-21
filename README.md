@@ -10,7 +10,7 @@ Seluruh layar MagicNote dibuat dengan Kotlin dan Android Views native. Satu laya
 | --- | --- |
 | Nama aplikasi | **MagicNote** |
 | Package / applicationId | `com.altomedia.magicnotes` |
-| Version | `1.4.5` (versionCode `19`) |
+| Version | `1.4.6` (versionCode `20`) |
 | Android minimum | API 23 (Android 6) |
 | Android target / compile | API 36 (Android 16) |
 | Keystore | `android/keystore/ALTOMEDIA.jks` |

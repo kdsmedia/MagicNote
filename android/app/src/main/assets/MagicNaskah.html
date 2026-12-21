@@ -354,6 +354,88 @@
                 height: 1.55rem;
             }
         }
+        #magicConfirmModal {
+            position: fixed;
+            inset: 0;
+            z-index: 140;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+            background: rgba(0, 0, 0, 0.72);
+            -webkit-backdrop-filter: blur(6px);
+            backdrop-filter: blur(6px);
+            opacity: 0;
+            transition: opacity .18s ease;
+        }
+        #magicConfirmModal.is-open {
+            display: flex;
+            opacity: 1;
+        }
+        .magic-confirm-card {
+            width: 100%;
+            max-width: 24rem;
+            padding: 1.25rem;
+            border: 1px solid rgba(255, 255, 255, 0.10);
+            border-radius: 1.5rem;
+            background: #0c0c0f;
+            box-shadow: 0 24px 80px rgba(0, 0, 0, 0.55);
+            opacity: 0;
+            transform: translateY(12px) scale(.97);
+            transition: opacity .18s ease, transform .18s ease;
+        }
+        #magicConfirmModal.is-open .magic-confirm-card {
+            opacity: 1;
+            transform: translateY(0) scale(1);
+        }
+        .magic-confirm-icon {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 3rem;
+            height: 3rem;
+            margin: 0 auto .85rem;
+            border-radius: 1rem;
+            background: rgba(245, 158, 11, 0.12);
+            color: #fbbf24;
+        }
+        .magic-confirm-icon.is-danger {
+            background: rgba(244, 63, 94, 0.12);
+            color: #fb7185;
+        }
+        .magic-confirm-actions {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: .65rem;
+            margin-top: 1.15rem;
+        }
+        .magic-confirm-actions button {
+            min-height: 2.75rem;
+            padding: .7rem 1rem;
+            border-radius: .9rem;
+            font-size: .78rem;
+            font-weight: 800;
+            transition: background .15s ease, transform .15s ease, border-color .15s ease;
+        }
+        .magic-confirm-actions button:active { transform: scale(.98); }
+        #magicConfirmCancel {
+            border: 1px solid rgba(255, 255, 255, 0.10);
+            background: rgba(39, 39, 42, 0.85);
+            color: #e4e4e7;
+        }
+        #magicConfirmCancel:hover { background: rgba(63, 63, 70, 0.95); }
+        #magicConfirmOk {
+            border: 1px solid rgba(245, 158, 11, 0.45);
+            background: #f59e0b;
+            color: #09090b;
+        }
+        #magicConfirmOk:hover { background: #fbbf24; }
+        #magicConfirmOk.is-danger {
+            border-color: rgba(244, 63, 94, 0.55);
+            background: #f43f5e;
+            color: #fff;
+        }
+        #magicConfirmOk.is-danger:hover { background: #fb7185; }
     </style>
 </head>
 <body class="min-h-screen flex flex-col bg-zinc-950 text-zinc-100 selection:bg-amber-500 selection:text-zinc-950">
@@ -1489,6 +1571,24 @@
     <!-- Toast Notification -->
     <div id="toastContainer" class="fixed bottom-5 left-3 right-3 z-[100] space-y-2 pointer-events-none sm:left-auto sm:right-5 sm:w-full sm:max-w-sm" style="z-index:100"></div>
 
+    <!-- Custom Confirmation Dialog -->
+    <div id="magicConfirmModal" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="magicConfirmTitle" aria-describedby="magicConfirmMessage">
+        <div class="magic-confirm-card" role="document">
+            <div id="magicConfirmIcon" class="magic-confirm-icon" aria-hidden="true">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v4m0 4h.01M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0Z"></path>
+                </svg>
+            </div>
+            <p class="text-center text-[10px] font-black uppercase tracking-[0.22em] text-amber-400">Konfirmasi</p>
+            <h3 id="magicConfirmTitle" class="mt-1 text-center text-lg font-black text-white leading-tight"></h3>
+            <p id="magicConfirmMessage" class="mt-2 text-center text-xs leading-relaxed text-zinc-400"></p>
+            <div class="magic-confirm-actions">
+                <button id="magicConfirmCancel" type="button">Batal</button>
+                <button id="magicConfirmOk" type="button">Lanjutkan</button>
+            </div>
+        </div>
+    </div>
+
     <!-- Main Application Script -->
     <script>
         // =========================================================================
@@ -2366,9 +2466,12 @@
         }
 
         async function confirmDeleteAccount() {
-            const confirmed = window.confirm(
-                'Hapus akun dan semua data ALTOPRO? Proyek cloud, proyek lokal, riwayat chat, dan pengaturan akan dihapus. Tindakan ini tidak dapat dibatalkan.'
-            );
+            const confirmed = await showMagicConfirm({
+                title: 'Hapus akun dan data?',
+                message: 'Proyek cloud, proyek lokal, riwayat chat, dan pengaturan akan dihapus. Tindakan ini tidak dapat dibatalkan.',
+                confirmText: 'Hapus semua',
+                danger: true
+            });
             if (!confirmed) return;
 
             let cloudError = null;
@@ -2456,6 +2559,75 @@
                 .replace(/\b(google\s+)?gemini\b/gi, 'mesin AI')
                 .replace(/\b(xai\s+)?grok\b/gi, 'mesin AI');
         }
+
+        let magicConfirmResolve = null;
+
+        function closeMagicConfirm(result = false) {
+            const modal = document.getElementById('magicConfirmModal');
+            if (!modal || !modal.classList.contains('is-open')) return;
+            modal.classList.remove('is-open');
+            modal.setAttribute('aria-hidden', 'true');
+            const resolve = magicConfirmResolve;
+            magicConfirmResolve = null;
+            if (resolve) resolve(result === true);
+        }
+
+        function showMagicConfirm(input) {
+            const options = typeof input === 'string' ? { message: input } : (input || {});
+            const modal = document.getElementById('magicConfirmModal');
+            if (!modal) return Promise.resolve(window.confirm(options.message || 'Lanjutkan?'));
+
+            if (magicConfirmResolve) {
+                const previous = magicConfirmResolve;
+                magicConfirmResolve = null;
+                previous(false);
+            }
+
+            const danger = options.danger === true;
+            const title = options.title || (danger ? 'Konfirmasi tindakan' : 'Konfirmasi');
+            const message = options.message || '';
+            const confirmText = options.confirmText || 'Lanjutkan';
+            const cancelText = options.cancelText || 'Batal';
+            const icon = document.getElementById('magicConfirmIcon');
+            const ok = document.getElementById('magicConfirmOk');
+            const cancel = document.getElementById('magicConfirmCancel');
+
+            document.getElementById('magicConfirmTitle').textContent = title;
+            document.getElementById('magicConfirmMessage').textContent = message;
+            ok.textContent = confirmText;
+            cancel.textContent = cancelText;
+            icon.classList.toggle('is-danger', danger);
+            ok.classList.toggle('is-danger', danger);
+            modal.classList.add('is-open');
+            modal.setAttribute('aria-hidden', 'false');
+
+            setTimeout(() => {
+                (danger ? cancel : ok).focus();
+            }, 60);
+
+            return new Promise(resolve => {
+                magicConfirmResolve = resolve;
+            });
+        }
+
+        window.showMagicConfirm = showMagicConfirm;
+        window.closeMagicConfirm = closeMagicConfirm;
+
+        document.addEventListener('DOMContentLoaded', () => {
+            const modal = document.getElementById('magicConfirmModal');
+            if (!modal) return;
+            modal.addEventListener('click', event => {
+                if (event.target === modal) closeMagicConfirm(false);
+            });
+            document.getElementById('magicConfirmCancel').addEventListener('click', () => closeMagicConfirm(false));
+            document.getElementById('magicConfirmOk').addEventListener('click', () => closeMagicConfirm(true));
+            document.addEventListener('keydown', event => {
+                if (event.key === 'Escape' && modal.classList.contains('is-open')) {
+                    event.preventDefault();
+                    closeMagicConfirm(false);
+                }
+            });
+        });
 
         function showToast(message, type = 'info') {
             const container = document.getElementById('toastContainer');
@@ -6105,6 +6277,12 @@ SAFETY RULE: 100% PG general audience safe, no weapons, no violence, natural emo
 
         function handleAuthUserChanged(user) {
             const previousUid = adminState.lastAuthUid;
+            const previousUser = currentAuthUser;
+            const nextUid = user?.uid || '';
+            if (previousUser && !previousUser.isAnonymous && user && !user.isAnonymous &&
+                previousUser.uid && previousUser.uid !== nextUid) {
+                clearUserSessionData();
+            }
             currentAuthUser = user ? {
                 uid: user.uid || '',
                 email: user.email || '',
@@ -6499,7 +6677,13 @@ SAFETY RULE: 100% PG general audience safe, no weapons, no violence, natural emo
 
         async function adminDeleteDefaultGeminiKey() {
             if (!isCurrentUserAdmin()) return;
-            if (!confirm('Hapus kunci AI default? Generate naskah dan chat ALTO akan memakai kunci bawaan build bila tersedia.')) return;
+            const confirmed = await showMagicConfirm({
+                title: 'Hapus kunci AI default?',
+                message: 'Generate naskah dan chat ALTO akan memakai kunci bawaan build bila tersedia.',
+                confirmText: 'Hapus kunci',
+                danger: true
+            });
+            if (!confirmed) return;
             const bridge = window.cloudStorageBridge;
             if (!bridge || typeof bridge.deleteDefaultGeminiKey !== 'function') {
                 showToast('Firebase belum siap untuk menghapus API key default.', 'error');
@@ -6814,7 +6998,13 @@ SAFETY RULE: 100% PG general audience safe, no weapons, no violence, natural emo
             if (!isCurrentUserAdmin()) return;
             const uid = adminState.apiKeyTargetUid;
             if (!uid) return;
-            if (!confirm('Hapus API key dan paket pengguna ini?')) return;
+            const confirmed = await showMagicConfirm({
+                title: 'Hapus API key pengguna?',
+                message: 'API key dan paket pengguna ini akan dihapus dari akun tersebut.',
+                confirmText: 'Hapus key',
+                danger: true
+            });
+            if (!confirmed) return;
             const bridge = window.cloudStorageBridge;
             if (!bridge || typeof bridge.adminDeleteUserApiKeys !== 'function') {
                 showToast('Firebase belum siap untuk menghapus API key.', 'error');
@@ -6881,7 +7071,13 @@ SAFETY RULE: 100% PG general audience safe, no weapons, no violence, natural emo
 
         async function adminDeleteProject(ownerUid, projectId) {
             if (!isCurrentUserAdmin() || !ownerUid || !projectId) return;
-            if (!confirm('Hapus proyek ini dari cloud? Tindakan ini tidak bisa dibatalkan.')) return;
+            const confirmed = await showMagicConfirm({
+                title: 'Hapus proyek cloud?',
+                message: 'Proyek ini akan dihapus dari cloud dan tidak bisa dikembalikan.',
+                confirmText: 'Hapus proyek',
+                danger: true
+            });
+            if (!confirmed) return;
             try {
                 await window.cloudStorageBridge.adminDeleteProject(ownerUid, projectId);
                 adminState.projects = adminState.projects.filter(project => !(project.ownerUid === ownerUid && project.id === projectId));
@@ -6894,7 +7090,13 @@ SAFETY RULE: 100% PG general audience safe, no weapons, no violence, natural emo
 
         async function adminDeleteUserData(uid) {
             if (!isCurrentUserAdmin() || !uid) return;
-            if (!confirm('Hapus seluruh data Firestore pengguna ini? Akun Google tidak dihapus.')) return;
+            const confirmed = await showMagicConfirm({
+                title: 'Hapus data pengguna?',
+                message: 'Seluruh data Firestore pengguna ini akan dihapus. Akun Google tidak dihapus.',
+                confirmText: 'Hapus data',
+                danger: true
+            });
+            if (!confirmed) return;
             try {
                 await window.cloudStorageBridge.adminDeleteUserData(uid);
                 adminState.users = adminState.users.filter(user => user.uid !== uid);
@@ -7882,8 +8084,16 @@ ATURAN:
             updateAltoSendState();
         }
 
-        function clearAltoChat(confirmFirst = true) {
-            if (confirmFirst !== false && !window.confirm('Hapus semua percakapan dengan ALTO?')) return;
+        async function clearAltoChat(confirmFirst = true) {
+            if (confirmFirst !== false) {
+                const confirmed = await showMagicConfirm({
+                    title: 'Hapus percakapan ALTO?',
+                    message: 'Semua pesan dan lampiran percakapan ALTO akan dihapus.',
+                    confirmText: 'Hapus chat',
+                    danger: true
+                });
+                if (!confirmed) return;
+            }
             altoChatMessages = [{ role: 'assistant', text: ALTO_WELCOME }];
             altoAttachments = [];
             resetAltoFilmInterview();
@@ -9028,7 +9238,7 @@ set_story(value), set_genre(value), set_country(value), set_language(value), set
 
     <script>
       window.CINEPROMPT_FIREBASE_CONFIG = window.CINEPROMPT_FIREBASE_CONFIG || null;
-      window.CINEPROMPT_APP_VERSION = "1.4.5";
+      window.CINEPROMPT_APP_VERSION = "1.4.6";
       window.CINEPROMPT_ADMIN_EMAILS = ["appsidhanie@gmail.com"];
       // Contoh: window.CINEPROMPT_FIREBASE_CONFIG = { apiKey:"...", authDomain:"...", projectId:"...", appId:"..." };
     </script>
@@ -9204,7 +9414,7 @@ set_story(value), set_genre(value), set_country(value), set_language(value), set
 
                 if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
                     await signInWithCustomToken(auth, __initial_auth_token).catch(() => signInAnonymously(auth));
-                } else {
+                } else if (!window.AltoNative) {
                     await signInAnonymously(auth).catch(() => {});
                 }
 
@@ -9495,16 +9705,47 @@ set_story(value), set_genre(value), set_country(value), set_language(value), set
             }
         };
 
-        window.onAltoGoogleSignIn = async function (idToken) {
+        window.onAltoGoogleSignIn = async function (idToken, options = {}) {
             try {
                 if (!auth) throw new Error('Firebase Auth belum siap.');
                 const credential = GoogleAuthProvider.credential(idToken);
                 const result = await signInWithCredential(auth, credential);
-                if (result?.user && window.showToast) {
+                if (result?.user && options.silent !== true && window.showToast) {
                     window.showToast(`Berhasil login sebagai ${result.user.displayName || result.user.email}!`, 'success');
                 }
+                return true;
             } catch (err) {
                 if (window.showToast) window.showToast(stripProviderNames(err.message) || 'Login Google gagal.', 'error');
+                return false;
+            }
+        };
+
+        window.onAltoNativeSignedOut = async function () {
+            try {
+                if (!auth) return false;
+                if (currentUser && !currentUser.isAnonymous) {
+                    await signOut(auth);
+                    if (unsubscribeProjects) {
+                        unsubscribeProjects();
+                        unsubscribeProjects = null;
+                    }
+                    if (unsubscribeApiKeys) {
+                        unsubscribeApiKeys();
+                        unsubscribeApiKeys = null;
+                    }
+                    if (typeof window.clearUserSessionData === 'function') {
+                        window.clearUserSessionData();
+                    }
+                } else if (!currentUser) {
+                    await signOut(auth).catch(() => {});
+                }
+                if (!auth.currentUser) {
+                    await signInAnonymously(auth).catch(() => {});
+                }
+                return true;
+            } catch (err) {
+                if (window.showToast) window.showToast(stripProviderNames(err.message) || 'Gagal menyinkronkan status login.', 'error');
+                return false;
             }
         };
 

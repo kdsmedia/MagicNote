@@ -8,7 +8,7 @@ MagicNote is a **native Android Kotlin note-taking app** with a static web versi
 
 - App name: `MagicNote`
 - Android package / applicationId: `com.altomedia.magicnotes`
-- Version: `1.4.5` (versionCode `19`)
+- Version: `1.4.6` (versionCode `20`)
 - Android minSdk `23`, targetSdk `36`, compileSdk `36` (Android 16)
 - Build: AGP `8.10.1`, Gradle `8.11.1`, build-tools `36.0.0`, JDK 17+
 - Release keystore: `android/keystore/ALTOMEDIA.jks`, alias `kdsmedia`, validity 10,000 days
@@ -158,7 +158,8 @@ The release signing config reads `android/keystore.properties`. If that file is 
 - LIRIK takes the note text plus BPM and genre, then asks Gemini for a complete song lyric using the embedded master example and strict rhyme/beat rules. The result preview replaces the whole note after the user confirms, even when text was selected.
 - MagicNaskah is a WebView screen (`NaskahActivity`) opened from the home header icon or **Lainnya → MagicNaskah**. It loads the bundled `MagicNaskah.html` from `https://appassets.androidplatform.net/assets/MagicNaskah.html`; do not reimplement its UI natively.
 - The HTML client covers the production form, 31 visual styles, up to 50 cast photos, episode/scene generation, poster thumbnail, per-scene image/video, project history, ALTO chat, admin panel, and `.TXT` downloads. Keep it visually identical to the reference file.
-- `AltoNative` bridges Google sign-in, clipboard, text/data-URL downloads, notification permission/settings, external links, and background-generation notifications. The native Google ID token is passed to `window.onAltoGoogleSignIn`; native default Gemini keys are cached in `SharedPreferences` and injected into the HTML.
+- `AltoNative` bridges Google sign-in, clipboard, text/data-URL downloads, notification permission/settings, external links, and background-generation notifications. The native Google ID token is cached in memory for up to 50 minutes and passed silently to `window.onAltoGoogleSignIn`; native default Gemini keys are cached in `SharedPreferences` and injected into the HTML. When the native session is absent, `window.onAltoNativeSignedOut` clears the HTML Google session. One Google login is shared by the native app and every MagicNaskah feature; never persist the Google ID token.
+- All destructive MagicNaskah confirmations use the custom `magicConfirmModal` / `window.showMagicConfirm` dialog. Do not add browser `confirm()`, `alert()`, or `prompt()` calls to the bundled HTML.
 - The HTML client stores cloud projects under `artifacts/{appId}/users/{uid}/projects` and admin data under `artifacts/{appId}/config` and `artifacts/{appId}/adminLogs`. Owners may read their own `private/apiKeys` but only admins may write it; do not broaden that rule.
 - `NaskahEngine` and `NaskahStyles` are retained for offline tests and fallback work, but the shipped Naskah screen uses the HTML client.
 - ALTO sends title, note body (truncated to 12,000 chars), and selected text (truncated to 4,000 chars) to Gemini. Results are previewed; the user inserts, replaces, copies, or cancels.

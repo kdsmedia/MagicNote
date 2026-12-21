@@ -18,13 +18,13 @@ Alur rilis:
 
 ```json
 {
-  "versionCode": 19,
-  "versionName": "1.4.5",
-  "apkUrl": "https://raw.githubusercontent.com/kdsmedia/MagicNote/main/ALTOMEDIA/MagicNote-1.4.5.apk",
-  "apkUrlFallback": "https://github.com/kdsmedia/MagicNote/raw/main/ALTOMEDIA/MagicNote-1.4.5.apk",
+  "versionCode": 20,
+  "versionName": "1.4.6",
+  "apkUrl": "https://raw.githubusercontent.com/kdsmedia/MagicNote/main/ALTOMEDIA/MagicNote-1.4.6.apk",
+  "apkUrlFallback": "https://github.com/kdsmedia/MagicNote/raw/main/ALTOMEDIA/MagicNote-1.4.6.apk",
   "sha256": "<sha256-apk>",
-  "size": 53081312,
-  "changelog": "MagicNaskah identik dengan MagicNaskah.html.",
+  "size": 53083083,
+  "changelog": "Popup custom dan login Google sekali untuk semua fitur.",
   "mandatory": true
 }
 ```

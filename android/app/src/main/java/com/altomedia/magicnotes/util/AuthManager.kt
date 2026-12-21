@@ -21,7 +21,45 @@ data class GoogleSignInResult(
 )
 
 object AuthManager {
+    private const val GOOGLE_TOKEN_TTL_MS = 50 * 60 * 1000L
+
+    @Volatile
+    private var cachedGoogleToken: String? = null
+
+    @Volatile
+    private var cachedGoogleEmail: String? = null
+
+    @Volatile
+    private var cachedGoogleTokenAt = 0L
+
     fun currentUser(): FirebaseUser? = FirebaseAuth.getInstance().currentUser
+
+    fun cachedGoogleIdToken(email: String? = null): String? {
+        val token = cachedGoogleToken ?: return null
+        if (System.currentTimeMillis() - cachedGoogleTokenAt > GOOGLE_TOKEN_TTL_MS) {
+            clearCachedGoogleToken()
+            return null
+        }
+        val cachedEmail = cachedGoogleEmail
+        if (!email.isNullOrBlank() && !cachedEmail.isNullOrBlank() &&
+            !cachedEmail.equals(email, ignoreCase = true)
+        ) {
+            return null
+        }
+        return token
+    }
+
+    private fun cacheGoogleToken(token: String, email: String?) {
+        cachedGoogleToken = token
+        cachedGoogleEmail = email
+        cachedGoogleTokenAt = System.currentTimeMillis()
+    }
+
+    private fun clearCachedGoogleToken() {
+        cachedGoogleToken = null
+        cachedGoogleEmail = null
+        cachedGoogleTokenAt = 0L
+    }
 
     suspend fun signIn(activity: Activity): FirebaseUser = signInWithGoogle(activity).user
 
@@ -50,6 +88,7 @@ object AuthManager {
             .await()
             .user
             ?: throw IllegalStateException("Akun Google tidak tersedia.")
+        cacheGoogleToken(googleCredential.idToken, user.email)
         return GoogleSignInResult(user, googleCredential.idToken)
     }
 
@@ -68,13 +107,16 @@ object AuthManager {
         if (credential is CustomCredential &&
             credential.type == GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL
         ) {
-            GoogleIdTokenCredential.createFrom(credential.data).idToken
+            val token = GoogleIdTokenCredential.createFrom(credential.data).idToken
+            cacheGoogleToken(token, FirebaseAuth.getInstance().currentUser?.email)
+            token
         } else {
             null
         }
     }.getOrNull()
 
     fun signOut() {
+        clearCachedGoogleToken()
         FirebaseAuth.getInstance().signOut()
     }
 

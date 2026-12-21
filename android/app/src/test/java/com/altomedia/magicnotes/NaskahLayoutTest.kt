@@ -42,6 +42,9 @@ class NaskahLayoutTest {
             "episodesContainer",
             "altoChatPanel",
             "adminPanel",
+            "magicConfirmModal",
+            "showMagicConfirm",
+            "onAltoNativeSignedOut",
             "firebase-config.js",
             "tailwind.js"
         ).forEach { marker ->

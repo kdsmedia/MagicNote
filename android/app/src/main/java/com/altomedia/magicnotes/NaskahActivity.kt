@@ -45,6 +45,7 @@ import com.altomedia.magicnotes.databinding.ActivityNaskahBinding
 import com.altomedia.magicnotes.util.AdminStore
 import com.altomedia.magicnotes.util.AuthManager
 import com.altomedia.magicnotes.util.applyEdgeToEdge
+import com.google.firebase.auth.FirebaseUser
 import java.net.URLDecoder
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -63,7 +64,7 @@ class NaskahActivity : AppCompatActivity() {
     private lateinit var assetLoader: WebViewAssetLoader
     private var fileChooserCallback: ValueCallback<Array<Uri>>? = null
     private var pendingDownload: PendingDownload? = null
-    private var sessionInjected = false
+    private var sessionSynced = false
     private var authBusy = false
     private var backCheckInFlight = false
 
@@ -175,8 +176,8 @@ class NaskahActivity : AppCompatActivity() {
             ): Boolean = openExternal(request.url)
 
             override fun onPageFinished(view: WebView, url: String) {
-                sessionInjected = false
-                injectNativeSession()
+                sessionSynced = false
+                syncNativeSession()
                 injectNativeDefaultKey()
             }
         }
@@ -229,33 +230,56 @@ class NaskahActivity : AppCompatActivity() {
         }
     }
 
-    private fun injectNativeSession(attempt: Int = 0) {
-        val user = AuthManager.currentUser() ?: return
-        if (sessionInjected) return
+    private fun syncNativeSession(attempt: Int = 0) {
+        if (sessionSynced) return
+        val user = AuthManager.currentUser()
+        if (user == null) {
+            syncNativeSignedOut(attempt)
+            return
+        }
         val web = binding.naskahWebView
-        web.evaluateJavascript(
-            "(function(){try{var u=window.cloudStorageBridge&&window.cloudStorageBridge.getCurrentUser&&window.cloudStorageBridge.getCurrentUser();return (typeof window.onAltoGoogleSignIn==='function')?('1|'+(u&&!u.isAnonymous?u.uid:'')):'0|';}catch(e){return '0|';}})()"
-        ) { state ->
+        web.evaluateJavascript(READY_STATE_JS) { state ->
             val parts = state?.trim('"')?.split('|', limit = 2).orEmpty()
             val ready = parts.getOrNull(0) == "1"
             val sameUser = parts.getOrNull(1) == user.uid
             if (ready && sameUser) {
-                sessionInjected = true
-                return@evaluateJavascript
-            }
-            if (ready) {
-                lifecycleScope.launch {
-                    val token = AuthManager.silentGoogleIdToken(this@NaskahActivity)
-                    if (!token.isNullOrBlank() && googleTokenEmail(token) == user.email) {
-                        web.evaluateJavascript(
-                            "window.onAltoGoogleSignIn(${JSONObject.quote(token)})",
-                            null
-                        )
-                        sessionInjected = true
-                    }
-                }
+                sessionSynced = true
+            } else if (ready) {
+                applyNativeGoogleSession(user)
             } else if (attempt < 40) {
-                web.postDelayed({ injectNativeSession(attempt + 1) }, 250)
+                web.postDelayed({ syncNativeSession(attempt + 1) }, 250)
+            }
+        }
+    }
+
+    private fun applyNativeGoogleSession(user: FirebaseUser) {
+        lifecycleScope.launch {
+            val token = AuthManager.cachedGoogleIdToken(user.email)
+                ?: AuthManager.silentGoogleIdToken(this@NaskahActivity)
+            val tokenEmail = token?.let(::googleTokenEmail)
+            if (token.isNullOrBlank() || tokenEmail.isNullOrBlank() ||
+                !tokenEmail.equals(user.email, ignoreCase = true)
+            ) {
+                sessionSynced = true
+                return@launch
+            }
+            binding.naskahWebView.evaluateJavascript(
+                "window.onAltoGoogleSignIn(${JSONObject.quote(token)}, {silent:true})",
+                null
+            )
+            sessionSynced = true
+        }
+    }
+
+    private fun syncNativeSignedOut(attempt: Int = 0) {
+        if (sessionSynced) return
+        val web = binding.naskahWebView
+        web.evaluateJavascript(SIGNED_OUT_READY_JS) { state ->
+            if (state?.trim('"') == "1") {
+                web.evaluateJavascript("window.onAltoNativeSignedOut()", null)
+                sessionSynced = true
+            } else if (attempt < 40) {
+                web.postDelayed({ syncNativeSignedOut(attempt + 1) }, 250)
             }
         }
     }
@@ -301,7 +325,7 @@ class NaskahActivity : AppCompatActivity() {
                     "window.onAltoGoogleSignIn(${JSONObject.quote(result.idToken)})",
                     null
                 )
-                sessionInjected = true
+                sessionSynced = true
             } catch (error: Exception) {
                 binding.naskahWebView.evaluateJavascript(
                     "window.onAltoGoogleSignInError(${JSONObject.quote(AuthManager.message(error))})",
@@ -612,12 +636,17 @@ class NaskahActivity : AppCompatActivity() {
         private const val PREF_DEFAULT_SCRIPT_KEY = "naskah_default_gemini_key"
         private const val GENERATION_CHANNEL = "magicnaskah_generation"
         private const val GENERATION_NOTIFICATION_ID = 4101
+        private const val READY_STATE_JS =
+            "(function(){try{var u=window.cloudStorageBridge&&window.cloudStorageBridge.getCurrentUser&&window.cloudStorageBridge.getCurrentUser();return (typeof window.onAltoGoogleSignIn==='function')?('1|'+(u&&!u.isAnonymous?u.uid:'')):'0|';}catch(e){return '0|';}})()"
+        private const val SIGNED_OUT_READY_JS =
+            "(function(){try{return (typeof window.onAltoNativeSignedOut==='function')?'1':'0';}catch(e){return '0';}})()"
         private const val CLOSE_OVERLAY_JS = """
             (function () {
               const visible = id => {
                 const el = document.getElementById(id);
                 return !!el && getComputedStyle(el).display !== 'none';
               };
+              if (visible('magicConfirmModal')) { window.closeMagicConfirm?.(false); return true; }
               if (visible('promoPopup')) { window.closePromoPopup?.(); return true; }
               if (visible('profileModal')) { window.closeProfileModal?.(); return true; }
               if (visible('historyModal')) { window.toggleHistoryModal?.(false); return true; }
