@@ -4,15 +4,19 @@ service cloud.firestore {
     function signedIn() {
       return request.auth != null;
     }
+    function verified() {
+      return signedIn() && request.auth.token.email_verified == true;
+    }
     function isAdmin() {
-      return signedIn()
-        && request.auth.token.email == 'appsidhanie@gmail.com'
-        && request.auth.token.email_verified == true;
+      return verified()
+        && request.auth.token.email == 'appsidhanie@gmail.com';
     }
     function owns(uid) {
       return signedIn() && request.auth.uid == uid;
     }
 
+    // Native MagicNote profile. MagicNaskah uses the same Google UID but keeps
+    // its profile under artifacts/{appId}/users/{uid}.
     match /users/{uid} {
       allow read: if isAdmin() || owns(uid);
       // Owners may maintain profile metadata, but only admins may change
@@ -20,13 +24,15 @@ service cloud.firestore {
       allow create: if isAdmin() || (
         owns(uid) &&
         request.resource.data.keys().hasOnly([
-          'email', 'displayName', 'photoUrl', 'lastSeenAt', 'noteCount', 'createdAt'
+          'email', 'displayName', 'photoUrl', 'photoURL', 'lastSeenAt',
+          'noteCount', 'createdAt', 'isAnonymous'
         ])
       );
       allow update: if isAdmin() || (
         owns(uid) &&
         request.resource.data.diff(resource.data).affectedKeys().hasOnly([
-          'email', 'displayName', 'photoUrl', 'lastSeenAt', 'noteCount', 'createdAt'
+          'email', 'displayName', 'photoUrl', 'photoURL', 'lastSeenAt',
+          'noteCount', 'createdAt', 'isAnonymous'
         ])
       );
       allow delete: if isAdmin();
@@ -45,7 +51,7 @@ service cloud.firestore {
       allow read, write: if isAdmin();
     }
 
-    // MagicNaskah web client stores projects, API keys, and admin logs under
+    // MagicNaskah stores projects, API keys, and admin logs under
     // artifacts/{appId}. Owners may only touch their own subtree.
     match /artifacts/{appId}/users/{uid} {
       allow read: if isAdmin() || owns(uid);
@@ -75,9 +81,15 @@ service cloud.firestore {
         allow read, write: if isAdmin();
       }
     }
-    match /artifacts/{appId}/config/{docId} {
+
+    // The default Gemini key is readable by signed-in app users because the
+    // client calls Gemini directly. Other app config remains admin-only.
+    match /artifacts/{appId}/config/defaultApiKeys {
       allow read: if signedIn();
       allow write: if isAdmin();
+    }
+    match /artifacts/{appId}/config/{docId} {
+      allow read, write: if isAdmin();
     }
     match /artifacts/{appId}/adminLogs/{logId} {
       allow read, write: if isAdmin();

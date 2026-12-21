@@ -149,7 +149,7 @@ The release signing config reads `android/keystore.properties`. If that file is 
 - `CloudStore.ensureProfile()` writes `users/{uid}` and refuses disabled accounts. There is no Firebase Storage backup; local ZIP export/import remains in **Backup**. ZIP backups include only images referenced by the active owner's notes.
 - `MainActivity.onResume()` syncs the profile in the background.
 - The home screen exposes a visible **Profil** button in the filter row and a **Profil akun** entry in **Lainnya**. Signed-in users see name/email plus **Keluar** in the profile dialog; signed-out users are sent to the Google sign-in dialog. `updateAccountButton()` keeps the label/state in sync after login, logout, and disabled-account handling.
-- Firestore rules allow the owner and admin email `appsidhanie@gmail.com` (verified). Owners may update only profile metadata (`email`, `displayName`, `photoUrl`, `lastSeenAt`, `noteCount`, `createdAt`); `disabled` and other admin fields are admin-only. Deploy with `firebase deploy --only firestore:rules`.
+- Firestore rules allow the owner and admin email `appsidhanie@gmail.com` (verified). Native and MagicNaskah use the same Google UID: native keeps its profile at `users/{uid}`, while MagicNaskah keeps its profile/projects at `artifacts/{appId}/users/{uid}`. Owners may update only profile metadata (`email`, `displayName`, `photoUrl`, `photoURL`, `lastSeenAt`, `noteCount`, `createdAt`, `isAnonymous`); `disabled` and other admin fields are admin-only. `artifacts/{appId}/config/defaultApiKeys` is readable by signed-in app users, while other config docs are admin-only. Deploy with `firebase deploy --only firestore:rules`.
 - Admin panel can disable a user or clear the profile. Deleting the Firebase Auth account itself requires Admin SDK/Cloud Functions.
 - Widget rows and reminder notifications route through `MainActivity` (`EXTRA_OPEN_NOTE`) so app lock/biometric authentication is enforced before opening a note.
 
@@ -183,7 +183,7 @@ The release signing config reads `android/keystore.properties`. If that file is 
 - Login uses Firebase Authentication with the Google provider and accepts only `appsidhanie@gmail.com` with a verified email; Firebase browser-session persistence keeps the login tab-scoped.
 - `ALTOMEDIA/admin/firebase-config.js` holds the same public Firebase Web app config used by MagicNaskah for project `magicnotes-32d73`. The Firebase Auth authorized domains must include `kdsmedia.github.io`.
 - The panel reads `users` from Firestore and `config/alto` for ALTO key management. It no longer needs a GitHub token; legacy GitHub key controls are hidden.
-- Firestore/Storage rules enforce the admin email for writes and allow owners to read/write their own `users/{uid}` subtree.
+- Firestore rules enforce the admin email for writes and allow owners to read/write their own `users/{uid}` subtree. The same Google UID is used by native and web clients, so profile fields from either client must stay within the owner whitelist; admin-only fields are never writable by owners.
 - The Firebase/Google gate is client-side for UI; Firestore/Storage rules are the real authorization boundary.
 - Firebase Android config lives at `android/app/google-services.json` and matches package `com.altomedia.magicnotes`; the `com.google.gms.google-services` Gradle plugin is applied. The admin web panel uses the separate `ALTOMEDIA/admin/firebase-config.js`.
 - The repository is public. Do not commit service-account JSON, private keys, GitHub tokens, or production Gemini keys.
