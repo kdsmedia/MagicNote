@@ -18,6 +18,12 @@
         android:usesCleartextTraffic="false">
 
         <activity
+            android:name=".AdminActivity"
+            android:configChanges="orientation|screenSize|keyboardHidden|smallestScreenSize|uiMode"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize|stateHidden" />
+
+        <activity
             android:name=".EditorActivity"
             android:configChanges="orientation|screenSize|keyboardHidden|smallestScreenSize|uiMode"
             android:exported="false"

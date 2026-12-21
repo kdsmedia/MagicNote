@@ -23,10 +23,12 @@ import com.altomedia.magicnotes.data.Note
 import com.altomedia.magicnotes.data.NoteDatabase
 import com.altomedia.magicnotes.databinding.ActivityMainBinding
 import com.altomedia.magicnotes.util.AccountDisabledException
+import com.altomedia.magicnotes.util.AdminStore
 import com.altomedia.magicnotes.util.AppLock
 import com.altomedia.magicnotes.util.AuthManager
 import com.altomedia.magicnotes.util.BackupManager
 import com.altomedia.magicnotes.util.CloudStore
+import com.google.android.gms.common.SignInButton
 import com.altomedia.magicnotes.util.NoteTemplates
 import com.altomedia.magicnotes.util.Reminders
 import com.altomedia.magicnotes.util.RichText
@@ -70,6 +72,7 @@ class MainActivity : AppCompatActivity() {
     private var updateCheckInProgress = false
     private var pendingUpdate: UpdateInfo? = null
     private var cloudBusy = false
+    private var adminPanelAutoOpened = false
 
     private val editorLauncher = registerForActivityResult(
         ActivityResultContracts.StartActivityForResult()
@@ -178,6 +181,7 @@ class MainActivity : AppCompatActivity() {
                 unlocked = true
                 handleIntent(intent)
                 maybeCheckForUpdates(false)
+                maybeAutoOpenAdminPanel()
             },
             onFailure = { message ->
                 toast(message.ifBlank { getString(R.string.lock_failed) })
@@ -395,10 +399,13 @@ class MainActivity : AppCompatActivity() {
         val actions = mutableListOf<Pair<String, () -> Unit>>()
         val user = CloudStore.user()
         if (user == null) {
-            actions += getString(R.string.sign_in_google) to { signInGoogle() }
+            actions += getString(R.string.sign_in_google) to { showGoogleSignInDialog() }
         } else {
             actions += getString(R.string.account_signed_in, user.email ?: "") to {
                 showAccountDialog()
+            }
+            if (AdminStore.isAdmin(user)) {
+                actions += getString(R.string.admin_panel) to { openAdminPanel() }
             }
             actions += getString(R.string.cloud_backup) to { backupCloud() }
             actions += getString(R.string.cloud_restore) to { restoreCloud() }
@@ -436,7 +443,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun showAccountDialog() {
         val user = CloudStore.user() ?: run {
-            signInGoogle()
+            showGoogleSignInDialog()
             return
         }
         val last = CloudStore.lastBackupAt(this)
@@ -460,6 +467,29 @@ class MainActivity : AppCompatActivity() {
             }
             .setNegativeButton(R.string.cancel, null)
             .show()
+    }
+
+    private fun showGoogleSignInDialog() {
+        if (CloudStore.user() != null) {
+            showAccountDialog()
+            return
+        }
+        val view = layoutInflater.inflate(R.layout.dialog_google_sign_in, null)
+        val dialog = MaterialAlertDialogBuilder(this)
+            .setView(view)
+            .setNegativeButton(R.string.cancel, null)
+            .create()
+        val button = view.findViewById<SignInButton>(R.id.googleSignInButton)
+        button.setSize(
+            if (resources.configuration.screenWidthDp < 360) SignInButton.SIZE_STANDARD
+            else SignInButton.SIZE_WIDE
+        )
+        button.setColorScheme(SignInButton.COLOR_LIGHT)
+        button.setOnClickListener {
+            dialog.dismiss()
+            signInGoogle()
+        }
+        dialog.show()
     }
 
     private fun signInGoogle() {
@@ -487,13 +517,16 @@ class MainActivity : AppCompatActivity() {
             } finally {
                 cloudBusy = false
             }
-            if (signedIn) backupCloud(silent = true)
+            if (signedIn) {
+                if (AdminStore.isAdmin(CloudStore.user())) openAdminPanel()
+                backupCloud(silent = true)
+            }
         }
     }
 
     private fun backupCloud(silent: Boolean = false) {
         if (!CloudStore.isSignedIn()) {
-            if (!silent) signInGoogle()
+            if (!silent) showGoogleSignInDialog()
             return
         }
         if (cloudBusy) return
@@ -524,8 +557,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun restoreCloud() {
         if (!CloudStore.isSignedIn()) {
-            toast(getString(R.string.cloud_not_signed_in))
-            signInGoogle()
+            showGoogleSignInDialog()
             return
         }
         if (cloudBusy) return
@@ -567,6 +599,7 @@ class MainActivity : AppCompatActivity() {
             .setNegativeButton(R.string.cancel, null)
             .setPositiveButton(R.string.cloud_logout) { _, _ ->
                 AuthManager.signOut()
+                adminPanelAutoOpened = false
                 toast(getString(R.string.cloud_logged_out))
             }
             .show()
@@ -574,6 +607,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun handleDisabledAccount() {
         AuthManager.signOut()
+        adminPanelAutoOpened = false
         toast(getString(R.string.cloud_account_disabled))
     }
 
@@ -932,7 +966,23 @@ class MainActivity : AppCompatActivity() {
             }
             maybeCheckForUpdates(false)
             syncAccountInBackground()
+            maybeAutoOpenAdminPanel()
         }
+    }
+
+    private fun maybeAutoOpenAdminPanel() {
+        if (adminPanelAutoOpened) return
+        if (!AdminStore.isAdmin(CloudStore.user())) return
+        openAdminPanel()
+    }
+
+    private fun openAdminPanel() {
+        if (!AdminStore.isAdmin(CloudStore.user())) {
+            toast(getString(R.string.admin_admin_only))
+            return
+        }
+        adminPanelAutoOpened = true
+        startActivity(Intent(this, AdminActivity::class.java))
     }
 
     private fun maybeCheckForUpdates(force: Boolean) {

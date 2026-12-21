@@ -10,7 +10,7 @@ Aplikasi Android **bukan WebView**. Seluruh layar, editor, penyimpanan, dan eksp
 | --- | --- |
 | Nama aplikasi | **MagicNote** |
 | Package / applicationId | `com.altomedia.magicnotes` |
-| Version | `1.3.0` (versionCode `11`) |
+| Version | `1.3.1` (versionCode `12`) |
 | Android minimum | API 23 (Android 6) |
 | Android target / compile | API 36 (Android 16) |
 | Keystore | `android/keystore/ALTOMEDIA.jks` |
@@ -18,7 +18,7 @@ Aplikasi Android **bukan WebView**. Seluruh layar, editor, penyimpanan, dan eksp
 | Masa berlaku sertifikat | 10.000 hari |
 | Pemilik sertifikat | `CN=ALTOMEDIA, OU=Developer, O=ALTOMEDIA, L=Karawang, ST=Jawa Barat, C=ID` |
 
-> **Catatan migrasi package:** package berubah dari `com.altomedia.magicnote` menjadi `com.altomedia.magicnotes` agar cocok dengan Firebase. Android menganggap package baru sebagai aplikasi terpisah, jadi catatan lama tidak otomatis pindah. Rilis 1.3.0 memakai package baru; ekspor/impor backup untuk memindahkan catatan dari versi lama.
+> **Catatan migrasi package:** package berubah dari `com.altomedia.magicnote` menjadi `com.altomedia.magicnotes` agar cocok dengan Firebase. Android menganggap package baru sebagai aplikasi terpisah, jadi catatan lama tidak otomatis pindah. Rilis 1.3.1 memakai package baru; ekspor/impor backup untuk memindahkan catatan dari versi lama.
 
 Sertifikat penandatangan:
 
@@ -34,7 +34,9 @@ File keystore `android/keystore/ALTOMEDIA.jks` disimpan di repository ini atas p
 - Mode pilih: pilih semua, edit satu catatan, pindahkan ke Sampah, atau batal.
 - Sampah dengan pemulihan, hapus permanen, dan aksi **Urungkan** setelah menghapus.
 - Backup semua catatan + gambar ke satu file ZIP dan restore dari ZIP.
-- **Login Google** dan **backup otomatis ke cloud** per akun; pulihkan catatan di perangkat lain dengan akun yang sama.
+- **Login Google** memakai tombol Google resmi dengan ikon Google, plus **backup otomatis ke cloud** per akun; pulihkan catatan di perangkat lain dengan akun yang sama.
+- **Panel admin di dalam aplikasi** khusus `appsidhanie@gmail.com`. Panel terbuka otomatis setelah admin login, tetapi admin tetap bisa menutupnya dan memakai MagicNote sebagai pengguna biasa.
+- Panel admin dapat melihat pengguna, menonaktifkan/mengaktifkan akun, membuka backup cloud, menghapus data cloud, dan mengelola kunci Gemini ALTO.
 - **ALTO**, asisten menulis yang membaca catatan: lanjutkan tulisan, perbaiki, ringkas, sarankan judul/tag, dan tanya jawab tentang catatan.
 - Impor catatan dari file `.txt` atau `.md`; judul diambil dari heading Markdown, nama file, atau baris pertama.
 - Pengingat catatan dengan pemilih tanggal/jam dan notifikasi lokal (WorkManager).
@@ -55,7 +57,7 @@ File keystore `android/keystore/ALTOMEDIA.jks` disimpan di repository ini atas p
 - Dikte suara ke dalam catatan lewat pengenal suara perangkat.
 - Pindai teks dari gambar dengan ML Kit on-device (model dibundel, tanpa internet).
 - **Pembaruan OTA**: cek `ALTOMEDIA/latest.json`, popup **Update Aplikasi**, unduh APK, verifikasi SHA-256 + tanda tangan, lalu buka installer Android.
-- **Panel admin** di GitHub Pages dengan login Google khusus `appsidhanie@gmail.com` untuk daftar pengguna, menonaktifkan akun, menghapus backup cloud, dan mengelola kunci Gemini untuk ALTO di Firestore.
+- **Panel admin** utama ada di dalam aplikasi dan hanya bisa dibuka akun admin. Panel web GitHub Pages tetap tersedia sebagai cadangan, dengan login Google yang dibatasi ke akun yang sama.
 - Tersimpan otomatis tanpa tombol simpan, termasuk saat aplikasi dipindah ke background.
 - Cari & ganti teks di editor dengan sorotan semua hasil, cari berikutnya, ganti, dan ganti semua.
 - Statistik langsung di bawah editor: jumlah kata, karakter, dan estimasi waktu baca.
@@ -100,8 +102,8 @@ Hasil build:
 
 Artefak rilis:
 
-- `ALTOMEDIA/MagicNote-1.3.0.apk` — APK OTA utama yang ditandatangani (di-commit dengan `git add -f`).
-- GitHub Release `v1.3.0` — asset `MagicNote-1.3.0.apk` sebagai URL cadangan dan `MagicNote-1.3.0.aab` untuk Play Store.
+- `ALTOMEDIA/MagicNote-1.3.1.apk` — APK OTA utama yang ditandatangani (di-commit dengan `git add -f`).
+- GitHub Release `v1.3.1` — asset `MagicNote-1.3.1.apk` sebagai URL cadangan dan `MagicNote-1.3.1.aab` untuk Play Store.
 - `ALTOMEDIA/latest.json` — metadata pembaruan, termasuk URL APK utama dan cadangan.
 - `ALTOMEDIA/SHA256SUMS.txt` — checksum APK OTA.
 - `dist/SHA256SUMS.txt` — checksum AAB.
@@ -146,7 +148,15 @@ firebase deploy --only firestore:rules,storage
 
 Aturan ada di `firestore.rules` dan `storage.rules`; konfigurasi project ada di `.firebaserc` dan `firebase.json`.
 
-Admin dapat menonaktifkan akun lewat panel. Aplikasi akan keluar saat sinkronisasi berikutnya. Penghapusan akun Firebase Auth sepenuhnya memerlukan Admin SDK/Cloud Functions; panel hanya menghapus backup dan menonaktifkan profil.
+Admin dapat menonaktifkan akun lewat panel di aplikasi. Aplikasi akan keluar saat sinkronisasi berikutnya. Penghapusan akun Firebase Auth sepenuhnya memerlukan Admin SDK/Cloud Functions; panel hanya menghapus backup cloud dan menonaktifkan profil.
+
+## Panel admin di aplikasi
+
+- Hanya akun `appsidhanie@gmail.com` yang lolos pemeriksaan admin. Pemeriksaan dilakukan di aplikasi dan aturan Firestore; akun lain tidak melihat menu **Panel Admin** dan tidak bisa membuka activity panel.
+- Setelah admin login, panel admin terbuka otomatis. Tombol **Catatan Saya** menutup panel agar admin bisa memakai aplikasi seperti pengguna biasa.
+- Panel berisi daftar pengguna, status aktif/nonaktif, jumlah catatan, waktu aktif terakhir, backup terakhir, tombol unduh backup, hapus data cloud, serta pengaturan ALTO (model, system prompt, dan kunci Gemini).
+- Akun admin tidak bisa menonaktifkan atau menghapus datanya sendiri dari panel.
+- Panel web `https://kdsmedia.github.io/MagicNote/` tetap ada sebagai cadangan, tetapi bukan lagi panel utama.
 
 ## ALTO
 

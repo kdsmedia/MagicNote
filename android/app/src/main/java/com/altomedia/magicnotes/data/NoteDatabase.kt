@@ -144,7 +144,9 @@ class NoteDatabase(context: Context) : SQLiteOpenHelper(
             while (cursor.moveToNext()) {
                 cursor.getString(0).split(',').forEach { raw ->
                     val tag = raw.trim().removePrefix("#").trim()
-                    if (tag.isNotBlank()) tags.putIfAbsent(tag.lowercase(), tag)
+                    if (tag.isNotBlank() && !tags.containsKey(tag.lowercase())) {
+                        tags[tag.lowercase()] = tag
+                    }
                 }
             }
         }

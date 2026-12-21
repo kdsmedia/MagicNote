@@ -155,7 +155,12 @@ object UpdateManager {
             if (connection.url.host !in DOWNLOAD_HOSTS) {
                 throw IOException("Host unduhan tidak diizinkan")
             }
-            if (connection.contentLengthLong > MAX_APK_BYTES) {
+            val contentLength = if (android.os.Build.VERSION.SDK_INT >= 24) {
+                connection.contentLengthLong
+            } else {
+                connection.contentLength.toLong()
+            }
+            if (contentLength > MAX_APK_BYTES) {
                 throw IOException("Ukuran APK terlalu besar")
             }
 
@@ -171,9 +176,9 @@ object UpdateManager {
                             throw IOException("Ukuran APK terlalu besar")
                         }
                         output.write(buffer, 0, read)
-                        if (connection.contentLengthLong > 0) {
+                        if (contentLength > 0) {
                             onProgress(
-                                ((downloaded * 100L) / connection.contentLengthLong)
+                                ((downloaded * 100L) / contentLength)
                                     .toInt()
                                     .coerceIn(0, 100)
                             )

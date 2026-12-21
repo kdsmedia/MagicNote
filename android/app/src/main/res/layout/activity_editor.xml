@@ -44,7 +44,7 @@
             android:contentDescription="@string/alto_description"
             android:padding="10dp"
             android:src="@drawable/ic_sparkles"
-            android:tint="@color/magicnote_purple" />
+            app:tint="@color/magicnote_purple" />
 
         <ImageButton
             android:id="@+id/btn_pin"
@@ -54,7 +54,7 @@
             android:contentDescription="@string/pin_description"
             android:padding="10dp"
             android:src="@drawable/ic_pin"
-            android:tint="@color/magicnote_muted" />
+            app:tint="@color/magicnote_muted" />
 
         <ImageButton
             android:id="@+id/btn_export"
@@ -64,7 +64,7 @@
             android:contentDescription="@string/export_description"
             android:padding="10dp"
             android:src="@drawable/ic_export"
-            android:tint="@color/magicnote_ink" />
+            app:tint="@color/magicnote_ink" />
 
         <ImageButton
             android:id="@+id/btn_more"
@@ -74,7 +74,7 @@
             android:contentDescription="@string/more_actions"
             android:padding="10dp"
             android:src="@drawable/ic_more"
-            android:tint="@color/magicnote_ink" />
+            app:tint="@color/magicnote_ink" />
 
         <ImageButton
             android:id="@+id/btn_delete"
@@ -84,7 +84,7 @@
             android:contentDescription="@string/delete_description"
             android:padding="10dp"
             android:src="@drawable/ic_delete"
-            android:tint="@color/magicnote_ink" />
+            app:tint="@color/magicnote_ink" />
     </LinearLayout>
 
     <EditText

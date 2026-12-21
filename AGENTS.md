@@ -8,7 +8,7 @@ MagicNote is a **native Android Kotlin note-taking app** with a static web versi
 
 - App name: `MagicNote`
 - Android package / applicationId: `com.altomedia.magicnotes`
-- Version: `1.3.0` (versionCode `11`)
+- Version: `1.3.1` (versionCode `12`)
 - Android minSdk `23`, targetSdk `36`, compileSdk `36` (Android 16)
 - Build: AGP `8.10.1`, Gradle `8.11.1`, build-tools `36.0.0`, JDK 17+
 - Release keystore: `android/keystore/ALTOMEDIA.jks`, alias `kdsmedia`, validity 10,000 days
@@ -16,8 +16,9 @@ MagicNote is a **native Android Kotlin note-taking app** with a static web versi
 
 ## Files
 
-- `android/app/src/main/java/com/altomedia/magicnotes/MainActivity.kt` — home list, search, filters, sort, select mode, trash, backup/restore, text import, share intent, app lock.
+- `android/app/src/main/java/com/altomedia/magicnotes/MainActivity.kt` — home list, search, filters, sort, select mode, trash, backup/restore, text import, share intent, app lock, Google sign-in dialog, admin auto-open.
 - `android/app/src/main/java/com/altomedia/magicnotes/EditorActivity.kt` — editor, toolbar, dialogs, autosave, reminders, voice/OCR, export, soft delete.
+- `android/app/src/main/java/com/altomedia/magicnotes/AdminActivity.kt` — in-app admin panel: users, cloud backup, account status, ALTO model/prompt/keys; admin-only.
 - `android/app/src/main/java/com/altomedia/magicnotes/NoteAdapter.kt` — RecyclerView adapter and note cards.
 - `android/app/src/main/java/com/altomedia/magicnotes/data/Note.kt` — note model.
 - `android/app/src/main/java/com/altomedia/magicnotes/data/NoteDatabase.kt` — SQLiteOpenHelper CRUD, search, summaries, folders, tags, trash, reminders.
@@ -41,9 +42,10 @@ MagicNote is a **native Android Kotlin note-taking app** with a static web versi
 - `android/app/src/main/java/com/altomedia/magicnotes/util/AuthManager.kt` — Google Sign-In via Credential Manager and Firebase Authentication.
 - `android/app/src/main/java/com/altomedia/magicnotes/util/CloudStore.kt` — Firestore profile, Storage ZIP backup/restore, auto-backup throttle, disabled-account check.
 - `android/app/src/main/java/com/altomedia/magicnotes/util/AltoAssistant.kt` — ALTO prompt builder, Firestore config/key rotation, Gemini REST client.
+- `android/app/src/main/java/com/altomedia/magicnotes/util/AdminStore.kt` — admin email check, user listing, disable/delete cloud data, ALTO config read/write.
 - `ALTOMEDIA/latest.json` and `ALTOMEDIA/SHA256SUMS.txt` — OTA metadata. `ALTOMEDIA/MagicNote-*.apk` is the committed primary OTA payload; GitHub Release assets are the fallback and Play Store artifact.
-- `ALTOMEDIA/admin/index.html` — GitHub Pages admin panel: users, cloud backup management, ALTO/Gemini keys.
-- `ALTOMEDIA/gemini-keys.json` — legacy public key list; the 1.3.0 panel uses Firestore `config/alto` instead.
+- `ALTOMEDIA/admin/index.html` — optional GitHub Pages admin panel backup: users, cloud backup management, ALTO/Gemini keys. The primary panel is `AdminActivity`.
+- `ALTOMEDIA/gemini-keys.json` — legacy public key list; the 1.3.1 panel uses Firestore `config/alto` instead.
 - `firestore.rules`, `storage.rules`, `firebase.json`, `.firebaserc` — Firebase security rules and project config.
 - `android/app/src/main/res/layout/` — native layouts.
 - `android/app/src/main/assets/fonts/` — bundled TTF fonts and licenses.
@@ -63,7 +65,7 @@ Outputs:
 - `android/app/build/outputs/apk/release/app-release.apk`
 - `android/app/build/outputs/bundle/release/app-release.aab`
 
-Tests use Robolectric and run on the JVM. They cover SQLite CRUD/search, folders/tags, trash, reminders, app-lock preference, backup/restore, OTA manifest parsing and SHA-256, very long notes, rich-text round trips including code style, links, images, autosave, live stats, text search, text import, PNG rendering, and launching the editor from the home screen. Add tests for behavior changes; do not rely only on compilation.
+Tests use Robolectric and run on the JVM. They cover SQLite CRUD/search, folders/tags, trash, reminders, app-lock preference, backup/restore, OTA manifest parsing and SHA-256, very long notes, rich-text round trips including code style, links, images, autosave, live stats, text search, text import, PNG rendering, launching the editor from the home screen, ALTO prompt construction, and blocking non-admin access to `AdminActivity`. Add tests for behavior changes; do not rely only on compilation.
 
 ## Secrets and ignored files
 

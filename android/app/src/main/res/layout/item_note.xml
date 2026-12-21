@@ -57,7 +57,7 @@
                     android:contentDescription="@string/pin_description"
                     android:padding="6dp"
                     android:src="@drawable/ic_pin"
-                    android:tint="@color/magicnote_muted" />
+                    app:tint="@color/magicnote_muted" />
 
                 <CheckBox
                     android:id="@+id/checkbox"
