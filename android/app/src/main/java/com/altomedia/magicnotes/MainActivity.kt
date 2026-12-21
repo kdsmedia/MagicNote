@@ -225,6 +225,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun setupActions() {
         binding.btnNew.setOnClickListener { createNote() }
+        binding.btnNaskah.setOnClickListener { openNaskah() }
         binding.btnEmptyNew.setOnClickListener { createNote() }
         binding.btnSelect.setOnClickListener { setSelectMode(!selectMode) }
         binding.btnCancelSelect.setOnClickListener { setSelectMode(false) }
@@ -408,6 +409,7 @@ class MainActivity : AppCompatActivity() {
                 actions += getString(R.string.admin_panel) to { openAdminPanel() }
             }
         }
+        actions += getString(R.string.naskah_open) to { openNaskah() }
         actions += getString(R.string.backup) to {
             backupLauncher.launch("magicnote-backup-${stamp()}.zip")
         }
@@ -702,6 +704,10 @@ class MainActivity : AppCompatActivity() {
         )
         database.insert(note)
         openEditor(note.id)
+    }
+
+    private fun openNaskah() {
+        startActivity(Intent(this, NaskahActivity::class.java))
     }
 
     private fun openEditor(id: String) {

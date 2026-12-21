@@ -10,7 +10,7 @@ Aplikasi Android **bukan WebView**. Seluruh layar, editor, penyimpanan, dan eksp
 | --- | --- |
 | Nama aplikasi | **MagicNote** |
 | Package / applicationId | `com.altomedia.magicnotes` |
-| Version | `1.3.2` (versionCode `13`) |
+| Version | `1.4.0` (versionCode `14`) |
 | Android minimum | API 23 (Android 6) |
 | Android target / compile | API 36 (Android 16) |
 | Keystore | `android/keystore/ALTOMEDIA.jks` |
@@ -18,7 +18,7 @@ Aplikasi Android **bukan WebView**. Seluruh layar, editor, penyimpanan, dan eksp
 | Masa berlaku sertifikat | 10.000 hari |
 | Pemilik sertifikat | `CN=ALTOMEDIA, OU=Developer, O=ALTOMEDIA, L=Karawang, ST=Jawa Barat, C=ID` |
 
-> **Catatan migrasi package:** package berubah dari `com.altomedia.magicnote` menjadi `com.altomedia.magicnotes` agar cocok dengan Firebase. Android menganggap package baru sebagai aplikasi terpisah, jadi catatan lama tidak otomatis pindah. Rilis 1.3.2 memakai package baru; ekspor/impor backup untuk memindahkan catatan dari versi lama.
+> **Catatan migrasi package:** package berubah dari `com.altomedia.magicnote` menjadi `com.altomedia.magicnotes` agar cocok dengan Firebase. Android menganggap package baru sebagai aplikasi terpisah, jadi catatan lama tidak otomatis pindah. Rilis 1.3.2 dan seterusnya memakai package baru; ekspor/impor backup untuk memindahkan catatan dari versi lama.
 
 Sertifikat penandatangan:
 
@@ -39,6 +39,7 @@ File keystore `android/keystore/ALTOMEDIA.jks` disimpan di repository ini atas p
 - Panel admin dapat melihat pengguna, menonaktifkan/mengaktifkan akun, mengosongkan profil cloud, dan mengelola kunci Gemini ALTO.
 - **ALTO**, asisten menulis yang membaca catatan: lanjutkan tulisan, perbaiki, ringkas, sarankan judul/tag, dan tanya jawab tentang catatan.
 - **LIRIK**: tombol di editor untuk mengubah ide/teks catatan menjadi lirik lagu utuh. Isi BPM dan genre/suasana, lalu tekan **Jadikan Lirik**; ALTO memakai master lirik dengan aturan rima dan ketukan yang konsisten.
+- **MagicNaskah**: halaman native Android untuk membuat naskah film dengan AI. Isi ide/sinopsis, durasi, genre, dan gaya visual; hasilnya berupa judul, logline, karakter, adegan, dialog, dan arahan kamera. Bisa disalin, disimpan sebagai catatan, atau diunduh sebagai `.txt`. Login memakai sesi Google yang sama dengan MagicNote.
 - Impor catatan dari file `.txt` atau `.md`; judul diambil dari heading Markdown, nama file, atau baris pertama.
 - Pengingat catatan dengan pemilih tanggal/jam dan notifikasi lokal (WorkManager).
 - Kunci aplikasi dengan biometrik atau kunci layar perangkat.
@@ -103,8 +104,8 @@ Hasil build:
 
 Artefak rilis:
 
-- `ALTOMEDIA/MagicNote-1.3.2.apk` — APK OTA utama yang ditandatangani (di-commit dengan `git add -f`).
-- GitHub Release `v1.3.2` — asset `MagicNote-1.3.2.apk` sebagai URL cadangan dan `MagicNote-1.3.2.aab` untuk Play Store.
+- `ALTOMEDIA/MagicNote-1.4.0.apk` — APK OTA utama yang ditandatangani (di-commit dengan `git add -f`).
+- GitHub Release `v1.4.0` — asset `MagicNote-1.4.0.apk` sebagai URL cadangan dan `MagicNote-1.4.0.aab` untuk Play Store.
 - `ALTOMEDIA/latest.json` — metadata pembaruan, termasuk URL APK utama dan cadangan.
 - `ALTOMEDIA/SHA256SUMS.txt` — checksum APK OTA.
 - `dist/SHA256SUMS.txt` — checksum AAB.

@@ -1,10 +1,10 @@
 {
-  "versionCode": 13,
-  "versionName": "1.3.2",
-  "apkUrl": "https://raw.githubusercontent.com/kdsmedia/MagicNote/main/ALTOMEDIA/MagicNote-1.3.2.apk",
-  "sha256": "555211a52a3773d8c51807fc286f002304dda5ade63a8b129f9ddb4d270773f1",
-  "size": 52682047,
-  "changelog": "Menu LIRIK untuk membuat lirik lagu dengan BPM dan rima konsisten, tombol keluar di panel admin, dan Firebase Storage dihapus.",
+  "versionCode": 14,
+  "versionName": "1.4.0",
+  "apkUrl": "https://raw.githubusercontent.com/kdsmedia/MagicNote/main/ALTOMEDIA/MagicNote-1.4.0.apk",
+  "sha256": "e0d8f4944f0d8197ff9f4bf76fa6af3f04cfbdb0ff4cd9df8f461054a834f91f",
+  "size": 52698042,
+  "changelog": "MagicNaskah: studio naskah film AI native Android dengan login Google yang sama, plus LIRIK, logout admin, dan tanpa Firebase Storage.",
   "mandatory": false,
-  "apkUrlFallback": "https://github.com/kdsmedia/MagicNote/releases/download/v1.3.2/MagicNote-1.3.2.apk"
+  "apkUrlFallback": "https://github.com/kdsmedia/MagicNote/releases/download/v1.4.0/MagicNote-1.4.0.apk"
 }

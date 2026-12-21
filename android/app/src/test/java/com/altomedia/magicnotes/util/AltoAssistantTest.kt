@@ -71,6 +71,21 @@ class AltoAssistantTest {
     }
 
     @Test
+    fun naskahPromptIncludesDurationFormatAndContinuityRules() {
+        val prompt = AltoAssistant.buildNaskahPrompt(
+            idea = "Seorang fotografer menemukan roll film yang memotret masa depan.",
+            durationMinutes = 5,
+            genre = "Thriller",
+            style = "Live Action Cinematic"
+        )
+        assertTrue(prompt.contains("DURASI: 5 menit"))
+        assertTrue(prompt.contains("JUDUL:"))
+        assertTrue(prompt.contains("SCENE 001"))
+        assertTrue(prompt.contains("Thriller"))
+        assertTrue(prompt.contains("kontinuitas"))
+    }
+
+    @Test
     fun longNotesAreTruncatedBeforeSending() {
         val longNote = "a".repeat(20_000)
         val prompt = AltoAssistant.buildPrompt(

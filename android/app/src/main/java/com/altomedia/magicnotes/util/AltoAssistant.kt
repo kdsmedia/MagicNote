@@ -195,7 +195,91 @@ object AltoAssistant {
         }
     }
 
-    private fun callGemini(model: String, apiKey: String, prompt: String): String {
+
+    suspend fun generateNaskah(
+        idea: String,
+        durationMinutes: Int,
+        genre: String,
+        style: String
+    ): String {
+        if (CloudStore.user() == null) {
+            throw AltoException("Masuk dengan Google terlebih dahulu untuk memakai MagicNaskah.")
+        }
+        val config = loadConfig()
+        if (!config.enabled) throw AltoException("ALTO sedang dinonaktifkan oleh admin.")
+        val keys = config.keys.filter { it.active && it.key.isNotBlank() }
+        if (keys.isEmpty()) throw AltoException("Belum ada kunci Gemini aktif untuk ALTO.")
+
+        val prompt = buildNaskahPrompt(idea, durationMinutes, genre, style)
+        var lastError: Exception? = null
+        for (key in keys) {
+            try {
+                return callGemini(config.model, key.key, prompt, 8192)
+            } catch (error: Exception) {
+                lastError = error
+                if (error is AltoException && error.code !in listOf(400, 401, 403, 429, 500, 503)) {
+                    throw error
+                }
+            }
+        }
+        throw lastError ?: AltoException("MagicNaskah tidak dapat menghubungi Gemini.")
+    }
+
+    internal fun buildNaskahPrompt(
+        idea: String,
+        durationMinutes: Int,
+        genre: String,
+        style: String
+    ): String {
+        val story = idea.take(MAX_NOTE_CHARS)
+        return """
+            Anda adalah penulis skenario film profesional dan script editor senior.
+
+            IDE / SINOPSIS DARI PENGGUNA (SUMBER KEBENARAN TUNGGAL):
+            $story
+
+            DURASI: $durationMinutes menit
+            GENRE: ${genre.ifBlank { "Drama" }}
+            GAYA VISUAL: ${style.ifBlank { "Live Action Cinematic" }}
+
+            TUGAS:
+            Tulis naskah film orisinal, lengkap, dan siap produksi dalam Bahasa Indonesia.
+            Kembangkan ide pengguna menjadi cerita utuh dengan konflik, titik balik, klimaks, dan resolusi.
+            Jangan menyalin sinopsis mentah; ubah menjadi adegan dan dialog yang dramatis.
+
+            STRUKTUR KELUARAN WAJIB (teks biasa, tanpa markdown):
+            JUDUL: ...
+            LOGLINE: ...
+            SINOPSIS: ...
+            KARAKTER:
+            - NAMA — deskripsi singkat, tujuan, konflik, dan gaya bicara.
+            NASKAH:
+            SCENE 001 — INT./EXT. LOKASI — WAKTU
+            Aksi visual yang jelas.
+            NAMA KARAKTER
+            (dialogue)
+            Dialog natural, bukan bahasa buku.
+            ...
+
+            ATURAN:
+            1. Naskah harus terasa seperti film, bukan ringkasan atau puisi.
+            2. Setiap scene harus punya tujuan dramatis, konflik, dan perubahan situasi.
+            3. Dialog memakai percakapan natural; untuk Bahasa Indonesia gunakan "aku/kamu" atau "saya/Anda" sesuai hubungan dan partikel wajar seperti "sih, kan, ya, nih, dong, kok".
+            4. Jangan menukar pembicara. Nama di atas dialog harus karakter yang hadir di scene.
+            5. Jaga kontinuitas karakter, kostum, lokasi, properti, waktu, dan luka/kejadian sebelumnya.
+            6. Sertakan arahan kamera yang sinematik dan jelas pada setiap scene.
+            7. Sesuaikan jumlah scene dengan durasi $durationMinutes menit; prioritaskan struktur yang utuh daripada scene yang terlalu banyak.
+            8. Jangan memotong naskah di tengah adegan. Akhiri dengan resolusi atau cliffhanger yang jelas.
+            9. Jangan menambahkan penjelasan di luar naskah, tidak perlu tanda kutip pembuka/penutup, dan jangan memakai markdown.
+        """.trimIndent()
+    }
+
+    private fun callGemini(
+        model: String,
+        apiKey: String,
+        prompt: String,
+        maxOutputTokens: Int = 1024
+    ): String {
         val encodedModel = URLEncoder.encode(model, "UTF-8")
         val connection = URL(
             "https://generativelanguage.googleapis.com/v1beta/models/$encodedModel:generateContent?key=$apiKey"
@@ -221,7 +305,7 @@ object AltoAssistant {
                     "generationConfig",
                     JSONObject()
                         .put("temperature", 0.7)
-                        .put("maxOutputTokens", 1024)
+                        .put("maxOutputTokens", maxOutputTokens)
                 )
             connection.outputStream.use { it.write(body.toString().toByteArray(Charsets.UTF_8)) }
 

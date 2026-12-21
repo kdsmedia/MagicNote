@@ -24,6 +24,13 @@
             android:windowSoftInputMode="adjustResize|stateHidden" />
 
         <activity
+            android:name=".NaskahActivity"
+            android:configChanges="orientation|screenSize|keyboardHidden|smallestScreenSize|uiMode"
+            android:exported="false"
+            android:label="@string/naskah_title"
+            android:windowSoftInputMode="adjustResize|stateHidden" />
+
+        <activity
             android:name=".EditorActivity"
             android:configChanges="orientation|screenSize|keyboardHidden|smallestScreenSize|uiMode"
             android:exported="false"
