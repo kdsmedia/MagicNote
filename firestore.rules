@@ -58,14 +58,20 @@ service cloud.firestore {
       allow create: if isAdmin() || (
         owns(uid) &&
         request.resource.data.keys().hasOnly([
-          'uid', 'email', 'displayName', 'photoURL', 'isAnonymous', 'lastSeenAt'
-        ])
+          'uid', 'email', 'displayName', 'photoUrl', 'photoURL',
+          'isAnonymous', 'lastSeenAt'
+        ]) &&
+        (!request.resource.data.keys().hasAny(['uid']) ||
+          request.resource.data.uid == uid)
       );
       allow update: if isAdmin() || (
         owns(uid) &&
         request.resource.data.diff(resource.data).affectedKeys().hasOnly([
-          'email', 'displayName', 'photoURL', 'isAnonymous', 'lastSeenAt'
-        ])
+          'uid', 'email', 'displayName', 'photoUrl', 'photoURL',
+          'isAnonymous', 'lastSeenAt'
+        ]) &&
+        (!request.resource.data.keys().hasAny(['uid']) ||
+          request.resource.data.uid == uid)
       );
       allow delete: if isAdmin() || owns(uid);
 
