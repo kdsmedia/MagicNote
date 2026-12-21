@@ -4,6 +4,7 @@ import android.content.DialogInterface
 import android.content.res.ColorStateList
 import android.os.Bundle
 import android.text.InputType
+import android.util.Log
 import android.view.View
 import android.widget.CheckBox
 import android.widget.EditText
@@ -417,23 +418,34 @@ class AdminActivity : AppCompatActivity() {
                     toast(getString(R.string.admin_alto_key_invalid))
                     return@setOnClickListener
                 }
-                if (existing == null) {
-                    config.keys.add(
-                        AdminAltoKey(
-                            id = UUID.randomUUID().toString(),
-                            label = label,
-                            key = value,
-                            active = activeInput.isChecked
-                        )
-                    )
-                } else {
-                    existing.label = label
-                    existing.key = value
-                    existing.active = activeInput.isChecked
+                try {
+                    if (existing == null) {
+                        val keys = config.keys.toMutableList().apply {
+                            add(
+                                AdminAltoKey(
+                                    id = UUID.randomUUID().toString(),
+                                    label = label,
+                                    key = value,
+                                    active = activeInput.isChecked
+                                )
+                            )
+                        }
+                        altoConfig = config.copy(keys = keys)
+                    } else {
+                        existing.label = label
+                        existing.key = value
+                        existing.active = activeInput.isChecked
+                    }
+                    markAltoUnsaved()
+                    renderAltoKeys()
+                    dialog.dismiss()
+                } catch (error: Exception) {
+                    Log.e("AdminActivity", "Gagal menambahkan kunci ALTO", error)
+                    toast(getString(
+                        R.string.admin_action_failed,
+                        error.message ?: getString(R.string.update_failed)
+                    ))
                 }
-                markAltoUnsaved()
-                renderAltoKeys()
-                dialog.dismiss()
             }
         }
         dialog.show()
@@ -467,6 +479,7 @@ class AdminActivity : AppCompatActivity() {
                 withContext(Dispatchers.IO) { AdminStore.saveAlto(config) }
                 binding.altoStatus.text = getString(R.string.admin_alto_saved)
             } catch (error: Exception) {
+                Log.e("AdminActivity", "Gagal menyimpan konfigurasi ALTO", error)
                 binding.altoStatus.text = getString(
                     R.string.admin_action_failed,
                     error.message ?: getString(R.string.update_failed)

@@ -122,7 +122,7 @@ object AdminStore {
                     "enabled" to config.enabled,
                     "model" to config.model.trim().ifBlank { DEFAULT_MODEL },
                     "systemPrompt" to config.systemPrompt.trim(),
-                    "keys" to config.keys.map { key ->
+                    "keys" to config.keys.toList().map { key ->
                         mapOf(
                             "id" to key.id,
                             "label" to key.label.trim(),
