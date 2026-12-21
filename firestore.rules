@@ -15,7 +15,20 @@ service cloud.firestore {
 
     match /users/{uid} {
       allow read: if isAdmin() || owns(uid);
-      allow create, update: if owns(uid) || isAdmin();
+      // Owners may maintain profile metadata, but only admins may change
+      // disabled/dataDeletedAt or other administrative fields.
+      allow create: if isAdmin() || (
+        owns(uid) &&
+        request.resource.data.keys().hasOnly([
+          'email', 'displayName', 'photoUrl', 'lastSeenAt', 'noteCount', 'createdAt'
+        ])
+      );
+      allow update: if isAdmin() || (
+        owns(uid) &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'email', 'displayName', 'photoUrl', 'lastSeenAt', 'noteCount', 'createdAt'
+        ])
+      );
       allow delete: if isAdmin();
 
       match /notes/{noteId} {

@@ -77,7 +77,8 @@ class RichTextTest {
     @Test
     fun roundTripsImages() {
         val bitmap = Bitmap.createBitmap(24, 24, Bitmap.Config.ARGB_8888)
-        val file = File(context.cacheDir, "rich-text-image.jpg")
+        val images = File(context.filesDir, "images").apply { mkdirs() }
+        val file = File(images, "rich-text-image.jpg")
         FileOutputStream(file).use { bitmap.compress(Bitmap.CompressFormat.JPEG, 80, it) }
 
         val text = SpannableStringBuilder("\uFFFC")
@@ -93,6 +94,16 @@ class RichTextTest {
 
         assertEquals("\uFFFC", decoded.toString())
         assertTrue(decoded.getSpans(0, 1, ImageSpan::class.java).isNotEmpty())
+    }
+
+    @Test
+    fun dropsUnsafeLinksAndExternalImagePaths() {
+        val decoded = RichText.decode(
+            context,
+            """{"version":1,"runs":[{"type":"text","text":"Klik","link":"javascript:alert(1)"},{"type":"image","path":"/etc/passwd"}]}"""
+        )
+        assertTrue(decoded.getSpans(0, decoded.length, URLSpan::class.java).isEmpty())
+        assertTrue(decoded.getSpans(0, decoded.length, ImageSpan::class.java).isNotEmpty())
     }
 
     @Test

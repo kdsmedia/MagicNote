@@ -1,9 +1,15 @@
 package com.altomedia.magicnotes.util
 
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34])
 class AltoAssistantTest {
     private val systemPrompt = "Kamu adalah ALTO."
 
@@ -83,6 +89,27 @@ class AltoAssistantTest {
         assertTrue(prompt.contains("SCENE 001"))
         assertTrue(prompt.contains("Thriller"))
         assertTrue(prompt.contains("kontinuitas"))
+    }
+
+    @Test
+    fun geminiResponseRejectsTruncatedAndBlockedOutput() {
+        val truncated = """{"candidates":[{"finishReason":"MAX_TOKENS","content":{"parts":[{"text":"awal"}]}}]}"""
+        val blocked = """{"candidates":[{"finishReason":"SAFETY","content":{"parts":[{"text":""}]}}]}"""
+        val valid = """{"candidates":[{"finishReason":"STOP","content":{"parts":[{"text":"lengkap"}]}}]}"""
+
+        try {
+            AltoAssistant.parseGeminiResponse(truncated)
+            throw AssertionError("MAX_TOKENS should fail")
+        } catch (error: AltoException) {
+            assertTrue(error.message.orEmpty().contains("terpotong"))
+        }
+        try {
+            AltoAssistant.parseGeminiResponse(blocked)
+            throw AssertionError("SAFETY should fail")
+        } catch (error: AltoException) {
+            assertTrue(error.message.orEmpty().contains("keamanan"))
+        }
+        assertEquals("lengkap", AltoAssistant.parseGeminiResponse(valid))
     }
 
     @Test

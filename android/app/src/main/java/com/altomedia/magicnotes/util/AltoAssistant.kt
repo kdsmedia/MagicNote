@@ -8,6 +8,7 @@ import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
 import java.net.URLEncoder
+import java.util.Locale
 
 enum class AltoMode {
     CONTINUE,
@@ -324,18 +325,37 @@ object AltoAssistant {
                 )
             }
 
-            val text = JSONObject(response)
-                .getJSONArray("candidates")
-                .getJSONObject(0)
-                .getJSONObject("content")
-                .getJSONArray("parts")
-                .getJSONObject(0)
-                .optString("text")
-                .trim()
-            if (text.isBlank()) throw AltoException("ALTO tidak mengembalikan teks.")
-            return text
+            return parseGeminiResponse(response)
         } finally {
             connection.disconnect()
         }
+    }
+
+    internal fun parseGeminiResponse(response: String): String {
+        val candidate = try {
+            JSONObject(response).getJSONArray("candidates").getJSONObject(0)
+        } catch (error: Exception) {
+            null
+        } ?: throw AltoException("ALTO tidak mengembalikan kandidat jawaban.")
+
+        val finishReason = candidate.optString("finishReason").uppercase(Locale.ROOT)
+        val text = candidate
+            .optJSONObject("content")
+            ?.optJSONArray("parts")
+            ?.optJSONObject(0)
+            ?.optString("text")
+            ?.trim()
+            .orEmpty()
+
+        if (finishReason == "MAX_TOKENS") {
+            throw AltoException("Hasil ALTO terpotong karena terlalu panjang. Coba ringkas catatan.")
+        }
+        if (finishReason == "SAFETY" || finishReason == "BLOCKLIST" ||
+            finishReason == "PROHIBITED_CONTENT" || finishReason == "SPII"
+        ) {
+            throw AltoException("Permintaan diblokir oleh filter keamanan Gemini.")
+        }
+        if (text.isBlank()) throw AltoException("ALTO tidak mengembalikan teks.")
+        return text
     }
 }

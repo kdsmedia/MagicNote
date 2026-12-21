@@ -1,10 +1,10 @@
 {
-  "versionCode": 14,
-  "versionName": "1.4.0",
-  "apkUrl": "https://raw.githubusercontent.com/kdsmedia/MagicNote/main/ALTOMEDIA/MagicNote-1.4.0.apk",
-  "sha256": "e0d8f4944f0d8197ff9f4bf76fa6af3f04cfbdb0ff4cd9df8f461054a834f91f",
-  "size": 52698042,
-  "changelog": "MagicNaskah: studio naskah film AI native Android dengan login Google yang sama, plus LIRIK, logout admin, dan tanpa Firebase Storage.",
+  "versionCode": 15,
+  "versionName": "1.4.1",
+  "apkUrl": "https://raw.githubusercontent.com/kdsmedia/MagicNote/main/ALTOMEDIA/MagicNote-1.4.1.apk",
+  "sha256": "0fb60880acfd6f1b5f29dfe4717956f45ac3ea6c7c08d8f932c4c2382905df1f",
+  "size": 52698050,
+  "changelog": "Audit menyeluruh: perbaikan keamanan Firestore, kunci aplikasi untuk widget/pengingat, link bisa diketuk, LIRIK mengganti seluruh catatan, validasi link/gambar, dan penanganan error OTA/ALTO/Naskah.",
   "mandatory": false,
-  "apkUrlFallback": "https://github.com/kdsmedia/MagicNote/releases/download/v1.4.0/MagicNote-1.4.0.apk"
+  "apkUrlFallback": "https://github.com/kdsmedia/MagicNote/releases/download/v1.4.1/MagicNote-1.4.1.apk"
 }

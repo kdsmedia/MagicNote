@@ -41,6 +41,7 @@ class NaskahActivity : AppCompatActivity() {
     private var pendingDownload = ""
     private var pendingSignInAction: (() -> Unit)? = null
     private var authBusy = false
+    private var signInDialogShowing = false
 
     private val durationLabels = arrayOf("3 menit", "5 menit", "10 menit", "15 menit", "30 menit")
     private val durationValues = intArrayOf(3, 5, 10, 15, 30)
@@ -72,6 +73,7 @@ class NaskahActivity : AppCompatActivity() {
         ActivityResultContracts.CreateDocument("text/plain")
     ) { uri ->
         if (uri == null) return@registerForActivityResult
+        if (pendingDownload.isBlank()) return@registerForActivityResult
         try {
             contentResolver.openOutputStream(uri)?.bufferedWriter(Charsets.UTF_8)?.use {
                 it.write(pendingDownload)
@@ -128,7 +130,10 @@ class NaskahActivity : AppCompatActivity() {
         binding.naskahAuthStatus.text = if (user == null) {
             getString(R.string.naskah_login_hint)
         } else {
-            getString(R.string.naskah_signed_in, user.email ?: user.displayName.orEmpty())
+            getString(
+                R.string.naskah_signed_in,
+                user.email ?: user.displayName ?: user.uid
+            )
         }
     }
 
@@ -150,17 +155,21 @@ class NaskahActivity : AppCompatActivity() {
             action()
             return
         }
-        if (authBusy) return
+        if (authBusy || signInDialogShowing) return
         pendingSignInAction = action
         showSignInDialog()
     }
 
     private fun showSignInDialog() {
+        if (signInDialogShowing) return
+        signInDialogShowing = true
         val view = layoutInflater.inflate(R.layout.dialog_google_sign_in, null)
         val dialog = MaterialAlertDialogBuilder(this)
             .setView(view)
-            .setNegativeButton(R.string.cancel, null)
+            .setNegativeButton(R.string.cancel) { _, _ -> pendingSignInAction = null }
+            .setOnCancelListener { pendingSignInAction = null }
             .create()
+        dialog.setOnDismissListener { signInDialogShowing = false }
         view.findViewById<SignInButton>(R.id.googleSignInButton).apply {
             setSize(SignInButton.SIZE_STANDARD)
             setColorScheme(SignInButton.COLOR_LIGHT)
@@ -184,9 +193,11 @@ class NaskahActivity : AppCompatActivity() {
                 pendingSignInAction = null
                 action?.invoke()
             } catch (error: AccountDisabledException) {
+                pendingSignInAction = null
                 AuthManager.signOut()
                 toast(getString(R.string.cloud_account_disabled))
             } catch (error: Exception) {
+                pendingSignInAction = null
                 toast(AuthManager.message(error))
             } finally {
                 authBusy = false
@@ -205,6 +216,7 @@ class NaskahActivity : AppCompatActivity() {
         lifecycleScope.launch {
             try {
                 val script = withContext(Dispatchers.IO) {
+                    CloudStore.ensureProfile(database)
                     AltoAssistant.generateNaskah(idea, duration, genre, style)
                 }
                 if (isFinishing || isDestroyed) return@launch
@@ -216,15 +228,21 @@ class NaskahActivity : AppCompatActivity() {
                 binding.naskahStatus.text = getString(R.string.naskah_success)
             } catch (error: AccountDisabledException) {
                 AuthManager.signOut()
-                updateAuthStatus()
-                binding.naskahStatus.text = getString(R.string.cloud_account_disabled)
+                if (!isFinishing && !isDestroyed) {
+                    updateAuthStatus()
+                    binding.naskahStatus.text = getString(R.string.cloud_account_disabled)
+                }
             } catch (error: Exception) {
-                val message = error.message ?: getString(R.string.update_failed)
-                binding.naskahStatus.text = getString(R.string.naskah_failed, message)
-                toast(getString(R.string.naskah_failed, message))
+                if (!isFinishing && !isDestroyed) {
+                    val message = error.message ?: getString(R.string.update_failed)
+                    binding.naskahStatus.text = getString(R.string.naskah_failed, message)
+                    toast(getString(R.string.naskah_failed, message))
+                }
             } finally {
-                binding.naskahProgress.isVisible = false
-                binding.naskahGenerate.isEnabled = true
+                if (!isFinishing && !isDestroyed) {
+                    binding.naskahProgress.isVisible = false
+                    binding.naskahGenerate.isEnabled = true
+                }
             }
         }
     }
@@ -256,8 +274,12 @@ class NaskahActivity : AppCompatActivity() {
             folder = "Naskah",
             tags = "naskah,film"
         )
-        database.insert(note)
-        toast(getString(R.string.naskah_saved))
+        try {
+            database.insert(note)
+            toast(getString(R.string.naskah_saved))
+        } catch (error: Exception) {
+            toast(getString(R.string.save_failed))
+        }
     }
 
     private fun downloadScript() {

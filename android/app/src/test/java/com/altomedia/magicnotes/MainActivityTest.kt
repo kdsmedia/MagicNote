@@ -7,6 +7,7 @@ import androidx.core.view.isVisible
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import com.altomedia.magicnotes.data.NoteDatabase
+import com.altomedia.magicnotes.util.AppLock
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -26,6 +27,7 @@ class MainActivityTest {
     @Before
     fun setUp() {
         context = ApplicationProvider.getApplicationContext()
+        AppLock.setEnabled(context, false)
         context.deleteDatabase("magicnote.db")
     }
 
@@ -72,6 +74,38 @@ class MainActivityTest {
                 assertTrue(
                     item.findViewById<View>(R.id.btn_pin).visibility == View.GONE
                 )
+            }
+        }
+    }
+
+    @Test
+    fun opensRequestedNoteFromWidgetIntent() {
+        val database = NoteDatabase(context)
+        val now = System.currentTimeMillis()
+        database.insert(
+            com.altomedia.magicnotes.data.Note(
+                id = "widget-note",
+                title = "Dari widget",
+                contentJson = "{\"version\":1,\"runs\":[]}",
+                plainText = "Isi",
+                bgColor = "cream",
+                bgPattern = "lines",
+                font = "lora",
+                pinned = false,
+                createdAt = now,
+                updatedAt = now
+            )
+        )
+        database.close()
+
+        val intent = android.content.Intent(context, MainActivity::class.java)
+            .putExtra(MainActivity.EXTRA_OPEN_NOTE, "widget-note")
+        ActivityScenario.launch<MainActivity>(intent).use { scenario ->
+            scenario.onActivity { activity ->
+                val next = Shadows.shadowOf(activity).nextStartedActivity
+                assertNotNull(next)
+                assertEquals(EditorActivity::class.java.name, next.component?.className)
+                assertEquals("widget-note", next.getStringExtra(EditorActivity.EXTRA_NOTE_ID))
             }
         }
     }

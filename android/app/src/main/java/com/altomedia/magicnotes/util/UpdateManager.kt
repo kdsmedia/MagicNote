@@ -138,7 +138,7 @@ object UpdateManager {
 
         val directory = File(context.cacheDir, UPDATE_DIR).apply { mkdirs() }
         directory.listFiles()?.forEach { it.delete() }
-        val target = File(directory, "MagicNote-${info.versionName}.apk")
+        val target = File(directory, "MagicNote-${safeFileName(info.versionName)}.apk")
 
         val connection = (URL(url).openConnection() as HttpURLConnection).apply {
             connectTimeout = TIMEOUT_MS
@@ -288,6 +288,9 @@ object UpdateManager {
 
         return signatures.map { sha256(it.toByteArray()) }
     }
+
+    private fun safeFileName(value: String): String =
+        value.replace(Regex("[^A-Za-z0-9._-]"), "_").take(64).ifBlank { "update" }
 
     private fun isAllowedUrl(value: String, hosts: Set<String>): Boolean {
         return try {

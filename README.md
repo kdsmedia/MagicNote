@@ -10,7 +10,7 @@ Aplikasi Android **bukan WebView**. Seluruh layar, editor, penyimpanan, dan eksp
 | --- | --- |
 | Nama aplikasi | **MagicNote** |
 | Package / applicationId | `com.altomedia.magicnotes` |
-| Version | `1.4.0` (versionCode `14`) |
+| Version | `1.4.1` (versionCode `15`) |
 | Android minimum | API 23 (Android 6) |
 | Android target / compile | API 36 (Android 16) |
 | Keystore | `android/keystore/ALTOMEDIA.jks` |
@@ -50,7 +50,7 @@ File keystore `android/keystore/ALTOMEDIA.jks` disimpan di repository ini atas p
 - Ganti background kertas: 8 warna dan 4 motif (garis, kotak, titik, polos).
 - Ganti font catatan: Lora, tulisan tangan, Poppins, Nunito, Merriweather, dan mesin tik.
 - Warnai teks dengan 14 pilihan warna, plus tebal, miring, garis bawah, dan coret.
-- Sisipkan link dengan teks tampilan sendiri.
+- Sisipkan link dengan teks tampilan sendiri; link bisa diketuk untuk membuka browser/aplikasi terkait.
 - Sisipkan foto dari galeri. Gambar diperkecil otomatis agar hemat penyimpanan.
 - Sisipkan tanggal hari ini ke dalam catatan.
 - Ekspor catatan ke TXT, Markdown, HTML, PDF, atau Word (.doc) lewat pemilih file Android (SAF), plus bagikan lewat aplikasi lain.
@@ -104,8 +104,8 @@ Hasil build:
 
 Artefak rilis:
 
-- `ALTOMEDIA/MagicNote-1.4.0.apk` — APK OTA utama yang ditandatangani (di-commit dengan `git add -f`).
-- GitHub Release `v1.4.0` — asset `MagicNote-1.4.0.apk` sebagai URL cadangan dan `MagicNote-1.4.0.aab` untuk Play Store.
+- `ALTOMEDIA/MagicNote-1.4.1.apk` — APK OTA utama yang ditandatangani (di-commit dengan `git add -f`).
+- GitHub Release `v1.4.1` — asset `MagicNote-1.4.1.apk` sebagai URL cadangan dan `MagicNote-1.4.1.aab` untuk Play Store.
 - `ALTOMEDIA/latest.json` — metadata pembaruan, termasuk URL APK utama dan cadangan.
 - `ALTOMEDIA/SHA256SUMS.txt` — checksum APK OTA.
 - `dist/SHA256SUMS.txt` — checksum AAB.
@@ -200,7 +200,7 @@ Fitur panel:
 - **Hapus profil & nonaktifkan**: mengosongkan metadata profil dan menonaktifkan akun. Catatan lokal pengguna tidak terhapus.
 - **ALTO · Kunci Gemini**: tambah, edit, hapus, aktifkan/nonaktifkan kunci; atur model dan system prompt.
 
-Aturan Firestore membatasi tulis ke email admin. Panel statis tetap bukan pengganti otorisasi server untuk operasi Admin SDK; untuk menghapus akun Auth, gunakan Cloud Functions. Firebase Storage tidak dipakai.
+Aturan Firestore membatasi tulis ke email admin; pemilik profil hanya boleh memperbarui metadata profilnya sendiri dan tidak bisa mengubah status nonaktif. Panel statis tetap bukan pengganti otorisasi server untuk operasi Admin SDK; untuk menghapus akun Auth, gunakan Cloud Functions. Firebase Storage tidak dipakai.
 
 Jalankan test native:
 
@@ -209,7 +209,7 @@ cd android
 ./gradlew testDebugUnitTest
 ```
 
-Test mencakup penyimpanan SQLite, folder/tag, Sampah, pengingat, preferensi kunci aplikasi, backup/restore, parser metadata OTA, checksum SHA-256, catatan sangat panjang, serialisasi rich text termasuk blok kode, sisip link, sisip gambar, autosave, dan pembuatan catatan dari halaman awal.
+Test mencakup penyimpanan SQLite, folder/tag, Sampah, pengingat, preferensi kunci aplikasi, backup/restore, parser metadata OTA, checksum SHA-256, catatan sangat panjang, serialisasi rich text termasuk blok kode, validasi link/gambar, sisip link, sisip gambar, autosave, penggantian lirik, pembukaan catatan dari widget, dan pembuatan catatan dari halaman awal. 57 test berjalan tanpa kegagalan.
 
 Verifikasi tanda tangan:
 

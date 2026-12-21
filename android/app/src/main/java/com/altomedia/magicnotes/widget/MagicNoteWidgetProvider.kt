@@ -8,7 +8,6 @@ import android.content.Context
 import android.content.Intent
 import android.view.View
 import android.widget.RemoteViews
-import com.altomedia.magicnotes.EditorActivity
 import com.altomedia.magicnotes.MainActivity
 import com.altomedia.magicnotes.R
 import com.altomedia.magicnotes.data.NoteDatabase
@@ -66,8 +65,9 @@ class MagicNoteWidgetProvider : AppWidgetProvider() {
                         rowId,
                         note.title.ifBlank { context.getString(R.string.untitled) }
                     )
-                    val intent = Intent(context, EditorActivity::class.java)
-                        .putExtra(EditorActivity.EXTRA_NOTE_ID, note.id)
+                    val intent = Intent(context, MainActivity::class.java)
+                        .putExtra(MainActivity.EXTRA_OPEN_NOTE, note.id)
+                        .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
                     views.setOnClickPendingIntent(
                         rowId,
                         PendingIntent.getActivity(

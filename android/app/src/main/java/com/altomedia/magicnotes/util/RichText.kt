@@ -25,6 +25,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
 import java.io.FileOutputStream
+import java.util.Locale
 import java.util.UUID
 
 object RichText {
@@ -133,8 +134,8 @@ object RichText {
                 builder.setSpan(ForegroundColorSpan(run.optInt("color")), start, end, FLAGS)
             }
 
-            val link = run.optString("link", "")
-            if (link.isNotBlank()) {
+            val link = safeLink(run.optString("link", ""))
+            if (link != null) {
                 builder.setSpan(URLSpan(link), start, end, FLAGS)
                 if (!run.has("color")) {
                     builder.setSpan(ForegroundColorSpan(LINK_COLOR), start, end, FLAGS)
@@ -349,8 +350,29 @@ object RichText {
         return Bitmap.createScaledBitmap(bitmap, width, height, true)
     }
 
+    private fun safeLink(raw: String): String? {
+        if (raw.isBlank()) return null
+        val uri = try {
+            Uri.parse(raw)
+        } catch (error: Exception) {
+            return null
+        }
+        val scheme = uri.scheme?.lowercase(Locale.ROOT) ?: return null
+        if (scheme !in setOf("http", "https", "mailto", "tel")) return null
+        if ((scheme == "http" || scheme == "https") && uri.host.isNullOrBlank()) return null
+        return raw
+    }
+
     private fun imageDrawable(context: Context, path: String): Drawable {
-        val file = File(path)
+        val file = try {
+            File(path).canonicalFile
+        } catch (error: Exception) {
+            return placeholder(context)
+        }
+        val imageRoot = File(context.filesDir, "images").canonicalFile
+        if (!file.path.startsWith(imageRoot.path + File.separator)) {
+            return placeholder(context)
+        }
         if (!file.exists() || file.length() == 0L) return placeholder(context)
 
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }

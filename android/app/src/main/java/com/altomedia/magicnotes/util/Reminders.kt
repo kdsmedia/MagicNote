@@ -11,7 +11,7 @@ import androidx.work.ExistingWorkPolicy
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.workDataOf
-import com.altomedia.magicnotes.EditorActivity
+import com.altomedia.magicnotes.MainActivity
 import com.altomedia.magicnotes.R
 import com.altomedia.magicnotes.data.Note
 import java.util.concurrent.TimeUnit
@@ -58,9 +58,13 @@ object Reminders {
 
     fun show(context: Context, note: Note) {
         ensureChannel(context)
-        val intent = Intent(context, EditorActivity::class.java)
-            .putExtra(EditorActivity.EXTRA_NOTE_ID, note.id)
-            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+        val intent = Intent(context, MainActivity::class.java)
+            .putExtra(MainActivity.EXTRA_OPEN_NOTE, note.id)
+            .addFlags(
+                Intent.FLAG_ACTIVITY_NEW_TASK or
+                    Intent.FLAG_ACTIVITY_CLEAR_TOP or
+                    Intent.FLAG_ACTIVITY_SINGLE_TOP
+            )
         val pending = PendingIntent.getActivity(
             context,
             note.id.hashCode(),
@@ -77,6 +81,7 @@ object Reminders {
             .setStyle(NotificationCompat.BigTextStyle().bigText(body.take(500)))
             .setContentIntent(pending)
             .setAutoCancel(true)
+            .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)
             .build()
         val manager = context.getSystemService(NotificationManager::class.java) ?: return

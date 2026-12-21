@@ -48,10 +48,13 @@ import com.altomedia.magicnotes.data.NoteDatabase
 import com.altomedia.magicnotes.databinding.ActivityEditorBinding
 import com.altomedia.magicnotes.databinding.DialogFindReplaceBinding
 import com.altomedia.magicnotes.databinding.DialogLinkBinding
+import com.altomedia.magicnotes.util.AccountDisabledException
 import com.altomedia.magicnotes.util.AltoAssistant
 import com.altomedia.magicnotes.util.AltoException
 import com.altomedia.magicnotes.util.AltoMode
+import com.altomedia.magicnotes.util.AuthManager
 import com.altomedia.magicnotes.util.CloudStore
+import com.altomedia.magicnotes.util.EditorLinkMovementMethod
 import com.altomedia.magicnotes.util.NoteFonts
 import com.altomedia.magicnotes.util.NoteImageExporter
 import com.altomedia.magicnotes.util.NoteStats
@@ -228,6 +231,7 @@ class EditorActivity : AppCompatActivity() {
     }
 
     private fun setupToolbar() {
+        binding.editor.movementMethod = EditorLinkMovementMethod()
         binding.btnBold.setTypeface(null, Typeface.BOLD)
         binding.btnItalic.setTypeface(null, Typeface.ITALIC)
         binding.btnUnderline.paintFlags =
@@ -392,6 +396,7 @@ class EditorActivity : AppCompatActivity() {
         lifecycleScope.launch {
             try {
                 val result = withContext(Dispatchers.IO) {
+                    CloudStore.ensureProfile(database)
                     AltoAssistant.assist(
                         this@EditorActivity,
                         mode,
@@ -406,6 +411,12 @@ class EditorActivity : AppCompatActivity() {
                 if (isFinishing || isDestroyed) return@launch
                 progress.dismiss()
                 applyAltoResult(mode, result)
+            } catch (error: AccountDisabledException) {
+                AuthManager.signOut()
+                if (!isFinishing && !isDestroyed) {
+                    progress.dismiss()
+                    toast(getString(R.string.cloud_account_disabled))
+                }
             } catch (error: Exception) {
                 if (!isFinishing && !isDestroyed) {
                     progress.dismiss()
@@ -459,7 +470,13 @@ class EditorActivity : AppCompatActivity() {
             .setNeutralButton(R.string.alto_copy) { _, _ -> copyAltoResult(result) }
             .setPositiveButton(
                 if (replace) R.string.alto_replace else R.string.alto_insert
-            ) { _, _ -> insertAltoResult(result, replace) }
+            ) { _, _ ->
+                insertAltoResult(
+                    result,
+                    replace = replace,
+                    replaceAll = mode == AltoMode.LYRICS
+                )
+            }
             .show()
     }
 
@@ -469,15 +486,19 @@ class EditorActivity : AppCompatActivity() {
         toast(getString(R.string.alto_copied))
     }
 
-    private fun insertAltoResult(result: String, replace: Boolean) {
+    internal fun insertAltoResult(
+        result: String,
+        replace: Boolean,
+        replaceAll: Boolean = false
+    ) {
         val start = binding.editor.selectionStart.coerceAtLeast(0)
         val end = binding.editor.selectionEnd.coerceAtLeast(0)
-        if (replace && start != end) {
-            binding.editor.text.replace(minOf(start, end), maxOf(start, end), result)
-        } else if (replace) {
-            binding.editor.setText(result)
-        } else {
-            binding.editor.text.insert(start, result)
+        when {
+            replaceAll -> binding.editor.setText(result)
+            replace && start != end ->
+                binding.editor.text.replace(minOf(start, end), maxOf(start, end), result)
+            replace -> binding.editor.setText(result)
+            else -> binding.editor.text.insert(start, result)
         }
         binding.editor.setSelection(binding.editor.length())
         scheduleSave()
@@ -1211,7 +1232,9 @@ class EditorActivity : AppCompatActivity() {
             return
         }
         try {
-            contentResolver.openOutputStream(uri)?.use { it.write(bytes) }
+            val output = contentResolver.openOutputStream(uri)
+                ?: throw IllegalStateException("Tidak dapat membuka file.")
+            output.use { it.write(bytes) }
             toast(getString(successRes))
         } catch (error: Exception) {
             toast(getString(R.string.export_failed))

@@ -113,6 +113,28 @@ class EditorActivityTest {
     }
 
     @Test
+    fun lyricsReplaceWholeNoteEvenWhenTextIsSelected() {
+        val intent = Intent(context, EditorActivity::class.java)
+            .putExtra(EditorActivity.EXTRA_NOTE_ID, note.id)
+
+        ActivityScenario.launch<EditorActivity>(intent).use { scenario ->
+            scenario.onActivity { activity ->
+                val editor = activity.findViewById<EditText>(R.id.editor)
+                editor.setText("Isi lama yang tidak boleh tersisa")
+                editor.setSelection(0, 4)
+
+                activity.insertAltoResult(
+                    result = "[Verse 1]\nLirik baru",
+                    replace = true,
+                    replaceAll = true
+                )
+
+                assertEquals("[Verse 1]\nLirik baru", editor.text.toString())
+            }
+        }
+    }
+
+    @Test
     fun loadsExistingContent() {
         note.title = "Catatan lama"
         note.contentJson =

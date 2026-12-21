@@ -68,6 +68,7 @@ class MainActivity : AppCompatActivity() {
     private var filterValue = ""
     private var sort = NoteDatabase.SORT_UPDATED_DESC
     private var unlocked = false
+    private var lockPromptShowing = false
     private var intentHandled = false
     private var updateCheckInProgress = false
     private var pendingUpdate: UpdateInfo? = null
@@ -89,9 +90,9 @@ class MainActivity : AppCompatActivity() {
     ) { uri ->
         if (uri == null) return@registerForActivityResult
         try {
-            contentResolver.openOutputStream(uri)?.use { output ->
-                BackupManager.backup(this, database, output)
-            }
+            val output = contentResolver.openOutputStream(uri)
+                ?: throw IllegalStateException("Tidak dapat membuka file.")
+            output.use { BackupManager.backup(this, database, it) }
             toast(getString(R.string.backup_success))
         } catch (error: Exception) {
             toast(getString(R.string.backup_failed))
@@ -108,9 +109,9 @@ class MainActivity : AppCompatActivity() {
             .setNegativeButton(R.string.cancel, null)
             .setPositiveButton(R.string.restore) { _, _ ->
                 try {
-                    val count = contentResolver.openInputStream(uri)?.use { input ->
-                        BackupManager.restore(this, database, input)
-                    } ?: 0
+                    val input = contentResolver.openInputStream(uri)
+                        ?: throw IllegalStateException("Tidak dapat membuka file.")
+                    val count = input.use { BackupManager.restore(this, database, it) }
                     loadNotes()
                     toast(getString(R.string.restore_success, count))
                 } catch (error: Exception) {
@@ -148,6 +149,12 @@ class MainActivity : AppCompatActivity() {
     private fun handleIntent(intent: Intent?) {
         if (intent == null || intentHandled) return
         when {
+            intent.getStringExtra(EXTRA_OPEN_NOTE) != null -> {
+                val noteId = intent.getStringExtra(EXTRA_OPEN_NOTE)
+                intentHandled = true
+                intent.removeExtra(EXTRA_OPEN_NOTE)
+                if (noteId != null) openEditor(noteId)
+            }
             intent.getBooleanExtra(EXTRA_NEW_NOTE, false) -> {
                 intentHandled = true
                 intent.removeExtra(EXTRA_NEW_NOTE)
@@ -175,15 +182,19 @@ class MainActivity : AppCompatActivity() {
             handleIntent(intent)
             return
         }
+        if (lockPromptShowing) return
+        lockPromptShowing = true
         AppLock.authenticate(
             this,
             onSuccess = {
+                lockPromptShowing = false
                 unlocked = true
                 handleIntent(intent)
                 maybeCheckForUpdates(false)
                 maybeAutoOpenAdminPanel()
             },
             onFailure = { message ->
+                lockPromptShowing = false
                 toast(message.ifBlank { getString(R.string.lock_failed) })
                 finish()
             }
@@ -192,9 +203,10 @@ class MainActivity : AppCompatActivity() {
 
     private fun setupBrand() {
         val brand = SpannableString(getString(R.string.brand))
+        val accentStart = brand.indexOf("Note").takeIf { it >= 0 } ?: 0
         brand.setSpan(
             ForegroundColorSpan(ContextCompat.getColor(this, R.color.magicnote_purple)),
-            5,
+            accentStart,
             brand.length,
             Spannable.SPAN_EXCLUSIVE_EXCLUSIVE
         )
@@ -402,7 +414,7 @@ class MainActivity : AppCompatActivity() {
         if (user == null) {
             actions += getString(R.string.sign_in_google) to { showGoogleSignInDialog() }
         } else {
-            actions += getString(R.string.account_signed_in, user.email ?: "") to {
+            actions += getString(R.string.account_signed_in, user.email ?: user.uid) to {
                 showAccountDialog()
             }
             if (AdminStore.isAdmin(user)) {
@@ -582,10 +594,7 @@ class MainActivity : AppCompatActivity() {
             return
         }
 
-        if (filter == Filter.TRASH) {
-            filter = Filter.ALL
-            filterValue = ""
-        }
+        leaveTrashForNewNote()
         val now = System.currentTimeMillis()
         val note = Note(
             id = UUID.randomUUID().toString(),
@@ -621,6 +630,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun createNoteFromTemplate(template: com.altomedia.magicnotes.util.NoteTemplate) {
+        leaveTrashForNewNote()
         val now = System.currentTimeMillis()
         val note = Note(
             id = UUID.randomUUID().toString(),
@@ -640,6 +650,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun createNoteFromShare(text: String, subject: String?) {
+        leaveTrashForNewNote()
         val now = System.currentTimeMillis()
         val title = subject?.trim()?.takeIf { it.isNotBlank() }
             ?: text.lineSequence().firstOrNull()?.trim()?.take(60).orEmpty()
@@ -684,10 +695,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun createNote() {
-        if (filter == Filter.TRASH) {
-            filter = Filter.ALL
-            filterValue = ""
-        }
+        leaveTrashForNewNote()
         val now = System.currentTimeMillis()
         val note = Note(
             id = UUID.randomUUID().toString(),
@@ -704,6 +712,13 @@ class MainActivity : AppCompatActivity() {
         )
         database.insert(note)
         openEditor(note.id)
+    }
+
+    private fun leaveTrashForNewNote() {
+        if (filter == Filter.TRASH) {
+            filter = Filter.ALL
+            filterValue = ""
+        }
     }
 
     private fun openNaskah() {
@@ -1007,6 +1022,10 @@ class MainActivity : AppCompatActivity() {
         super.onNewIntent(intent)
         setIntent(intent)
         intentHandled = false
+        if (AppLock.isEnabled(this) && !unlocked) {
+            promptUnlockIfNeeded()
+            return
+        }
         handleIntent(intent)
     }
 
@@ -1017,5 +1036,6 @@ class MainActivity : AppCompatActivity() {
 
     companion object {
         const val EXTRA_NEW_NOTE = "new_note"
+        const val EXTRA_OPEN_NOTE = "open_note"
     }
 }

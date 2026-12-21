@@ -8,7 +8,7 @@ MagicNote is a **native Android Kotlin note-taking app** with a static web versi
 
 - App name: `MagicNote`
 - Android package / applicationId: `com.altomedia.magicnotes`
-- Version: `1.4.0` (versionCode `14`)
+- Version: `1.4.1` (versionCode `15`)
 - Android minSdk `23`, targetSdk `36`, compileSdk `36` (Android 16)
 - Build: AGP `8.10.1`, Gradle `8.11.1`, build-tools `36.0.0`, JDK 17+
 - Release keystore: `android/keystore/ALTOMEDIA.jks`, alias `kdsmedia`, validity 10,000 days
@@ -36,6 +36,7 @@ MagicNote is a **native Android Kotlin note-taking app** with a static web versi
 - `android/app/src/main/java/com/altomedia/magicnotes/util/TextImport.kt` — `.txt`/`.md` import title/body normalization.
 - `android/app/src/main/java/com/altomedia/magicnotes/util/NoteStats.kt` — word, character, and reading-time counts.
 - `android/app/src/main/java/com/altomedia/magicnotes/util/TextSearch.kt` — plain-text find/replace matching.
+- `android/app/src/main/java/com/altomedia/magicnotes/util/EditorLinkMovementMethod.kt` — keeps cursor/selection editing while making URL spans tappable.
 - `android/app/src/main/java/com/altomedia/magicnotes/util/SearchHighlightSpan.kt` — temporary find-result highlight.
 - `android/app/src/main/java/com/altomedia/magicnotes/util/NoteImageExporter.kt` — renders a note to a 1080 px PNG.
 - `android/app/src/main/java/com/altomedia/magicnotes/widget/MagicNoteWidgetProvider.kt` — home-screen widget.
@@ -66,7 +67,7 @@ Outputs:
 - `android/app/build/outputs/apk/release/app-release.apk`
 - `android/app/build/outputs/bundle/release/app-release.aab`
 
-Tests use Robolectric and run on the JVM. They cover SQLite CRUD/search, folders/tags, trash, reminders, app-lock preference, backup/restore, OTA manifest parsing and SHA-256, very long notes, rich-text round trips including code style, links, images, autosave, live stats, text search, text import, PNG rendering, launching the editor from the home screen, ALTO prompt construction, and blocking non-admin access to `AdminActivity`. Add tests for behavior changes; do not rely only on compilation.
+Tests use Robolectric and run on the JVM. They cover SQLite CRUD/search, folders/tags, trash, reminders, app-lock preference, backup/restore, OTA manifest parsing and SHA-256, very long notes, rich-text round trips including code style, links, images, autosave, live stats, text search, text import, PNG rendering, launching the editor from the home screen, ALTO prompt construction, and blocking non-admin access to `AdminActivity`. Add tests for behavior changes; do not rely only on compilation. The 1.4.1 audit suite has 57 tests, all passing; lint has 0 errors.
 
 ## Secrets and ignored files
 
@@ -104,9 +105,9 @@ The release signing config reads `android/keystore.properties`. If that file is 
 - `RichText.encode()` converts an `Editable` into `{"version":1,"runs":[...]}`. Text runs store bold, italic, underline, strike, code, color, and link URL. Image runs store the file path.
 - Code style is serialized as `"code":true` and restored as `TypefaceSpan("monospace")` plus a soft background.
 - `RichText.encode()` uses `nextSpanTransition()` to walk style boundaries instead of checking every character; keep this when editing the serializer.
-- `RichText.decode()` rebuilds a `SpannableStringBuilder` with `StyleSpan`, `ForegroundColorSpan`, `UnderlineSpan`, `StrikethroughSpan`, `URLSpan`, and `ImageSpan`.
+- `RichText.decode()` rebuilds a `SpannableStringBuilder` with `StyleSpan`, `ForegroundColorSpan`, `UnderlineSpan`, `StrikethroughSpan`, `URLSpan`, and `ImageSpan`. It only restores `http`, `https`, `mailto`, and `tel` links and only loads images under `files/images/`, so a crafted backup cannot inject unsafe links or read arbitrary files.
 - Formatting actions use the current selection. If there is no selection, `targetRange()` applies the action to the word at the cursor; if there is no word, the UI asks the user to select text.
-- Link insertion replaces the selection with the display text and applies a `URLSpan`, link color, and underline. URL normalization accepts `http`, `https`, `mailto`, and `tel`; other schemes are rejected.
+- Link insertion replaces the selection with the display text and applies a `URLSpan`, link color, and underline. URL normalization accepts `http`, `https`, `mailto`, and `tel`; other schemes are rejected. `EditorLinkMovementMethod` opens tapped links without taking over normal cursor/selection touch handling.
 - Image insertion decodes with sampling, scales to at most 1024 px, saves JPEG, and inserts an `ImageSpan`. Guard the selection across the system image picker with `pendingImageSelection`.
 
 ### Autosave and lifecycle
@@ -138,13 +139,14 @@ The release signing config reads `android/keystore.properties`. If that file is 
 - Login is optional. Notes remain local SQLite; Firestore stores only the user profile and admin/ALTO configuration.
 - `CloudStore.ensureProfile()` writes `users/{uid}` and refuses disabled accounts. There is no Firebase Storage backup; local ZIP export/import remains in **Backup**.
 - `MainActivity.onResume()` syncs the profile in the background.
-- Firestore rules allow the owner and admin email `appsidhanie@gmail.com` (verified). Deploy with `firebase deploy --only firestore:rules`.
+- Firestore rules allow the owner and admin email `appsidhanie@gmail.com` (verified). Owners may update only profile metadata (`email`, `displayName`, `photoUrl`, `lastSeenAt`, `noteCount`, `createdAt`); `disabled` and other admin fields are admin-only. Deploy with `firebase deploy --only firestore:rules`.
 - Admin panel can disable a user or clear the profile. Deleting the Firebase Auth account itself requires Admin SDK/Cloud Functions.
+- Widget rows and reminder notifications route through `MainActivity` (`EXTRA_OPEN_NOTE`) so app lock/biometric authentication is enforced before opening a note.
 
 ### ALTO
 
 - The editor toolbar has **ALTO** and **LIRIK** buttons. `AltoMode` supports `CONTINUE`, `IMPROVE`, `SUMMARIZE`, `TITLE`, `TAGS`, `ASK`, and `LYRICS`.
-- LIRIK takes the note text plus BPM and genre, then asks Gemini for a complete song lyric using the embedded master example and strict rhyme/beat rules. The result preview replaces the note only after the user confirms.
+- LIRIK takes the note text plus BPM and genre, then asks Gemini for a complete song lyric using the embedded master example and strict rhyme/beat rules. The result preview replaces the whole note after the user confirms, even when text was selected.
 - MagicNaskah is a separate native activity (`NaskahActivity`) opened from the home header icon or **Lainnya → MagicNaskah**. It sends the idea, duration, genre, and visual style to `AltoAssistant.generateNaskah()` and renders a full screenplay. It never uses a WebView and never creates a second login; it calls `AuthManager` and `CloudStore.ensureProfile()` on the shared Firebase session.
 - ALTO sends title, note body (truncated to 12,000 chars), and selected text (truncated to 4,000 chars) to Gemini. Results are previewed; the user inserts, replaces, copies, or cancels.
 - `AltoAssistant` reads `config/alto` from Firestore. The document contains `enabled`, `model`, `systemPrompt`, and `keys` (`id`, `label`, `key`, `active`).
@@ -154,7 +156,7 @@ The release signing config reads `android/keystore.properties`. If that file is 
 
 ### OTA updates
 
-- `MainActivity` checks `https://raw.githubusercontent.com/kdsmedia/MagicNote/main/ALTOMEDIA/latest.json` on resume (throttled to 6 hours) and via **Cek pembaruan**. Release builds only; debug builds skip the automatic check so Robolectric tests do not hit the network.
+- `MainActivity` checks `https://raw.githubusercontent.com/kdsmedia/MagicNote/main/ALTOMEDIA/latest.json` on resume (throttled to 1 hour) and via **Cek pembaruan**. Release builds only; debug builds skip the automatic check so Robolectric tests do not hit the network.
 - `latest.json` must contain `versionCode`, `versionName`, `apkUrl`, `sha256`, `size`, `changelog`, and `mandatory`.
 - The app compares `versionCode`, shows **Update Aplikasi**, downloads from `apkUrl` and retries `apkUrlFallback` on failure, verifies exact size, SHA-256, and the APK signing certificate, then opens the Android installer through `FileProvider`.
 - Android always asks the user to confirm sideloaded APK installation; silent install is not possible without device-owner/root privileges.
