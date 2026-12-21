@@ -1,10 +1,10 @@
 {
-  "versionCode": 16,
-  "versionName": "1.4.2",
-  "apkUrl": "https://raw.githubusercontent.com/kdsmedia/MagicNote/main/ALTOMEDIA/MagicNote-1.4.2.apk",
-  "sha256": "2eef67119eb672b8170dc10a728410f64fdbcf0f1f4b8af235bb8b0cd8be0891",
-  "size": 52702273,
-  "changelog": "Audit 1.4.2: tombol Profil dan logout di halaman utama, perbaikan urutan buka catatan dari widget/pengingat, perbaikan keamanan Firestore, validasi link/gambar, dan penanganan error OTA/ALTO/Naskah.",
+  "versionCode": 17,
+  "versionName": "1.4.3",
+  "apkUrl": "https://raw.githubusercontent.com/kdsmedia/MagicNote/main/ALTOMEDIA/MagicNote-1.4.3.apk",
+  "sha256": "85636826a445c8ab4b6fdb15499ac2b2cc44a6fc9ccd1d13a7fb00a488d33fbc",
+  "size": 52791121,
+  "changelog": "MagicNaskah 1.4.3: studio naskah film AI dengan karakter, kostum, lokasi, dan properti terkunci; adegan 10 detik; dialog per karakter; beat episode; filter episode; riwayat proyek; salin/unduh .TXT; simpan ke Catatan; foto referensi pemeran.",
   "mandatory": false,
-  "apkUrlFallback": "https://github.com/kdsmedia/MagicNote/releases/download/v1.4.2/MagicNote-1.4.2.apk"
+  "apkUrlFallback": "https://github.com/kdsmedia/MagicNote/releases/download/v1.4.3/MagicNote-1.4.3.apk"
 }

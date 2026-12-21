@@ -18,7 +18,7 @@ MagicNote is a **native Android Kotlin note-taking app** with a static web versi
 
 - `android/app/src/main/java/com/altomedia/magicnotes/MainActivity.kt` — home list, search, filters, sort, select mode, trash, backup/restore, text import, share intent, app lock, Google sign-in dialog, admin auto-open.
 - `android/app/src/main/java/com/altomedia/magicnotes/EditorActivity.kt` — editor, toolbar, dialogs, autosave, reminders, voice/OCR, export, soft delete.
-- `android/app/src/main/java/com/altomedia/magicnotes/NaskahActivity.kt` — native MagicNaskah film-script studio: idea, duration, genre, visual style, Gemini generation, copy, save-as-note, and `.txt` export. Uses the same Google/Firebase session as the rest of the app; no WebView.
+- `android/app/src/main/java/com/altomedia/magicnotes/NaskahActivity.kt` — native MagicNaskah film-script studio: idea, duration, genre, visual style, cast names, custom dialogue language, cast reference photos, episode filter, copy, save-as-note, and `.txt` export. Uses the same Google/Firebase session as the rest of the app; no WebView.
 - `android/app/src/main/java/com/altomedia/magicnotes/AdminActivity.kt` — in-app admin panel: users, account status, logout, ALTO model/prompt/keys; admin-only.
 - `android/app/src/main/java/com/altomedia/magicnotes/NoteAdapter.kt` — RecyclerView adapter and note cards.
 - `android/app/src/main/java/com/altomedia/magicnotes/data/Note.kt` — note model.
@@ -43,7 +43,9 @@ MagicNote is a **native Android Kotlin note-taking app** with a static web versi
 - `android/app/src/main/java/com/altomedia/magicnotes/util/UpdateManager.kt` — OTA manifest, download, SHA-256/signature verification, installer.
 - `android/app/src/main/java/com/altomedia/magicnotes/util/AuthManager.kt` — Google Sign-In via Credential Manager and Firebase Authentication.
 - `android/app/src/main/java/com/altomedia/magicnotes/util/CloudStore.kt` — Firestore profile and disabled-account check. No Firebase Storage.
-- `android/app/src/main/java/com/altomedia/magicnotes/util/AltoAssistant.kt` — ALTO and MagicNaskah prompt builders, Firestore config/key rotation, Gemini REST client.
+- `android/app/src/main/java/com/altomedia/magicnotes/util/AltoAssistant.kt` — ALTO prompt builder, Firestore config/key rotation, Gemini REST client with JSON mode and inline images.
+- `android/app/src/main/java/com/altomedia/magicnotes/util/NaskahEngine.kt` — MagicNaskah story bible, episode/scene prompts, JSON normalization, continuity locks, and script formatting.
+- `android/app/src/main/java/com/altomedia/magicnotes/util/NaskahStyles.kt` — 31 visual-style presets and cinematography options.
 - `android/app/src/main/java/com/altomedia/magicnotes/util/AdminStore.kt` — admin email check, user listing, disable/clear profile, ALTO config read/write.
 - `ALTOMEDIA/latest.json` and `ALTOMEDIA/SHA256SUMS.txt` — OTA metadata. `ALTOMEDIA/MagicNote-*.apk` is the committed primary OTA payload; GitHub Release assets are the fallback and Play Store artifact.
 - `ALTOMEDIA/admin/index.html` — optional GitHub Pages admin panel backup: users, profile status, ALTO/Gemini keys. The primary panel is `AdminActivity`.
@@ -149,7 +151,9 @@ The release signing config reads `android/keystore.properties`. If that file is 
 
 - The editor toolbar has **ALTO** and **LIRIK** buttons. `AltoMode` supports `CONTINUE`, `IMPROVE`, `SUMMARIZE`, `TITLE`, `TAGS`, `ASK`, and `LYRICS`.
 - LIRIK takes the note text plus BPM and genre, then asks Gemini for a complete song lyric using the embedded master example and strict rhyme/beat rules. The result preview replaces the whole note after the user confirms, even when text was selected.
-- MagicNaskah is a separate native activity (`NaskahActivity`) opened from the home header icon or **Lainnya → MagicNaskah**. It sends the idea, duration, genre, and visual style to `AltoAssistant.generateNaskah()` and renders a full screenplay. It never uses a WebView and never creates a second login; it calls `AuthManager` and `CloudStore.ensureProfile()` on the shared Firebase session.
+- MagicNaskah is a separate native activity (`NaskahActivity`) opened from the home header icon or **Lainnya → MagicNaskah**. It sends the idea, duration, genre, visual style, cast names, custom dialogue language, and up to three cast reference photos to `NaskahEngine`. It never uses a WebView and never creates a second login; it calls `AuthManager` and `CloudStore.ensureProfile()` on the shared Firebase session.
+- `NaskahEngine` builds a locked story bible (characters, outfits, locations, props), episode outlines, and 10-second scenes. Each scene keeps location, props, outfit, and dialogue owners consistent; generated JSON is normalized and repaired before display. `NaskahStyles` holds the 31 visual-style presets.
+- Naskah results support episode filtering, per-scene copy, full-script copy, `.txt` export via `CreateDocument`, and save-to-note under folder `Naskah`.
 - ALTO sends title, note body (truncated to 12,000 chars), and selected text (truncated to 4,000 chars) to Gemini. Results are previewed; the user inserts, replaces, copies, or cancels.
 - `AltoAssistant` reads `config/alto` from Firestore. The document contains `enabled`, `model`, `systemPrompt`, and `keys` (`id`, `label`, `key`, `active`).
 - Active keys are tried in order; 400/401/403/429/5xx falls through to the next key. Do not log note content or API keys.

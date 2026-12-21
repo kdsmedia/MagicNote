@@ -275,11 +275,50 @@ object AltoAssistant {
         """.trimIndent()
     }
 
+    internal suspend fun generateJson(
+        prompt: String,
+        maxOutputTokens: Int = 4096,
+        temperature: Double = 0.45,
+        images: List<Pair<String, String>> = emptyList()
+    ): String {
+        if (CloudStore.user() == null) {
+            throw AltoException("Masuk dengan Google terlebih dahulu untuk memakai MagicNaskah.")
+        }
+        val config = loadConfig()
+        if (!config.enabled) throw AltoException("ALTO sedang dinonaktifkan oleh admin.")
+        val keys = config.keys.filter { it.active && it.key.isNotBlank() }
+        if (keys.isEmpty()) throw AltoException("Belum ada kunci Gemini aktif untuk ALTO.")
+
+        var lastError: Exception? = null
+        for (key in keys) {
+            try {
+                return callGemini(
+                    model = config.model,
+                    apiKey = key.key,
+                    prompt = prompt,
+                    maxOutputTokens = maxOutputTokens,
+                    jsonMode = true,
+                    temperature = temperature,
+                    images = images
+                )
+            } catch (error: Exception) {
+                lastError = error
+                if (error is AltoException && error.code !in listOf(400, 401, 403, 429, 500, 503)) {
+                    throw error
+                }
+            }
+        }
+        throw lastError ?: AltoException("MagicNaskah tidak dapat menghubungi Gemini.")
+    }
+
     private fun callGemini(
         model: String,
         apiKey: String,
         prompt: String,
-        maxOutputTokens: Int = 1024
+        maxOutputTokens: Int = 1024,
+        jsonMode: Boolean = false,
+        temperature: Double = 0.7,
+        images: List<Pair<String, String>> = emptyList()
     ): String {
         val encodedModel = URLEncoder.encode(model, "UTF-8")
         val connection = URL(
@@ -292,21 +331,30 @@ object AltoAssistant {
             connection.doOutput = true
             connection.setRequestProperty("Content-Type", "application/json; charset=utf-8")
 
+            val parts = JSONArray().put(JSONObject().put("text", prompt))
+            images.forEach { (mimeType, base64) ->
+                parts.put(
+                    JSONObject().put(
+                        "inline_data",
+                        JSONObject()
+                            .put("mime_type", mimeType)
+                            .put("data", base64)
+                    )
+                )
+            }
             val body = JSONObject()
                 .put(
                     "contents",
-                    JSONArray().put(
-                        JSONObject().put(
-                            "parts",
-                            JSONArray().put(JSONObject().put("text", prompt))
-                        )
-                    )
+                    JSONArray().put(JSONObject().put("parts", parts))
                 )
                 .put(
                     "generationConfig",
                     JSONObject()
-                        .put("temperature", 0.7)
+                        .put("temperature", temperature)
                         .put("maxOutputTokens", maxOutputTokens)
+                        .apply {
+                            if (jsonMode) put("responseMimeType", "application/json")
+                        }
                 )
             connection.outputStream.use { it.write(body.toString().toByteArray(Charsets.UTF_8)) }
 

@@ -9,6 +9,14 @@
     <color name="magicnote_purple_dark">#5A4BD1</color>
     <color name="magicnote_purple_soft">#EFEAFF</color>
     <color name="magicnote_danger">#B3261E</color>
+    <color name="naskah_bg">#0B0B0F</color>
+    <color name="naskah_surface">#17171C</color>
+    <color name="naskah_surface_alt">#1F1F25</color>
+    <color name="naskah_border">#2E2E36</color>
+    <color name="naskah_text">#F4F4F5</color>
+    <color name="naskah_muted">#A1A1AA</color>
+    <color name="naskah_amber">#F59E0B</color>
+    <color name="naskah_amber_soft">#2A2110</color>
     <color name="white">#FFFFFF</color>
     <color name="ic_launcher_background">#2A1A66</color>
 </resources>

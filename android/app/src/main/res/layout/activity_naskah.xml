@@ -4,7 +4,7 @@
     android:id="@+id/naskah_root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/magicnote_cream"
+    android:background="@color/naskah_bg"
     android:orientation="vertical">
 
     <LinearLayout
@@ -14,7 +14,7 @@
         android:orientation="horizontal"
         android:paddingStart="12dp"
         android:paddingTop="10dp"
-        android:paddingEnd="20dp"
+        android:paddingEnd="16dp"
         android:paddingBottom="8dp">
 
         <ImageButton
@@ -25,7 +25,7 @@
             android:contentDescription="@string/back"
             android:padding="10dp"
             android:src="@drawable/ic_back"
-            app:tint="@color/magicnote_ink" />
+            app:tint="@color/naskah_text" />
 
         <LinearLayout
             android:layout_width="0dp"
@@ -36,21 +36,37 @@
 
             <TextView
                 android:id="@+id/naskahTitle"
-                android:layout_width="wrap_content"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:maxLines="1"
                 android:text="@string/naskah_title"
-                android:textColor="@color/magicnote_ink"
+                android:textColor="@color/naskah_text"
                 android:textSize="24sp"
                 android:textStyle="bold" />
 
             <TextView
                 android:id="@+id/naskahSubtitle"
-                android:layout_width="wrap_content"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:maxLines="1"
                 android:text="@string/naskah_subtitle"
-                android:textColor="@color/magicnote_muted"
-                android:textSize="12sp" />
+                android:textColor="@color/naskah_muted"
+                android:textSize="11sp" />
         </LinearLayout>
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/naskahHistory"
+            style="@style/Widget.MagicNote.Button.Text"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:minWidth="0dp"
+            android:paddingStart="6dp"
+            android:paddingEnd="6dp"
+            android:text="@string/naskah_history"
+            android:textColor="@color/naskah_amber"
+            android:textSize="11sp" />
     </LinearLayout>
 
     <ScrollView
@@ -64,9 +80,9 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
-            android:paddingStart="20dp"
+            android:paddingStart="16dp"
             android:paddingTop="4dp"
-            android:paddingEnd="20dp"
+            android:paddingEnd="16dp"
             android:paddingBottom="32dp">
 
             <TextView
@@ -74,7 +90,7 @@
                 android:layout_height="wrap_content"
                 android:lineSpacingExtra="2dp"
                 android:text="@string/naskah_intro"
-                android:textColor="@color/magicnote_muted"
+                android:textColor="@color/naskah_muted"
                 android:textSize="13sp" />
 
             <TextView
@@ -82,7 +98,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="8dp"
-                android:textColor="@color/magicnote_purple"
+                android:textColor="@color/naskah_amber"
                 android:textSize="12sp"
                 android:textStyle="bold" />
 
@@ -91,7 +107,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="18dp"
                 android:text="@string/naskah_idea_label"
-                android:textColor="@color/magicnote_ink"
+                android:textColor="@color/naskah_text"
                 android:textSize="14sp"
                 android:textStyle="bold" />
 
@@ -100,23 +116,52 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="6dp"
-                android:background="@drawable/bg_search"
+                android:background="@drawable/bg_naskah_input"
                 android:gravity="top|start"
                 android:hint="@string/naskah_idea_hint"
                 android:importantForAutofill="no"
                 android:inputType="textCapSentences|textMultiLine"
-                android:minLines="6"
+                android:minLines="7"
                 android:padding="14dp"
-                android:textColor="@color/magicnote_ink"
-                android:textColorHint="@color/magicnote_muted"
+                android:textColor="@color/naskah_text"
+                android:textColorHint="@color/naskah_muted"
                 android:textSize="15sp" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:id="@+id/naskahCharCount"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="@string/naskah_char_count_empty"
+                    android:textColor="@color/naskah_muted"
+                    android:textSize="11sp" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/naskahExample"
+                    style="@style/Widget.MagicNote.Button.Text"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:minWidth="0dp"
+                    android:paddingStart="8dp"
+                    android:paddingEnd="8dp"
+                    android:text="@string/naskah_example"
+                    android:textColor="@color/naskah_amber"
+                    android:textSize="11sp" />
+            </LinearLayout>
 
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="16dp"
+                android:layout_marginTop="14dp"
                 android:text="@string/naskah_duration_label"
-                android:textColor="@color/magicnote_ink"
+                android:textColor="@color/naskah_text"
                 android:textSize="14sp"
                 android:textStyle="bold" />
 
@@ -125,36 +170,167 @@
                 android:layout_width="match_parent"
                 android:layout_height="48dp"
                 android:layout_marginTop="6dp"
-                android:background="@drawable/bg_search"
-                android:paddingStart="12dp"
-                android:paddingEnd="12dp"
+                android:background="@drawable/bg_naskah_input"
+                android:paddingStart="4dp"
+                android:paddingEnd="4dp"
+                android:popupBackground="@color/naskah_surface"
                 android:spinnerMode="dropdown" />
 
             <TextView
+                android:id="@+id/naskahBlueprint"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:background="@drawable/bg_naskah_blueprint"
+                android:lineSpacingExtra="2dp"
+                android:padding="10dp"
+                android:textColor="@color/naskah_amber"
+                android:textSize="11sp" />
+
+            <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="14dp"
-                android:text="@string/naskah_genre_label"
-                android:textColor="@color/magicnote_ink"
-                android:textSize="14sp"
-                android:textStyle="bold" />
+                android:orientation="horizontal">
 
-            <Spinner
-                android:id="@+id/naskahGenre"
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginEnd="6dp"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="@string/naskah_country_label"
+                        android:textColor="@color/naskah_text"
+                        android:textSize="13sp"
+                        android:textStyle="bold" />
+
+                    <Spinner
+                        android:id="@+id/naskahCountry"
+                        android:layout_width="match_parent"
+                        android:layout_height="48dp"
+                        android:layout_marginTop="6dp"
+                        android:background="@drawable/bg_naskah_input"
+                        android:paddingStart="4dp"
+                        android:paddingEnd="4dp"
+                        android:popupBackground="@color/naskah_surface"
+                        android:spinnerMode="dropdown" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="6dp"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="@string/naskah_language_label"
+                        android:textColor="@color/naskah_text"
+                        android:textSize="13sp"
+                        android:textStyle="bold" />
+
+                    <Spinner
+                        android:id="@+id/naskahLanguage"
+                        android:layout_width="match_parent"
+                        android:layout_height="48dp"
+                        android:layout_marginTop="6dp"
+                        android:background="@drawable/bg_naskah_input"
+                        android:paddingStart="4dp"
+                        android:paddingEnd="4dp"
+                        android:popupBackground="@color/naskah_surface"
+                        android:spinnerMode="dropdown" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <EditText
+                android:id="@+id/naskahCustomLanguage"
                 android:layout_width="match_parent"
-                android:layout_height="48dp"
+                android:layout_height="wrap_content"
                 android:layout_marginTop="6dp"
-                android:background="@drawable/bg_search"
-                android:paddingStart="12dp"
-                android:paddingEnd="12dp"
-                android:spinnerMode="dropdown" />
+                android:background="@drawable/bg_naskah_input"
+                android:hint="@string/naskah_custom_language_hint"
+                android:importantForAutofill="no"
+                android:inputType="textCapWords"
+                android:minHeight="48dp"
+                android:padding="12dp"
+                android:textColor="@color/naskah_text"
+                android:textColorHint="@color/naskah_muted"
+                android:textSize="13sp"
+                android:visibility="gone" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="14dp"
+                android:orientation="horizontal">
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginEnd="6dp"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="@string/naskah_aspect_label"
+                        android:textColor="@color/naskah_text"
+                        android:textSize="13sp"
+                        android:textStyle="bold" />
+
+                    <Spinner
+                        android:id="@+id/naskahAspect"
+                        android:layout_width="match_parent"
+                        android:layout_height="48dp"
+                        android:layout_marginTop="6dp"
+                        android:background="@drawable/bg_naskah_input"
+                        android:paddingStart="4dp"
+                        android:paddingEnd="4dp"
+                        android:popupBackground="@color/naskah_surface"
+                        android:spinnerMode="dropdown" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="6dp"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="@string/naskah_genre_label"
+                        android:textColor="@color/naskah_text"
+                        android:textSize="13sp"
+                        android:textStyle="bold" />
+
+                    <Spinner
+                        android:id="@+id/naskahGenre"
+                        android:layout_width="match_parent"
+                        android:layout_height="48dp"
+                        android:layout_marginTop="6dp"
+                        android:background="@drawable/bg_naskah_input"
+                        android:paddingStart="4dp"
+                        android:paddingEnd="4dp"
+                        android:popupBackground="@color/naskah_surface"
+                        android:spinnerMode="dropdown" />
+                </LinearLayout>
+            </LinearLayout>
 
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="14dp"
                 android:text="@string/naskah_style_label"
-                android:textColor="@color/magicnote_ink"
+                android:textColor="@color/naskah_text"
                 android:textSize="14sp"
                 android:textStyle="bold" />
 
@@ -163,10 +339,114 @@
                 android:layout_width="match_parent"
                 android:layout_height="48dp"
                 android:layout_marginTop="6dp"
-                android:background="@drawable/bg_search"
-                android:paddingStart="12dp"
-                android:paddingEnd="12dp"
+                android:background="@drawable/bg_naskah_input"
+                android:paddingStart="4dp"
+                android:paddingEnd="4dp"
+                android:popupBackground="@color/naskah_surface"
                 android:spinnerMode="dropdown" />
+
+            <TextView
+                android:id="@+id/naskahStyleDescription"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:background="@drawable/bg_naskah_blueprint"
+                android:lineSpacingExtra="2dp"
+                android:padding="10dp"
+                android:textColor="@color/naskah_amber"
+                android:textSize="11sp" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="14dp"
+                android:text="@string/naskah_cinematography_label"
+                android:textColor="@color/naskah_text"
+                android:textSize="14sp"
+                android:textStyle="bold" />
+
+            <Spinner
+                android:id="@+id/naskahCinematography"
+                android:layout_width="match_parent"
+                android:layout_height="48dp"
+                android:layout_marginTop="6dp"
+                android:background="@drawable/bg_naskah_input"
+                android:paddingStart="4dp"
+                android:paddingEnd="4dp"
+                android:popupBackground="@color/naskah_surface"
+                android:spinnerMode="dropdown" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="14dp"
+                android:text="@string/naskah_cast_label"
+                android:textColor="@color/naskah_text"
+                android:textSize="14sp"
+                android:textStyle="bold" />
+
+            <EditText
+                android:id="@+id/naskahCastNames"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:background="@drawable/bg_naskah_input"
+                android:hint="@string/naskah_cast_hint"
+                android:importantForAutofill="no"
+                android:inputType="textCapWords"
+                android:minHeight="48dp"
+                android:padding="12dp"
+                android:textColor="@color/naskah_text"
+                android:textColorHint="@color/naskah_muted"
+                android:textSize="13sp" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="14dp"
+                android:text="@string/naskah_cast_photo_label"
+                android:textColor="@color/naskah_text"
+                android:textSize="14sp"
+                android:textStyle="bold" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/naskahPickCastPhotos"
+                style="@style/Widget.MagicNote.Button.Text"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:minWidth="0dp"
+                android:paddingStart="8dp"
+                android:paddingEnd="8dp"
+                android:text="@string/naskah_pick_cast_photos"
+                android:textColor="@color/naskah_amber"
+                android:textSize="12sp"
+                app:icon="@drawable/ic_image"
+                app:iconSize="16dp"
+                app:iconTint="@color/naskah_amber" />
+
+            <HorizontalScrollView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:clipToPadding="false"
+                android:scrollbars="none">
+
+                <LinearLayout
+                    android:id="@+id/naskahCastPhotoList"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal" />
+            </HorizontalScrollView>
+
+            <TextView
+                android:id="@+id/naskahCastPhotoHint"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:text="@string/naskah_cast_photo_hint"
+                android:textColor="@color/naskah_muted"
+                android:textSize="11sp" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/naskahGenerate"
@@ -174,7 +454,13 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="20dp"
-                android:text="@string/naskah_generate" />
+                android:minHeight="52dp"
+                android:text="@string/naskah_generate"
+                android:textColor="@color/naskah_bg"
+                android:textSize="14sp"
+                android:textStyle="bold"
+                app:backgroundTint="@color/naskah_amber"
+                app:cornerRadius="12dp" />
 
             <ProgressBar
                 android:id="@+id/naskahProgress"
@@ -182,7 +468,9 @@
                 android:layout_width="match_parent"
                 android:layout_height="4dp"
                 android:layout_marginTop="12dp"
-                android:indeterminate="true"
+                android:indeterminate="false"
+                android:max="100"
+                android:progressTint="@color/naskah_amber"
                 android:visibility="gone" />
 
             <TextView
@@ -191,14 +479,66 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="8dp"
                 android:text="@string/naskah_result_empty"
-                android:textColor="@color/magicnote_muted"
+                android:textColor="@color/naskah_muted"
                 android:textSize="12sp" />
+
+            <TextView
+                android:id="@+id/naskahProjectTitle"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="22dp"
+                android:textColor="@color/naskah_text"
+                android:textSize="22sp"
+                android:textStyle="bold"
+                android:visibility="gone" />
+
+            <TextView
+                android:id="@+id/naskahLogline"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:lineSpacingExtra="2dp"
+                android:textColor="@color/naskah_amber"
+                android:textSize="13sp"
+                android:visibility="gone" />
+
+            <TextView
+                android:id="@+id/naskahSynopsis"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:background="@drawable/bg_naskah_card"
+                android:lineSpacingExtra="3dp"
+                android:padding="12dp"
+                android:textColor="@color/naskah_muted"
+                android:textSize="12sp"
+                android:visibility="gone" />
+
+            <Spinner
+                android:id="@+id/naskahEpisodeFilter"
+                android:layout_width="match_parent"
+                android:layout_height="48dp"
+                android:layout_marginTop="14dp"
+                android:background="@drawable/bg_naskah_input"
+                android:paddingStart="4dp"
+                android:paddingEnd="4dp"
+                android:popupBackground="@color/naskah_surface"
+                android:spinnerMode="dropdown"
+                android:visibility="gone" />
+
+            <LinearLayout
+                android:id="@+id/naskahSceneList"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:orientation="vertical"
+                android:visibility="gone" />
 
             <LinearLayout
                 android:id="@+id/naskahActions"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
+                android:layout_marginTop="10dp"
                 android:orientation="horizontal"
                 android:visibility="gone">
 
@@ -212,6 +552,7 @@
                     android:paddingStart="4dp"
                     android:paddingEnd="4dp"
                     android:text="@string/naskah_copy"
+                    android:textColor="@color/naskah_amber"
                     android:textSize="11sp" />
 
                 <com.google.android.material.button.MaterialButton
@@ -224,6 +565,7 @@
                     android:paddingStart="4dp"
                     android:paddingEnd="4dp"
                     android:text="@string/naskah_save"
+                    android:textColor="@color/naskah_amber"
                     android:textSize="11sp" />
 
                 <com.google.android.material.button.MaterialButton
@@ -236,6 +578,7 @@
                     android:paddingStart="4dp"
                     android:paddingEnd="4dp"
                     android:text="@string/naskah_download"
+                    android:textColor="@color/naskah_amber"
                     android:textSize="11sp" />
             </LinearLayout>
 
@@ -244,13 +587,13 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="14dp"
-                android:background="@drawable/bg_admin_card"
-                android:fontFamily="sans-serif"
+                android:background="@drawable/bg_naskah_card"
+                android:fontFamily="monospace"
                 android:lineSpacingExtra="4dp"
                 android:padding="16dp"
-                android:textColor="@color/magicnote_ink"
+                android:textColor="@color/naskah_text"
                 android:textIsSelectable="true"
-                android:textSize="14sp"
+                android:textSize="12sp"
                 android:visibility="gone" />
         </LinearLayout>
     </ScrollView>
