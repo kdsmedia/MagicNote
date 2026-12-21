@@ -82,6 +82,7 @@ class MagicNoteWidgetProvider : AppWidgetProvider() {
 
             val newIntent = Intent(context, MainActivity::class.java)
                 .putExtra(MainActivity.EXTRA_NEW_NOTE, true)
+                .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
             views.setOnClickPendingIntent(
                 R.id.widget_new,
                 PendingIntent.getActivity(

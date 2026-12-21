@@ -10,7 +10,7 @@ Aplikasi Android **bukan WebView**. Seluruh layar, editor, penyimpanan, dan eksp
 | --- | --- |
 | Nama aplikasi | **MagicNote** |
 | Package / applicationId | `com.altomedia.magicnotes` |
-| Version | `1.4.1` (versionCode `15`) |
+| Version | `1.4.2` (versionCode `16`) |
 | Android minimum | API 23 (Android 6) |
 | Android target / compile | API 36 (Android 16) |
 | Keystore | `android/keystore/ALTOMEDIA.jks` |
@@ -34,7 +34,7 @@ File keystore `android/keystore/ALTOMEDIA.jks` disimpan di repository ini atas p
 - Mode pilih: pilih semua, edit satu catatan, pindahkan ke Sampah, atau batal.
 - Sampah dengan pemulihan, hapus permanen, dan aksi **Urungkan** setelah menghapus.
 - Backup semua catatan + gambar ke satu file ZIP dan restore dari ZIP.
-- **Login Google** memakai tombol Google resmi dengan ikon Google untuk profil pengguna, panel admin, dan ALTO. Catatan tetap disimpan lokal; tidak ada Firebase Storage.
+- **Login Google** memakai tombol Google resmi dengan ikon Google untuk profil pengguna, panel admin, dan ALTO. Tombol **Profil** di halaman utama membuka nama/email akun dan tombol **Keluar**; menu **Lainnya** juga menyediakan aksi profil dan logout. Catatan tetap disimpan lokal; tidak ada Firebase Storage.
 - **Panel admin di dalam aplikasi** khusus `appsidhanie@gmail.com`. Panel terbuka otomatis setelah admin login, tetapi admin tetap bisa menutupnya dan memakai MagicNote sebagai pengguna biasa.
 - Panel admin dapat melihat pengguna, menonaktifkan/mengaktifkan akun, mengosongkan profil cloud, dan mengelola kunci Gemini ALTO.
 - **ALTO**, asisten menulis yang membaca catatan: lanjutkan tulisan, perbaiki, ringkas, sarankan judul/tag, dan tanya jawab tentang catatan.
@@ -104,8 +104,8 @@ Hasil build:
 
 Artefak rilis:
 
-- `ALTOMEDIA/MagicNote-1.4.1.apk` — APK OTA utama yang ditandatangani (di-commit dengan `git add -f`).
-- GitHub Release `v1.4.1` — asset `MagicNote-1.4.1.apk` sebagai URL cadangan dan `MagicNote-1.4.1.aab` untuk Play Store.
+- `ALTOMEDIA/MagicNote-1.4.2.apk` — APK OTA utama yang ditandatangani (di-commit dengan `git add -f`).
+- GitHub Release `v1.4.2` — asset `MagicNote-1.4.2.apk` sebagai URL cadangan dan `MagicNote-1.4.2.aab` untuk Play Store.
 - `ALTOMEDIA/latest.json` — metadata pembaruan, termasuk URL APK utama dan cadangan.
 - `ALTOMEDIA/SHA256SUMS.txt` — checksum APK OTA.
 - `dist/SHA256SUMS.txt` — checksum AAB.
@@ -242,3 +242,5 @@ Lalu buka `http://localhost:12000`.
 ## Catatan penyimpanan
 
 Android menyimpan catatan di database SQLite `magicnote.db` versi 2 (tabel `notes`) di penyimpanan internal aplikasi. Skema versi 2 menambahkan folder, tag, Sampah (`deleted_at`), pengingat, dan penanda catatan privat; database versi 1 dimigrasikan tanpa menghapus catatan. Gambar disimpan di `files/images/` dan direferensikan dari isi catatan. Menghapus data aplikasi atau meng-uninstal aplikasi akan menghapus catatan. Versi web menyimpan catatan di `localStorage` dengan kunci `magicnotes.v1`; data web dan data Android terpisah karena merupakan dua aplikasi berbeda.
+
+Folder `STORAGE/` di repository hanya berisi dokumentasi dan tidak dipakai saat aplikasi berjalan. Aplikasi Android tidak bisa menulis ke folder repository; data runtime tetap berada di SQLite dan `files/images/` di sandbox aplikasi. Lihat `STORAGE/README.md` untuk rincian format backup dan batas sinkronisasi akun.

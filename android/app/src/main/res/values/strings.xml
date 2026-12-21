@@ -206,10 +206,16 @@
     <string name="export_image_failed">Gagal membuat gambar catatan.</string>
 
     <string name="sign_in_google">Masuk dengan Google</string>
-    <string name="account_signed_in">Akun: %1$s</string>
-    <string name="account_title">Akun Google</string>
-    <string name="account_message">%1$s\n\nCatatan tetap tersimpan lokal di perangkat ini.</string>
-            <string name="cloud_signing_in">Membuka login Google…</string>
+    <string name="sign_in_short">Masuk</string>
+    <string name="profile">Profil</string>
+    <string name="account_profile_title">Profil akun</string>
+    <string name="account_profile_status">Masuk dengan Google</string>
+    <string name="account_profile_name_fallback">Pengguna MagicNote</string>
+    <string name="account_profile_email_missing">Email tidak tersedia</string>
+    <string name="account_profile_local_note">Catatan tetap tersimpan lokal di perangkat ini. Profil cloud hanya menyimpan nama, email, dan foto.</string>
+    <string name="account_profile_description">Buka profil akun</string>
+    <string name="account_sign_in_description">Masuk dengan Google</string>
+    <string name="cloud_signing_in">Membuka login Google…</string>
     <string name="cloud_login_success">Masuk sebagai %1$s.</string>
     <string name="cloud_logout">Keluar dari akun Google</string>
     <string name="cloud_logout_confirm_title">Keluar dari akun?</string>

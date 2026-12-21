@@ -1,10 +1,10 @@
 {
-  "versionCode": 15,
-  "versionName": "1.4.1",
-  "apkUrl": "https://raw.githubusercontent.com/kdsmedia/MagicNote/main/ALTOMEDIA/MagicNote-1.4.1.apk",
-  "sha256": "0fb60880acfd6f1b5f29dfe4717956f45ac3ea6c7c08d8f932c4c2382905df1f",
-  "size": 52698050,
-  "changelog": "Audit menyeluruh: perbaikan keamanan Firestore, kunci aplikasi untuk widget/pengingat, link bisa diketuk, LIRIK mengganti seluruh catatan, validasi link/gambar, dan penanganan error OTA/ALTO/Naskah.",
+  "versionCode": 16,
+  "versionName": "1.4.2",
+  "apkUrl": "https://raw.githubusercontent.com/kdsmedia/MagicNote/main/ALTOMEDIA/MagicNote-1.4.2.apk",
+  "sha256": "2eef67119eb672b8170dc10a728410f64fdbcf0f1f4b8af235bb8b0cd8be0891",
+  "size": 52702273,
+  "changelog": "Audit 1.4.2: tombol Profil dan logout di halaman utama, perbaikan urutan buka catatan dari widget/pengingat, perbaikan keamanan Firestore, validasi link/gambar, dan penanganan error OTA/ALTO/Naskah.",
   "mandatory": false,
-  "apkUrlFallback": "https://github.com/kdsmedia/MagicNote/releases/download/v1.4.1/MagicNote-1.4.1.apk"
+  "apkUrlFallback": "https://github.com/kdsmedia/MagicNote/releases/download/v1.4.2/MagicNote-1.4.2.apk"
 }

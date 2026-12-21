@@ -8,7 +8,7 @@ MagicNote is a **native Android Kotlin note-taking app** with a static web versi
 
 - App name: `MagicNote`
 - Android package / applicationId: `com.altomedia.magicnotes`
-- Version: `1.4.1` (versionCode `15`)
+- Version: `1.4.2` (versionCode `16`)
 - Android minSdk `23`, targetSdk `36`, compileSdk `36` (Android 16)
 - Build: AGP `8.10.1`, Gradle `8.11.1`, build-tools `36.0.0`, JDK 17+
 - Release keystore: `android/keystore/ALTOMEDIA.jks`, alias `kdsmedia`, validity 10,000 days
@@ -99,6 +99,7 @@ The release signing config reads `android/keystore.properties`. If that file is 
 - `content_json` stores the rich-text run model. `plain_text` stores the full searchable text.
 - There is **no character limit**: no `maxLength`, no `InputFilter.LengthFilter`, no content truncation. SQLite `TEXT` stores the full title and body. Only the home preview is truncated to 240 characters.
 - Images are saved as JPEG files under `files/images/` and referenced by absolute path inside `content_json`.
+- The repository `STORAGE/` folder is documentation only; the Android app never reads or writes it. Real runtime storage is the SQLite database, `files/images/`, and SharedPreferences inside the app sandbox. `STORAGE/.gitignore` blocks user data from being committed. Notes are not cloud-synced; only profile metadata goes to Firestore.
 
 ### Rich text
 
@@ -139,6 +140,7 @@ The release signing config reads `android/keystore.properties`. If that file is 
 - Login is optional. Notes remain local SQLite; Firestore stores only the user profile and admin/ALTO configuration.
 - `CloudStore.ensureProfile()` writes `users/{uid}` and refuses disabled accounts. There is no Firebase Storage backup; local ZIP export/import remains in **Backup**.
 - `MainActivity.onResume()` syncs the profile in the background.
+- The home screen exposes a visible **Profil** button in the filter row and a **Profil akun** entry in **Lainnya**. Signed-in users see name/email plus **Keluar** in the profile dialog; signed-out users are sent to the Google sign-in dialog. `updateAccountButton()` keeps the label/state in sync after login, logout, and disabled-account handling.
 - Firestore rules allow the owner and admin email `appsidhanie@gmail.com` (verified). Owners may update only profile metadata (`email`, `displayName`, `photoUrl`, `lastSeenAt`, `noteCount`, `createdAt`); `disabled` and other admin fields are admin-only. Deploy with `firebase deploy --only firestore:rules`.
 - Admin panel can disable a user or clear the profile. Deleting the Firebase Auth account itself requires Admin SDK/Cloud Functions.
 - Widget rows and reminder notifications route through `MainActivity` (`EXTRA_OPEN_NOTE`) so app lock/biometric authentication is enforced before opening a note.

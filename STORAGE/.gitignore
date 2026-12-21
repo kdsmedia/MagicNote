@@ -1,0 +1,4 @@
+# User data must never be committed.
+*
+!.gitignore
+!README.md

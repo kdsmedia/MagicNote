@@ -8,6 +8,7 @@
     <color name="magicnote_purple">#6C5CE7</color>
     <color name="magicnote_purple_dark">#5A4BD1</color>
     <color name="magicnote_purple_soft">#EFEAFF</color>
+    <color name="magicnote_danger">#B3261E</color>
     <color name="white">#FFFFFF</color>
     <color name="ic_launcher_background">#2A1A66</color>
 </resources>

@@ -10,6 +10,7 @@ import android.text.SpannableStringBuilder
 import android.text.style.ForegroundColorSpan
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputMethodManager
+import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
@@ -142,6 +143,7 @@ class MainActivity : AppCompatActivity() {
         setupActions()
         setupSearch()
         setupBackHandling()
+        updateAccountButton()
         loadNotes()
         promptUnlockIfNeeded()
     }
@@ -190,8 +192,10 @@ class MainActivity : AppCompatActivity() {
                 lockPromptShowing = false
                 unlocked = true
                 handleIntent(intent)
-                maybeCheckForUpdates(false)
-                maybeAutoOpenAdminPanel()
+                if (!intentHandled) {
+                    maybeCheckForUpdates(false)
+                    maybeAutoOpenAdminPanel()
+                }
             },
             onFailure = { message ->
                 lockPromptShowing = false
@@ -244,6 +248,7 @@ class MainActivity : AppCompatActivity() {
         binding.btnSelectAll.setOnClickListener { toggleSelectAll() }
         binding.btnFilter.setOnClickListener { showFilterDialog() }
         binding.btnSort.setOnClickListener { showSortDialog() }
+        binding.btnProfile.setOnClickListener { showAccountEntry() }
         binding.btnMore.setOnClickListener { showMoreDialog() }
         binding.btnEditSelected.setOnClickListener {
             if (filter == Filter.TRASH) {
@@ -411,12 +416,11 @@ class MainActivity : AppCompatActivity() {
     private fun showMoreDialog() {
         val actions = mutableListOf<Pair<String, () -> Unit>>()
         val user = CloudStore.user()
+        actions += getString(R.string.account_profile_title) to { showAccountEntry() }
         if (user == null) {
             actions += getString(R.string.sign_in_google) to { showGoogleSignInDialog() }
         } else {
-            actions += getString(R.string.account_signed_in, user.email ?: user.uid) to {
-                showAccountDialog()
-            }
+            actions += getString(R.string.cloud_logout) to { confirmCloudLogout() }
             if (AdminStore.isAdmin(user)) {
                 actions += getString(R.string.admin_panel) to { openAdminPanel() }
             }
@@ -453,22 +457,50 @@ class MainActivity : AppCompatActivity() {
             .show()
     }
 
+    private fun showAccountEntry() {
+        if (CloudStore.user() == null) showGoogleSignInDialog() else showAccountDialog()
+    }
+
+    private fun updateAccountButton() {
+        val signedIn = CloudStore.user() != null
+        binding.btnProfile.setText(if (signedIn) R.string.profile else R.string.sign_in_short)
+        binding.btnProfile.contentDescription = getString(
+            if (signedIn) R.string.account_profile_description
+            else R.string.account_sign_in_description
+        )
+        binding.btnProfile.setTextColor(
+            ContextCompat.getColor(
+                this,
+                if (signedIn) R.color.magicnote_purple else R.color.magicnote_muted
+            )
+        )
+    }
+
     private fun showAccountDialog() {
         val user = CloudStore.user() ?: run {
             showGoogleSignInDialog()
             return
         }
-        val actions = arrayOf(
-            getString(R.string.cloud_logout) to { confirmCloudLogout() }
-        )
-        MaterialAlertDialogBuilder(this)
-            .setTitle(R.string.account_title)
-            .setMessage(getString(R.string.account_message, user.email ?: ""))
-            .setItems(actions.map { it.first }.toTypedArray()) { _, which ->
-                actions[which].second()
-            }
-            .setNegativeButton(R.string.cancel, null)
-            .show()
+        val view = layoutInflater.inflate(R.layout.dialog_account_profile, null)
+        val name = user.displayName?.trim().takeUnless { it.isNullOrBlank() }
+            ?: getString(R.string.account_profile_name_fallback)
+        view.findViewById<TextView>(R.id.accountAvatar).text =
+            name.take(1).uppercase(Locale.ROOT)
+        view.findViewById<TextView>(R.id.accountName).text = name
+        view.findViewById<TextView>(R.id.accountEmail).text =
+            user.email ?: getString(R.string.account_profile_email_missing)
+
+        val dialog = MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.account_profile_title)
+            .setView(view)
+            .setNegativeButton(R.string.close, null)
+            .setPositiveButton(R.string.cloud_logout) { _, _ -> confirmCloudLogout() }
+            .create()
+        dialog.setOnShowListener {
+            dialog.getButton(android.app.AlertDialog.BUTTON_POSITIVE)
+                .setTextColor(ContextCompat.getColor(this, R.color.magicnote_danger))
+        }
+        dialog.show()
     }
 
     private fun showGoogleSignInDialog() {
@@ -509,6 +541,7 @@ class MainActivity : AppCompatActivity() {
                     )
                 )
                 signedIn = true
+                updateAccountButton()
             } catch (error: AccountDisabledException) {
                 handleDisabledAccount()
             } catch (error: Exception) {
@@ -530,6 +563,7 @@ class MainActivity : AppCompatActivity() {
             .setPositiveButton(R.string.cloud_logout) { _, _ ->
                 AuthManager.signOut()
                 adminPanelAutoOpened = false
+                updateAccountButton()
                 toast(getString(R.string.cloud_logged_out))
             }
             .show()
@@ -538,6 +572,7 @@ class MainActivity : AppCompatActivity() {
     private fun handleDisabledAccount() {
         AuthManager.signOut()
         adminPanelAutoOpened = false
+        updateAccountButton()
         toast(getString(R.string.cloud_account_disabled))
     }
 
@@ -888,6 +923,7 @@ class MainActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
+        if (::binding.isInitialized) updateAccountButton()
         if (::database.isInitialized) loadNotes()
         if (unlocked || !AppLock.isEnabled(this)) {
             pendingUpdate?.let { info ->
