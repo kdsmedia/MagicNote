@@ -214,7 +214,7 @@ Test mencakup penyimpanan SQLite, folder/tag, Sampah, pengingat, preferensi kunc
 Verifikasi tanda tangan:
 
 ```bash
-$ANDROID_HOME/build-tools/35.0.0/apksigner verify --print-certs \
+$ANDROID_HOME/build-tools/36.0.0/apksigner verify --print-certs \
   android/app/build/outputs/apk/release/app-release.apk
 ```
 
