@@ -4,9 +4,11 @@ import android.content.Context
 import android.view.ContextThemeWrapper
 import android.view.LayoutInflater
 import androidx.test.core.app.ApplicationProvider
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
@@ -29,5 +31,12 @@ class NaskahLayoutTest {
         assertNotNull(view.findViewById(R.id.naskahSave))
         assertNotNull(view.findViewById(R.id.naskahDownload))
         assertNotNull(view.findViewById(R.id.naskahResult))
+    }
+
+    @Test
+    fun naskahActivityStartsAsNativePage() {
+        val activity = Robolectric.buildActivity(NaskahActivity::class.java).setup().get()
+        assertEquals("MagicNaskah", activity.getString(R.string.naskah_title))
+        activity.finish()
     }
 }
