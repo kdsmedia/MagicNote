@@ -2,13 +2,13 @@
 
 ## Project
 
-MagicNote is a **native Android Kotlin note-taking app** with a static web version kept as a companion. The Android app is not a WebView: it uses Android Views, a native rich-text editor, SQLite, and the Storage Access Framework.
+MagicNote is a **native Android Kotlin note-taking app** with a static web version kept as a companion. All note screens use Android Views, a native rich-text editor, SQLite, and the Storage Access Framework. MagicNaskah is the one WebView screen: it loads the bundled `MagicNaskah.html` so its UI and features match the standalone HTML exactly.
 
 ## Identity
 
 - App name: `MagicNote`
 - Android package / applicationId: `com.altomedia.magicnotes`
-- Version: `1.4.2` (versionCode `16`)
+- Version: `1.4.5` (versionCode `19`)
 - Android minSdk `23`, targetSdk `36`, compileSdk `36` (Android 16)
 - Build: AGP `8.10.1`, Gradle `8.11.1`, build-tools `36.0.0`, JDK 17+
 - Release keystore: `android/keystore/ALTOMEDIA.jks`, alias `kdsmedia`, validity 10,000 days
@@ -18,7 +18,7 @@ MagicNote is a **native Android Kotlin note-taking app** with a static web versi
 
 - `android/app/src/main/java/com/altomedia/magicnotes/MainActivity.kt` — home list, search, filters, sort, select mode, trash, backup/restore, text import, share intent, app lock, Google sign-in dialog, admin auto-open.
 - `android/app/src/main/java/com/altomedia/magicnotes/EditorActivity.kt` — editor, toolbar, dialogs, autosave, reminders, voice/OCR, export, soft delete.
-- `android/app/src/main/java/com/altomedia/magicnotes/NaskahActivity.kt` — native MagicNaskah film-script studio: idea, duration, genre, visual style, cast names, custom dialogue language, cast reference photos, episode filter, copy, save-as-note, and `.txt` export. Uses the same Google/Firebase session as the rest of the app; no WebView.
+- `android/app/src/main/java/com/altomedia/magicnotes/NaskahActivity.kt` — WebView host for the bundled `MagicNaskah.html` film-script studio. Serves assets through `WebViewAssetLoader`, exposes `AltoNative` for Google sign-in, clipboard, downloads, notifications, external links, and generation state, and bridges the native Firebase session into the HTML client.
 - `android/app/src/main/java/com/altomedia/magicnotes/AdminActivity.kt` — in-app admin panel: users, account status, logout, ALTO model/prompt/keys; admin-only.
 - `android/app/src/main/java/com/altomedia/magicnotes/NoteAdapter.kt` — RecyclerView adapter and note cards.
 - `android/app/src/main/java/com/altomedia/magicnotes/data/Note.kt` — note model.
@@ -45,14 +45,17 @@ MagicNote is a **native Android Kotlin note-taking app** with a static web versi
 - `android/app/src/main/java/com/altomedia/magicnotes/util/AuthManager.kt` — Google Sign-In via Credential Manager and Firebase Authentication.
 - `android/app/src/main/java/com/altomedia/magicnotes/util/CloudStore.kt` — Firestore profile and disabled-account check. No Firebase Storage.
 - `android/app/src/main/java/com/altomedia/magicnotes/util/AltoAssistant.kt` — ALTO prompt builder, Firestore config/key rotation, Gemini REST client with JSON mode and inline images.
-- `android/app/src/main/java/com/altomedia/magicnotes/util/NaskahEngine.kt` — MagicNaskah story bible, episode/scene prompts, JSON normalization, continuity locks, and script formatting.
-- `android/app/src/main/java/com/altomedia/magicnotes/util/NaskahStyles.kt` — 31 visual-style presets and cinematography options.
+- `android/app/src/main/java/com/altomedia/magicnotes/util/NaskahEngine.kt` — legacy native MagicNaskah engine retained for offline tests and fallback work; the shipped Naskah screen uses the HTML client.
+- `android/app/src/main/java/com/altomedia/magicnotes/util/NaskahStyles.kt` — 31 visual-style presets and cinematography options used by the legacy native engine and tests.
 - `android/app/src/main/java/com/altomedia/magicnotes/util/AdminStore.kt` — admin email check, user listing, disable/clear profile, ALTO config read/write.
 - `ALTOMEDIA/latest.json` and `ALTOMEDIA/SHA256SUMS.txt` — OTA metadata. `ALTOMEDIA/MagicNote-*.apk` is the committed primary OTA payload; GitHub Release assets are the fallback and Play Store artifact.
 - `ALTOMEDIA/admin/index.html` — optional GitHub Pages admin panel backup: users, profile status, ALTO/Gemini keys. The primary panel is `AdminActivity`.
 - `ALTOMEDIA/gemini-keys.json` — legacy public key list; the current panel uses Firestore `config/alto` instead.
 - `firestore.rules`, `firebase.json`, `.firebaserc` — Firebase security rules and project config. Firebase Storage is not used.
 - `android/app/src/main/res/layout/` — native layouts.
+- `android/app/src/main/assets/MagicNaskah.html` — bundled standalone MagicNaskah UI (the reference UI).
+- `android/app/src/main/assets/tailwind.js` — offline Tailwind runtime used by MagicNaskah.
+- `android/app/src/main/assets/firebase-config.js` — Firebase web config and native default-key handoff for MagicNaskah.
 - `android/app/src/main/assets/fonts/` — bundled TTF fonts and licenses.
 - `index.html`, `styles.css`, `app.js` — separate static web version.
 - `README.md` — user-facing identity, features, build, and storage notes.
@@ -134,14 +137,14 @@ The release signing config reads `android/keystore.properties`. If that file is 
 - Paper backgrounds use a tiled `BitmapDrawable` (28 dp tile) for dots; plain uses `ColorDrawable`. Lines and grid are drawn by `PaperRenderer` from `Layout` baselines (`baseline + 5dp`) so they follow font metrics instead of crossing glyphs. `PaperEditText` and `PaperTextView` use the renderer in the editor and PNG export.
 - Dark paper (`night`) changes body, hint, title, and meta colors so text stays readable.
 - Edge-to-edge insets are applied on the root view; system bars, display cutout, and IME are padded. MainActivity and EditorActivity both use `applyEdgeToEdge()`.
-- External fonts are bundled under `assets/fonts/`. Do not add network font loading or an INTERNET permission.
+- Note-editor fonts are bundled under `assets/fonts/`; do not add network font loading for the native editor. MagicNaskah keeps its reference Google Fonts link and uses bundled `tailwind.js` for styling.
 
 ### Google login and cloud profile
 
 - `AuthManager` uses Credential Manager + Google ID token, then exchanges it with `FirebaseAuth.signInWithCredential`.
 - `google-services.json` must contain both the Android OAuth client (release SHA-1 `2ab439cc0744df9836bb02d7361714d7b92a135f`) and the web client used as `serverClientId`.
-- Login is optional. Notes remain local SQLite; Firestore stores only the user profile and admin/ALTO configuration.
-- Notes are isolated by `owner_uid`: the Firebase UID when signed in, or `local` when signed out. Lists, search, folders, tags, trash, widget, reminders, Naskah history, profile note counts, and ZIP backups only read the active owner. Switching accounts reloads the list and clears account-scoped selections, filters, and reminder notifications.
+- Login is optional. Notes remain local SQLite; Firestore stores the user profile, admin/ALTO configuration, and MagicNaskah cloud projects/API-key data under `artifacts/{appId}`.
+- Notes are isolated by `owner_uid`: the Firebase UID when signed in, or `local` when signed out. Lists, search, folders, tags, trash, widget, reminders, profile note counts, and ZIP backups only read the active owner; MagicNaskah cloud projects are scoped separately by Firebase UID. Switching accounts reloads the list and clears account-scoped selections, filters, and reminder notifications.
 - `CloudStore.ensureProfile()` writes `users/{uid}` and refuses disabled accounts. There is no Firebase Storage backup; local ZIP export/import remains in **Backup**. ZIP backups include only images referenced by the active owner's notes.
 - `MainActivity.onResume()` syncs the profile in the background.
 - The home screen exposes a visible **Profil** button in the filter row and a **Profil akun** entry in **Lainnya**. Signed-in users see name/email plus **Keluar** in the profile dialog; signed-out users are sent to the Google sign-in dialog. `updateAccountButton()` keeps the label/state in sync after login, logout, and disabled-account handling.
@@ -153,9 +156,11 @@ The release signing config reads `android/keystore.properties`. If that file is 
 
 - The editor toolbar has **ALTO** and **LIRIK** buttons. `AltoMode` supports `CONTINUE`, `IMPROVE`, `SUMMARIZE`, `TITLE`, `TAGS`, `ASK`, and `LYRICS`.
 - LIRIK takes the note text plus BPM and genre, then asks Gemini for a complete song lyric using the embedded master example and strict rhyme/beat rules. The result preview replaces the whole note after the user confirms, even when text was selected.
-- MagicNaskah is a separate native activity (`NaskahActivity`) opened from the home header icon or **Lainnya → MagicNaskah**. It sends the idea, duration, genre, visual style, cast names, custom dialogue language, and up to three cast reference photos to `NaskahEngine`. It never uses a WebView and never creates a second login; it calls `AuthManager` and `CloudStore.ensureProfile()` on the shared Firebase session.
-- `NaskahEngine` builds a locked story bible (characters, outfits, locations, props), episode outlines, and 10-second scenes. Each scene keeps location, props, outfit, and dialogue owners consistent; generated JSON is normalized and repaired before display. `NaskahStyles` holds the 31 visual-style presets.
-- Naskah results support episode filtering, per-scene copy, full-script copy, `.txt` export via `CreateDocument`, and save-to-note under folder `Naskah`.
+- MagicNaskah is a WebView screen (`NaskahActivity`) opened from the home header icon or **Lainnya → MagicNaskah**. It loads the bundled `MagicNaskah.html` from `https://appassets.androidplatform.net/assets/MagicNaskah.html`; do not reimplement its UI natively.
+- The HTML client covers the production form, 31 visual styles, up to 50 cast photos, episode/scene generation, poster thumbnail, per-scene image/video, project history, ALTO chat, admin panel, and `.TXT` downloads. Keep it visually identical to the reference file.
+- `AltoNative` bridges Google sign-in, clipboard, text/data-URL downloads, notification permission/settings, external links, and background-generation notifications. The native Google ID token is passed to `window.onAltoGoogleSignIn`; native default Gemini keys are cached in `SharedPreferences` and injected into the HTML.
+- The HTML client stores cloud projects under `artifacts/{appId}/users/{uid}` and admin data under `artifacts/{appId}/config` and `artifacts/{appId}/adminLogs`. Firestore rules scope owner data to the signed-in UID and admin data to the verified admin email.
+- `NaskahEngine` and `NaskahStyles` are retained for offline tests and fallback work, but the shipped Naskah screen uses the HTML client.
 - ALTO sends title, note body (truncated to 12,000 chars), and selected text (truncated to 4,000 chars) to Gemini. Results are previewed; the user inserts, replaces, copies, or cancels.
 - `AltoAssistant` reads `config/alto` from Firestore. The document contains `enabled`, `model`, `systemPrompt`, and `keys` (`id`, `label`, `key`, `active`).
 - Active keys are tried in order; 400/401/403/429/5xx falls through to the next key. Do not log note content or API keys.
@@ -202,4 +207,4 @@ The release signing config reads `android/keystore.properties`. If that file is 
 - Copy is in Indonesian, casual but concise.
 - Keep the warm paper aesthetic, purple accent, rounded cards, and the ruled-paper editor.
 - Preserve responsive behavior: the toolbar scrolls horizontally, note cards stack, and the editor uses the full remaining height.
-- Prefer native Android Views and Material components. Do not add a WebView.
+- Prefer native Android Views and Material components. The only WebView is the MagicNaskah HTML host; do not add WebViews elsewhere.

@@ -1,10 +1,10 @@
 {
-  "versionCode": 18,
-  "versionName": "1.4.4",
-  "apkUrl": "https://raw.githubusercontent.com/kdsmedia/MagicNote/main/ALTOMEDIA/MagicNote-1.4.4.apk",
-  "sha256": "2e361681ae66063ac7d5ca495232b61da95ea4c71aa7c234c30b1066f087d56a",
-  "size": 52791636,
-  "changelog": "MagicNote 1.4.4: catatan kini terpisah per akun Google. Catatan akun lain tidak lagi tampil di daftar, pencarian, folder, sampah, widget, pengingat, atau backup. Catatan lama dipindahkan otomatis ke akun yang aktif saat pembaruan.",
+  "versionCode": 19,
+  "versionName": "1.4.5",
+  "apkUrl": "https://raw.githubusercontent.com/kdsmedia/MagicNote/main/ALTOMEDIA/MagicNote-1.4.5.apk",
+  "sha256": "e14822697be7325922b091f1535a2ac8bf13a0710fe09647e515d55e292de9f2",
+  "size": 53081312,
+  "changelog": "MagicNote 1.4.5: MagicNaskah kini identik dengan MagicNaskah.html. Tampilan 31 style visual, unggah hingga 50 foto pemeran, thumbnail poster, gambar & video per adegan, filter episode, riwayat proyek, chat ALTO, panel admin, dan unduhan .TXT tersedia lengkap. Login Google, simpan proyek, serta API key tetap terhubung ke akun.",
   "mandatory": true,
-  "apkUrlFallback": "https://github.com/kdsmedia/MagicNote/releases/download/v1.4.4/MagicNote-1.4.4.apk"
+  "apkUrlFallback": "https://github.com/kdsmedia/MagicNote/releases/download/v1.4.5/MagicNote-1.4.5.apk"
 }

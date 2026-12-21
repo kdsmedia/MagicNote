@@ -44,5 +44,27 @@ service cloud.firestore {
     match /config/{docId} {
       allow read, write: if isAdmin();
     }
+
+    // MagicNaskah web client stores projects, API keys, and admin logs under
+    // artifacts/{appId}. Owners may only touch their own subtree.
+    match /artifacts/{appId}/users/{uid} {
+      allow read, write: if isAdmin() || owns(uid);
+    }
+    match /artifacts/{appId}/users/{uid}/{document=**} {
+      allow read, write: if isAdmin() || owns(uid);
+    }
+    match /artifacts/{appId}/config/{docId} {
+      allow read: if signedIn();
+      allow write: if isAdmin();
+    }
+    match /artifacts/{appId}/adminLogs/{logId} {
+      allow read, write: if isAdmin();
+    }
+    match /{path=**}/projects/{projectId} {
+      allow read: if isAdmin();
+    }
+    match /{path=**}/private/{docId} {
+      allow read, write: if isAdmin();
+    }
   }
 }

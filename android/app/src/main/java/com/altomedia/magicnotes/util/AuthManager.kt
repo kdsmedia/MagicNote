@@ -15,10 +15,17 @@ import com.google.firebase.auth.FirebaseUser
 import com.google.firebase.auth.GoogleAuthProvider
 import kotlinx.coroutines.tasks.await
 
+data class GoogleSignInResult(
+    val user: FirebaseUser,
+    val idToken: String
+)
+
 object AuthManager {
     fun currentUser(): FirebaseUser? = FirebaseAuth.getInstance().currentUser
 
-    suspend fun signIn(activity: Activity): FirebaseUser {
+    suspend fun signIn(activity: Activity): FirebaseUser = signInWithGoogle(activity).user
+
+    suspend fun signInWithGoogle(activity: Activity): GoogleSignInResult {
         val request = GetCredentialRequest.Builder()
             .addCredentialOption(
                 GetGoogleIdOption.Builder()
@@ -38,12 +45,34 @@ object AuthManager {
         }
 
         val googleCredential = GoogleIdTokenCredential.createFrom(credential.data)
-        return FirebaseAuth.getInstance()
+        val user = FirebaseAuth.getInstance()
             .signInWithCredential(GoogleAuthProvider.getCredential(googleCredential.idToken, null))
             .await()
             .user
             ?: throw IllegalStateException("Akun Google tidak tersedia.")
+        return GoogleSignInResult(user, googleCredential.idToken)
     }
+
+    suspend fun silentGoogleIdToken(activity: Activity): String? = runCatching {
+        val request = GetCredentialRequest.Builder()
+            .addCredentialOption(
+                GetGoogleIdOption.Builder()
+                    .setFilterByAuthorizedAccounts(true)
+                    .setServerClientId(activity.getString(R.string.default_web_client_id))
+                    .setAutoSelectEnabled(true)
+                    .build()
+            )
+            .build()
+        val response = CredentialManager.create(activity).getCredential(activity, request)
+        val credential = response.credential
+        if (credential is CustomCredential &&
+            credential.type == GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL
+        ) {
+            GoogleIdTokenCredential.createFrom(credential.data).idToken
+        } else {
+            null
+        }
+    }.getOrNull()
 
     fun signOut() {
         FirebaseAuth.getInstance().signOut()
