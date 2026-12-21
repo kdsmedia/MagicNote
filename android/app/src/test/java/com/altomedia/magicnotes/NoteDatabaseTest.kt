@@ -126,6 +126,88 @@ class NoteDatabaseTest {
         assertTrue(summary.plainText.length <= 240)
     }
 
+    @Test
+    fun isolatesNotesFoldersTagsAndMutationsByOwner() {
+        val alice = NoteDatabase(context, "alice")
+        val bob = NoteDatabase(context, "bob")
+        try {
+            alice.insert(note("alice-note", "Rahasia Alice", "Isi Alice").copy(
+                folder = "Pribadi",
+                tags = "alice"
+            ))
+            bob.insert(note("bob-note", "Rahasia Bob", "Isi Bob").copy(
+                folder = "Kerja",
+                tags = "bob"
+            ))
+
+            assertEquals(listOf("alice-note"), alice.getSummaries("").map { it.id })
+            assertEquals(listOf("bob-note"), bob.getSummaries("").map { it.id })
+            assertEquals(listOf("Pribadi"), alice.getFolders())
+            assertEquals(listOf("Kerja"), bob.getFolders())
+            assertEquals(listOf("alice"), alice.getTags())
+            assertEquals(listOf("bob"), bob.getTags())
+
+            assertNull(bob.getById("alice-note"))
+            bob.delete("alice-note")
+            bob.trash("alice-note")
+            bob.setPinned("alice-note", true)
+            assertNotNull(alice.getById("alice-note"))
+            assertEquals(false, alice.getById("alice-note")?.pinned)
+            assertEquals(null, alice.getById("alice-note")?.deletedAt)
+        } finally {
+            alice.close()
+            bob.close()
+        }
+    }
+
+    @Test
+    fun migratesLegacyNotesToTheActiveOwner() {
+        database.close()
+        context.deleteDatabase("magicnote.db")
+        val old = context.openOrCreateDatabase("magicnote.db", Context.MODE_PRIVATE, null)
+        old.execSQL(
+            """
+            CREATE TABLE notes (
+                id TEXT PRIMARY KEY NOT NULL,
+                title TEXT NOT NULL,
+                content_json TEXT NOT NULL,
+                plain_text TEXT NOT NULL,
+                bg_color TEXT NOT NULL,
+                bg_pattern TEXT NOT NULL,
+                font TEXT NOT NULL,
+                pinned INTEGER NOT NULL DEFAULT 0,
+                created_at INTEGER NOT NULL,
+                updated_at INTEGER NOT NULL,
+                folder TEXT NOT NULL DEFAULT '',
+                tags TEXT NOT NULL DEFAULT '',
+                deleted_at INTEGER,
+                reminder_at INTEGER,
+                is_private INTEGER NOT NULL DEFAULT 0
+            )
+            """.trimIndent()
+        )
+        old.execSQL(
+            """
+            INSERT INTO notes (
+                id, title, content_json, plain_text, bg_color, bg_pattern, font,
+                pinned, created_at, updated_at
+            ) VALUES ('legacy-note', 'Lama', '{}', 'Isi lama', 'cream', 'lines', 'lora', 0, 1, 1)
+            """.trimIndent()
+        )
+        old.version = 2
+        old.close()
+
+        val alice = NoteDatabase(context, "alice")
+        val bob = NoteDatabase(context, "bob")
+        try {
+            assertEquals(listOf("legacy-note"), alice.getSummaries("").map { it.id })
+            assertEquals(0, bob.getSummaries("").size)
+        } finally {
+            alice.close()
+            bob.close()
+        }
+    }
+
     private fun note(id: String, title: String, plain: String): Note {
         val now = System.currentTimeMillis()
         return Note(

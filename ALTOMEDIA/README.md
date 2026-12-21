@@ -18,14 +18,14 @@ Alur rilis:
 
 ```json
 {
-  "versionCode": 17,
-  "versionName": "1.4.3",
-  "apkUrl": "https://raw.githubusercontent.com/kdsmedia/MagicNote/main/ALTOMEDIA/MagicNote-1.4.3.apk",
-  "apkUrlFallback": "https://github.com/kdsmedia/MagicNote/releases/download/v1.4.3/MagicNote-1.4.3.apk",
+  "versionCode": 18,
+  "versionName": "1.4.4",
+  "apkUrl": "https://raw.githubusercontent.com/kdsmedia/MagicNote/main/ALTOMEDIA/MagicNote-1.4.4.apk",
+  "apkUrlFallback": "https://github.com/kdsmedia/MagicNote/releases/download/v1.4.4/MagicNote-1.4.4.apk",
   "sha256": "<sha256-apk>",
-  "size": 52791121,
-  "changelog": "Perbaikan dan fitur terbaru.",
-  "mandatory": false
+  "size": 52791636,
+  "changelog": "Catatan terpisah per akun Google.",
+  "mandatory": true
 }
 ```
 

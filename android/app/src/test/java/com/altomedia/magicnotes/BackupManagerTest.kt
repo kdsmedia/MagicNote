@@ -8,6 +8,7 @@ import com.altomedia.magicnotes.util.BackupManager
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -15,6 +16,8 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
+import java.io.File
+import java.util.zip.ZipInputStream
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
@@ -74,5 +77,64 @@ class BackupManagerTest {
         assertEquals("sky", loaded?.bgColor)
         assertEquals("grid", loaded?.bgPattern)
         assertEquals("poppins", loaded?.font)
+    }
+
+    @Test
+    fun backupOnlyContainsImagesReferencedByCurrentOwner() {
+        val imagesDir = File(context.filesDir, "images").apply { mkdirs() }
+        val aliceImage = File(imagesDir, "alice.png").apply { writeBytes(byteArrayOf(1, 2, 3)) }
+        val bobImage = File(imagesDir, "bob.png").apply { writeBytes(byteArrayOf(4, 5, 6)) }
+        val alice = NoteDatabase(context, "alice")
+        val bob = NoteDatabase(context, "bob")
+        try {
+            val now = System.currentTimeMillis()
+            alice.insert(
+                Note(
+                    id = "alice-note",
+                    title = "Alice",
+                    contentJson = """{"version":1,"runs":[{"type":"image","path":"${aliceImage.absolutePath}"}]}""",
+                    plainText = "[Gambar]",
+                    bgColor = "cream",
+                    bgPattern = "lines",
+                    font = "lora",
+                    pinned = false,
+                    createdAt = now,
+                    updatedAt = now
+                )
+            )
+            bob.insert(
+                Note(
+                    id = "bob-note",
+                    title = "Bob",
+                    contentJson = """{"version":1,"runs":[{"type":"image","path":"${bobImage.absolutePath}"}]}""",
+                    plainText = "[Gambar]",
+                    bgColor = "cream",
+                    bgPattern = "lines",
+                    font = "lora",
+                    pinned = false,
+                    createdAt = now,
+                    updatedAt = now
+                )
+            )
+
+            val archive = ByteArrayOutputStream()
+            BackupManager.backup(context, alice, archive)
+            val entries = mutableSetOf<String>()
+            ZipInputStream(ByteArrayInputStream(archive.toByteArray())).use { zip ->
+                while (true) {
+                    val entry = zip.nextEntry ?: break
+                    entries.add(entry.name)
+                    zip.closeEntry()
+                }
+            }
+
+            assertTrue("images/alice.png" in entries)
+            assertTrue("images/bob.png" !in entries)
+        } finally {
+            alice.close()
+            bob.close()
+            aliceImage.delete()
+            bobImage.delete()
+        }
     }
 }

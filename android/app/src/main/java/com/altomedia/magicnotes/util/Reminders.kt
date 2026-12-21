@@ -56,6 +56,10 @@ object Reminders {
         WorkManager.getInstance(context).cancelUniqueWork(tag(noteId))
     }
 
+    fun clearNotifications(context: Context) {
+        context.getSystemService(NotificationManager::class.java)?.cancelAll()
+    }
+
     fun show(context: Context, note: Note) {
         ensureChannel(context)
         val intent = Intent(context, MainActivity::class.java)

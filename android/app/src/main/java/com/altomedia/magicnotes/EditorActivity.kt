@@ -85,6 +85,7 @@ class EditorActivity : AppCompatActivity() {
     private lateinit var binding: ActivityEditorBinding
     private lateinit var database: NoteDatabase
     private lateinit var note: Note
+    private var noteOwnerUid = ""
 
     private var suppressWatcher = false
     private var noteDeleted = false
@@ -179,6 +180,7 @@ class EditorActivity : AppCompatActivity() {
             finish()
             return
         }
+        noteOwnerUid = database.currentOwner()
 
         setupToolbar()
         loadNote()
@@ -1636,6 +1638,17 @@ class EditorActivity : AppCompatActivity() {
 
     private fun dp(value: Int): Int =
         (value * resources.displayMetrics.density).toInt()
+
+    override fun onResume() {
+        super.onResume()
+        if (::database.isInitialized && ::note.isInitialized &&
+            database.currentOwner() != noteOwnerUid
+        ) {
+            noteDeleted = true
+            toast(getString(R.string.account_changed))
+            finish()
+        }
+    }
 
     override fun onPause() {
         saveNote()

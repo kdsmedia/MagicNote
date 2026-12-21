@@ -219,8 +219,9 @@
     <string name="cloud_login_success">Masuk sebagai %1$s.</string>
     <string name="cloud_logout">Keluar dari akun Google</string>
     <string name="cloud_logout_confirm_title">Keluar dari akun?</string>
-    <string name="cloud_logout_confirm_message">Catatan tetap tersimpan di perangkat ini. Sinkronisasi profil dan ALTO tidak tersedia sampai Anda masuk lagi.</string>
+    <string name="cloud_logout_confirm_message">Catatan akun ini tetap tersimpan di perangkat dan hanya bisa dibuka lagi setelah masuk dengan akun yang sama. Sinkronisasi profil dan ALTO tidak tersedia sampai Anda masuk lagi.</string>
     <string name="cloud_logged_out">Anda sudah keluar dari akun Google.</string>
+    <string name="account_changed">Akun berubah. Catatan ditutup agar data tetap terpisah.</string>
     <string name="cloud_account_disabled">Akun ini dinonaktifkan oleh admin. Hubungi admin MagicNote.</string>
     
     <string name="alto">ALTO</string>

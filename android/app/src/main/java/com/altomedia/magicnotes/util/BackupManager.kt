@@ -10,6 +10,7 @@ import java.io.BufferedOutputStream
 import java.io.File
 import java.io.InputStream
 import java.io.OutputStream
+import java.util.UUID
 import java.util.zip.ZipEntry
 import java.util.zip.ZipInputStream
 import java.util.zip.ZipOutputStream
@@ -22,6 +23,7 @@ object BackupManager {
     fun backup(context: Context, database: NoteDatabase, output: OutputStream) {
         val notes = database.getAllIncludingDeleted()
         val imagesDir = File(context.filesDir, "images")
+        val referencedImages = referencedImageNames(notes)
         ZipOutputStream(BufferedOutputStream(output)).use { zip ->
             writeEntry(
                 zip,
@@ -36,13 +38,31 @@ object BackupManager {
             writeEntry(zip, NOTES_ENTRY, array.toString())
 
             imagesDir.listFiles()
-                ?.filter { it.isFile }
+                ?.filter { it.isFile && it.name in referencedImages }
                 ?.forEach { file ->
                     zip.putNextEntry(ZipEntry("$IMAGE_PREFIX${file.name}"))
                     file.inputStream().use { it.copyTo(zip) }
                     zip.closeEntry()
                 }
         }
+    }
+
+    private fun referencedImageNames(notes: List<Note>): Set<String> {
+        val names = mutableSetOf<String>()
+        notes.forEach { note ->
+            try {
+                val runs = JSONObject(note.contentJson).optJSONArray("runs") ?: return@forEach
+                for (index in 0 until runs.length()) {
+                    val run = runs.optJSONObject(index) ?: continue
+                    if (run.optString("type") != "image") continue
+                    val path = run.optString("path")
+                    if (path.isNotBlank()) names.add(File(path).name)
+                }
+            } catch (error: Exception) {
+                // Ignore malformed content and keep the rest of the backup usable.
+            }
+        }
+        return names
     }
 
     fun restore(context: Context, database: NoteDatabase, input: InputStream): Int {
@@ -74,7 +94,12 @@ object BackupManager {
             val json = array.optJSONObject(index) ?: continue
             val note = json.toNote(imagesDir) ?: continue
             if (database.getById(note.id) == null) {
-                database.insert(note)
+                val restoredNote = if (database.hasIdAnyOwner(note.id)) {
+                    note.copy(id = UUID.randomUUID().toString())
+                } else {
+                    note
+                }
+                database.insert(restoredNote)
             } else {
                 database.update(note)
             }

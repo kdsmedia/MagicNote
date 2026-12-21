@@ -22,7 +22,8 @@ MagicNote is a **native Android Kotlin note-taking app** with a static web versi
 - `android/app/src/main/java/com/altomedia/magicnotes/AdminActivity.kt` — in-app admin panel: users, account status, logout, ALTO model/prompt/keys; admin-only.
 - `android/app/src/main/java/com/altomedia/magicnotes/NoteAdapter.kt` — RecyclerView adapter and note cards.
 - `android/app/src/main/java/com/altomedia/magicnotes/data/Note.kt` — note model.
-- `android/app/src/main/java/com/altomedia/magicnotes/data/NoteDatabase.kt` — SQLiteOpenHelper CRUD, search, summaries, folders, tags, trash, reminders.
+- `android/app/src/main/java/com/altomedia/magicnotes/data/NoteDatabase.kt` — SQLiteOpenHelper CRUD, search, summaries, folders, tags, trash, reminders; every query is scoped by `owner_uid`.
+- `android/app/src/main/java/com/altomedia/magicnotes/data/NoteOwner.kt` — resolves the active note scope (Firebase UID or device-local guest).
 - `android/app/src/main/java/com/altomedia/magicnotes/util/RichText.kt` — rich-text JSON serialization, spans, links, images, code style.
 - `android/app/src/main/java/com/altomedia/magicnotes/util/Paper.kt` — paper colors, patterns, tiled background drawable.
 - `android/app/src/main/java/com/altomedia/magicnotes/util/NoteFont.kt` — bundled TTF font definitions.
@@ -69,7 +70,7 @@ Outputs:
 - `android/app/build/outputs/apk/release/app-release.apk`
 - `android/app/build/outputs/bundle/release/app-release.aab`
 
-Tests use Robolectric and run on the JVM. They cover SQLite CRUD/search, folders/tags, trash, reminders, app-lock preference, backup/restore, OTA manifest parsing and SHA-256, very long notes, rich-text round trips including code style, links, images, autosave, live stats, text search, text import, PNG rendering, launching the editor from the home screen, ALTO prompt construction, and blocking non-admin access to `AdminActivity`. Add tests for behavior changes; do not rely only on compilation. The 1.4.1 audit suite has 57 tests, all passing; lint has 0 errors.
+Tests use Robolectric and run on the JVM. They cover SQLite CRUD/search, folders/tags, trash, reminders, app-lock preference, backup/restore, OTA manifest parsing and SHA-256, very long notes, rich-text round trips including code style, links, images, autosave, live stats, text search, text import, PNG rendering, launching the editor from the home screen, ALTO prompt construction, and blocking non-admin access to `AdminActivity`. Add tests for behavior changes; do not rely only on compilation. The current audit suite has 67 tests, all passing; lint has 0 errors.
 
 ## Secrets and ignored files
 
@@ -95,9 +96,9 @@ The release signing config reads `android/keystore.properties`. If that file is 
 
 ### Storage
 
-- SQLite database: `magicnote.db`, table `notes`, schema version 2.
-- Columns: `id, title, content_json, plain_text, bg_color, bg_pattern, font, pinned, created_at, updated_at, folder, tags, deleted_at, reminder_at, is_private`.
-- `onUpgrade` adds v2 columns without dropping notes. `deleted_at` is soft-delete; `reminder_at` stores reminder time; `is_private` is reserved for future private-note filtering.
+- SQLite database: `magicnote.db`, table `notes`, schema version 3. Every row has `owner_uid`; signed-in notes use the Firebase UID and signed-out notes use the `local` scope. All reads and mutations are owner-scoped.
+- Columns: `id, owner_uid, title, content_json, plain_text, bg_color, bg_pattern, font, pinned, created_at, updated_at, folder, tags, deleted_at, reminder_at, is_private`.
+- `onUpgrade` adds v2 columns without dropping notes, then adds `owner_uid` in v3 and assigns legacy rows to the active owner. `deleted_at` is soft-delete; `reminder_at` stores reminder time; `is_private` is reserved for future private-note filtering.
 - `content_json` stores the rich-text run model. `plain_text` stores the full searchable text.
 - There is **no character limit**: no `maxLength`, no `InputFilter.LengthFilter`, no content truncation. SQLite `TEXT` stores the full title and body. Only the home preview is truncated to 240 characters.
 - Images are saved as JPEG files under `files/images/` and referenced by absolute path inside `content_json`.
@@ -140,7 +141,8 @@ The release signing config reads `android/keystore.properties`. If that file is 
 - `AuthManager` uses Credential Manager + Google ID token, then exchanges it with `FirebaseAuth.signInWithCredential`.
 - `google-services.json` must contain both the Android OAuth client (release SHA-1 `2ab439cc0744df9836bb02d7361714d7b92a135f`) and the web client used as `serverClientId`.
 - Login is optional. Notes remain local SQLite; Firestore stores only the user profile and admin/ALTO configuration.
-- `CloudStore.ensureProfile()` writes `users/{uid}` and refuses disabled accounts. There is no Firebase Storage backup; local ZIP export/import remains in **Backup**.
+- Notes are isolated by `owner_uid`: the Firebase UID when signed in, or `local` when signed out. Lists, search, folders, tags, trash, widget, reminders, Naskah history, profile note counts, and ZIP backups only read the active owner. Switching accounts reloads the list and clears account-scoped selections, filters, and reminder notifications.
+- `CloudStore.ensureProfile()` writes `users/{uid}` and refuses disabled accounts. There is no Firebase Storage backup; local ZIP export/import remains in **Backup**. ZIP backups include only images referenced by the active owner's notes.
 - `MainActivity.onResume()` syncs the profile in the background.
 - The home screen exposes a visible **Profil** button in the filter row and a **Profil akun** entry in **Lainnya**. Signed-in users see name/email plus **Keluar** in the profile dialog; signed-out users are sent to the Google sign-in dialog. `updateAccountButton()` keeps the label/state in sync after login, logout, and disabled-account handling.
 - Firestore rules allow the owner and admin email `appsidhanie@gmail.com` (verified). Owners may update only profile metadata (`email`, `displayName`, `photoUrl`, `lastSeenAt`, `noteCount`, `createdAt`); `disabled` and other admin fields are admin-only. Deploy with `firebase deploy --only firestore:rules`.

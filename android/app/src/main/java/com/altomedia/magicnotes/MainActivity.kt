@@ -75,6 +75,7 @@ class MainActivity : AppCompatActivity() {
     private var pendingUpdate: UpdateInfo? = null
     private var cloudBusy = false
     private var adminPanelAutoOpened = false
+    private var lastOwnerUid = ""
 
     private val editorLauncher = registerForActivityResult(
         ActivityResultContracts.StartActivityForResult()
@@ -137,6 +138,7 @@ class MainActivity : AppCompatActivity() {
         binding.mainRoot.requestFocus()
 
         database = NoteDatabase(this)
+        lastOwnerUid = database.currentOwner()
         Reminders.ensureChannel(this)
         setupBrand()
         setupList()
@@ -316,6 +318,19 @@ class MainActivity : AppCompatActivity() {
         updateFilterUi()
         updateSelectionUi()
         MagicNoteWidgetProvider.refresh(this)
+    }
+
+    private fun refreshForOwnerChange() {
+        lastOwnerUid = database.currentOwner()
+        selectedIds.clear()
+        setSelectMode(false)
+        filter = Filter.ALL
+        filterValue = ""
+        query = ""
+        binding.searchInput.setText("")
+        Reminders.clearNotifications(this)
+        updateAccountButton()
+        loadNotes()
     }
 
     private fun updateEmptyState() {
@@ -541,7 +556,7 @@ class MainActivity : AppCompatActivity() {
                     )
                 )
                 signedIn = true
-                updateAccountButton()
+                refreshForOwnerChange()
             } catch (error: AccountDisabledException) {
                 handleDisabledAccount()
             } catch (error: Exception) {
@@ -563,7 +578,7 @@ class MainActivity : AppCompatActivity() {
             .setPositiveButton(R.string.cloud_logout) { _, _ ->
                 AuthManager.signOut()
                 adminPanelAutoOpened = false
-                updateAccountButton()
+                refreshForOwnerChange()
                 toast(getString(R.string.cloud_logged_out))
             }
             .show()
@@ -572,7 +587,7 @@ class MainActivity : AppCompatActivity() {
     private fun handleDisabledAccount() {
         AuthManager.signOut()
         adminPanelAutoOpened = false
-        updateAccountButton()
+        refreshForOwnerChange()
         toast(getString(R.string.cloud_account_disabled))
     }
 
@@ -923,8 +938,14 @@ class MainActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
+        if (::binding.isInitialized && ::database.isInitialized &&
+            database.currentOwner() != lastOwnerUid
+        ) {
+            refreshForOwnerChange()
+        } else if (::database.isInitialized) {
+            loadNotes()
+        }
         if (::binding.isInitialized) updateAccountButton()
-        if (::database.isInitialized) loadNotes()
         if (unlocked || !AppLock.isEnabled(this)) {
             pendingUpdate?.let { info ->
                 if (UpdateManager.canInstall(this)) {

@@ -6,17 +6,23 @@ import android.database.Cursor
 import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
 
-class NoteDatabase(context: Context) : SQLiteOpenHelper(
+class NoteDatabase(
+    context: Context,
+    private val fixedOwnerUid: String? = null
+) : SQLiteOpenHelper(
     context.applicationContext,
     DATABASE_NAME,
     null,
     DATABASE_VERSION
 ) {
+    fun currentOwner(): String = fixedOwnerUid ?: NoteOwner.current()
+
     override fun onCreate(db: SQLiteDatabase) {
         db.execSQL(
             """
             CREATE TABLE $TABLE (
                 id TEXT PRIMARY KEY NOT NULL,
+                owner_uid TEXT NOT NULL DEFAULT '',
                 title TEXT NOT NULL,
                 content_json TEXT NOT NULL,
                 plain_text TEXT NOT NULL,
@@ -34,6 +40,7 @@ class NoteDatabase(context: Context) : SQLiteOpenHelper(
             )
             """.trimIndent()
         )
+        db.execSQL("CREATE INDEX idx_notes_owner ON $TABLE(owner_uid)")
         db.execSQL("CREATE INDEX idx_notes_updated ON $TABLE(updated_at)")
         db.execSQL("CREATE INDEX idx_notes_folder ON $TABLE(folder)")
         db.execSQL("CREATE INDEX idx_notes_deleted ON $TABLE(deleted_at)")
@@ -46,6 +53,14 @@ class NoteDatabase(context: Context) : SQLiteOpenHelper(
             addColumnIfMissing(db, "deleted_at", "INTEGER")
             addColumnIfMissing(db, "reminder_at", "INTEGER")
             addColumnIfMissing(db, "is_private", "INTEGER NOT NULL DEFAULT 0")
+        }
+        if (oldVersion < 3) {
+            addColumnIfMissing(db, "owner_uid", "TEXT NOT NULL DEFAULT ''")
+            db.execSQL(
+                "UPDATE $TABLE SET owner_uid = ? WHERE owner_uid = ''",
+                arrayOf(currentOwner())
+            )
+            db.execSQL("CREATE INDEX IF NOT EXISTS idx_notes_owner ON $TABLE(owner_uid)")
         }
     }
 
@@ -77,8 +92,8 @@ class NoteDatabase(context: Context) : SQLiteOpenHelper(
         sort: String = SORT_UPDATED_DESC
     ): List<Note> {
         val normalized = query.trim()
-        val clauses = mutableListOf<String>()
-        val args = mutableListOf<String>()
+        val clauses = mutableListOf("owner_uid = ?")
+        val args = mutableListOf(currentOwner())
 
         when {
             onlyDeleted -> clauses += "deleted_at IS NOT NULL"
@@ -121,9 +136,9 @@ class NoteDatabase(context: Context) : SQLiteOpenHelper(
     fun getFolders(): List<String> {
         val folders = mutableListOf<String>()
         readableDatabase.rawQuery(
-            "SELECT DISTINCT folder FROM $TABLE WHERE deleted_at IS NULL AND folder != '' " +
-                "ORDER BY folder COLLATE NOCASE",
-            null
+            "SELECT DISTINCT folder FROM $TABLE WHERE owner_uid = ? " +
+                "AND deleted_at IS NULL AND folder != '' ORDER BY folder COLLATE NOCASE",
+            arrayOf(currentOwner())
         ).use { cursor ->
             while (cursor.moveToNext()) folders.add(cursor.getString(0))
         }
@@ -135,8 +150,8 @@ class NoteDatabase(context: Context) : SQLiteOpenHelper(
         readableDatabase.query(
             TABLE,
             arrayOf("tags"),
-            "deleted_at IS NULL AND tags != ''",
-            null,
+            "owner_uid = ? AND deleted_at IS NULL AND tags != ''",
+            arrayOf(currentOwner()),
             null,
             null,
             "updated_at DESC"
@@ -157,8 +172,8 @@ class NoteDatabase(context: Context) : SQLiteOpenHelper(
         readableDatabase.query(
             TABLE,
             COLUMNS,
-            "id = ?",
-            arrayOf(id),
+            "id = ? AND owner_uid = ?",
+            arrayOf(id, currentOwner()),
             null,
             null,
             null,
@@ -169,33 +184,53 @@ class NoteDatabase(context: Context) : SQLiteOpenHelper(
     }
 
     fun insert(note: Note) {
-        writableDatabase.insertOrThrow(TABLE, null, note.toValues())
+        writableDatabase.insertOrThrow(TABLE, null, note.toValues(currentOwner()))
     }
+
+    fun hasIdAnyOwner(id: String): Boolean = readableDatabase.query(
+        TABLE,
+        arrayOf("id"),
+        "id = ?",
+        arrayOf(id),
+        null,
+        null,
+        null,
+        "1"
+    ).use { it.moveToFirst() }
 
     fun update(note: Note): Boolean {
         return writableDatabase.update(
             TABLE,
-            note.toValues(),
-            "id = ?",
-            arrayOf(note.id)
+            note.toValues(currentOwner()),
+            "id = ? AND owner_uid = ?",
+            arrayOf(note.id, currentOwner())
         ) > 0
     }
 
     fun delete(id: String) {
-        writableDatabase.delete(TABLE, "id = ?", arrayOf(id))
+        writableDatabase.delete(TABLE, "id = ? AND owner_uid = ?", arrayOf(id, currentOwner()))
     }
 
     fun deleteMany(ids: Collection<String>) {
         if (ids.isEmpty()) return
         val placeholders = ids.joinToString(",") { "?" }
-        writableDatabase.delete(TABLE, "id IN ($placeholders)", ids.toTypedArray())
+        writableDatabase.delete(
+            TABLE,
+            "owner_uid = ? AND id IN ($placeholders)",
+            (listOf(currentOwner()) + ids).toTypedArray()
+        )
     }
 
     fun trash(id: String, whenTime: Long = System.currentTimeMillis()) {
         val values = ContentValues().apply {
             put("deleted_at", whenTime)
         }
-        writableDatabase.update(TABLE, values, "id = ?", arrayOf(id))
+        writableDatabase.update(
+            TABLE,
+            values,
+            "id = ? AND owner_uid = ?",
+            arrayOf(id, currentOwner())
+        )
     }
 
     fun trashMany(ids: Collection<String>, whenTime: Long = System.currentTimeMillis()) {
@@ -204,14 +239,24 @@ class NoteDatabase(context: Context) : SQLiteOpenHelper(
             put("deleted_at", whenTime)
         }
         val placeholders = ids.joinToString(",") { "?" }
-        writableDatabase.update(TABLE, values, "id IN ($placeholders)", ids.toTypedArray())
+        writableDatabase.update(
+            TABLE,
+            values,
+            "owner_uid = ? AND id IN ($placeholders)",
+            (listOf(currentOwner()) + ids).toTypedArray()
+        )
     }
 
     fun restore(id: String) {
         val values = ContentValues().apply {
             putNull("deleted_at")
         }
-        writableDatabase.update(TABLE, values, "id = ?", arrayOf(id))
+        writableDatabase.update(
+            TABLE,
+            values,
+            "id = ? AND owner_uid = ?",
+            arrayOf(id, currentOwner())
+        )
     }
 
     fun restoreMany(ids: Collection<String>) {
@@ -220,21 +265,36 @@ class NoteDatabase(context: Context) : SQLiteOpenHelper(
             putNull("deleted_at")
         }
         val placeholders = ids.joinToString(",") { "?" }
-        writableDatabase.update(TABLE, values, "id IN ($placeholders)", ids.toTypedArray())
+        writableDatabase.update(
+            TABLE,
+            values,
+            "owner_uid = ? AND id IN ($placeholders)",
+            (listOf(currentOwner()) + ids).toTypedArray()
+        )
     }
 
     fun setPinned(id: String, pinned: Boolean) {
         val values = ContentValues().apply {
             put("pinned", if (pinned) 1 else 0)
         }
-        writableDatabase.update(TABLE, values, "id = ?", arrayOf(id))
+        writableDatabase.update(
+            TABLE,
+            values,
+            "id = ? AND owner_uid = ?",
+            arrayOf(id, currentOwner())
+        )
     }
 
     fun setReminder(id: String, reminderAt: Long?) {
         val values = ContentValues().apply {
             if (reminderAt == null) putNull("reminder_at") else put("reminder_at", reminderAt)
         }
-        writableDatabase.update(TABLE, values, "id = ?", arrayOf(id))
+        writableDatabase.update(
+            TABLE,
+            values,
+            "id = ? AND owner_uid = ?",
+            arrayOf(id, currentOwner())
+        )
     }
 
     private fun queryNotes(
@@ -242,16 +302,16 @@ class NoteDatabase(context: Context) : SQLiteOpenHelper(
         includeDeleted: Boolean = false
     ): List<Note> {
         val selection = when {
-            onlyDeleted -> "deleted_at IS NOT NULL"
-            includeDeleted -> null
-            else -> "deleted_at IS NULL"
+            onlyDeleted -> "owner_uid = ? AND deleted_at IS NOT NULL"
+            includeDeleted -> "owner_uid = ?"
+            else -> "owner_uid = ? AND deleted_at IS NULL"
         }
         val notes = mutableListOf<Note>()
         readableDatabase.query(
             TABLE,
             COLUMNS,
             selection,
-            null,
+            arrayOf(currentOwner()),
             null,
             null,
             "pinned DESC, updated_at DESC"
@@ -271,8 +331,9 @@ class NoteDatabase(context: Context) : SQLiteOpenHelper(
     private fun escapeLike(value: String): String =
         value.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
 
-    private fun Note.toValues(): ContentValues = ContentValues().apply {
+    private fun Note.toValues(ownerUid: String): ContentValues = ContentValues().apply {
         put("id", id)
+        put("owner_uid", ownerUid)
         put("title", title)
         put("content_json", contentJson)
         put("plain_text", plainText)
@@ -319,7 +380,7 @@ class NoteDatabase(context: Context) : SQLiteOpenHelper(
         const val SORT_TITLE_DESC = "title_desc"
 
         private const val DATABASE_NAME = "magicnote.db"
-        private const val DATABASE_VERSION = 2
+        private const val DATABASE_VERSION = 3
         private const val TABLE = "notes"
         private val COLUMNS = arrayOf(
             "id", "title", "content_json", "plain_text", "bg_color",
