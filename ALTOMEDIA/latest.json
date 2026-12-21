@@ -1,10 +1,10 @@
 {
-  "versionCode": 21,
-  "versionName": "1.4.7",
-  "apkUrl": "https://raw.githubusercontent.com/kdsmedia/MagicNote/main/ALTOMEDIA/MagicNote-1.4.7.apk",
-  "sha256": "97aa35255db319809b97553cab4c056cc0c1b58b5c44483ee3697895f654f333",
-  "size": 53083183,
-  "changelog": "MagicNote 1.4.7: MagicNote dan MagicNaskah kini memakai project Firebase magicnotes-32d73 yang sama, sehingga login Google cukup sekali dan akun/UID otomatis dipakai di semua fitur. Popup konfirmasi MagicNaskah tetap custom dan rapi.",
+  "versionCode": 22,
+  "versionName": "1.4.8",
+  "apkUrl": "https://raw.githubusercontent.com/kdsmedia/MagicNote/main/ALTOMEDIA/MagicNote-1.4.8.apk",
+  "sha256": "8bc934d0d5da99c32aaa9aea787fcd4c432a87b6364b3ab6db47a19377020354",
+  "size": 53083319,
+  "changelog": "MagicNote 1.4.8: ALTO/Gemini diperbaiki dengan fallback model otomatis, AI bisa dipakai tanpa login, parser respons lebih stabil, dan panel admin tidak lagi gagal memuat data pengguna.",
   "mandatory": true,
-  "apkUrlFallback": "https://github.com/kdsmedia/MagicNote/raw/main/ALTOMEDIA/MagicNote-1.4.7.apk"
+  "apkUrlFallback": "https://github.com/kdsmedia/MagicNote/raw/main/ALTOMEDIA/MagicNote-1.4.8.apk"
 }
