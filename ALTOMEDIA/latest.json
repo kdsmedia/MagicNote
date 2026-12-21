@@ -6,5 +6,5 @@
   "size": 53081312,
   "changelog": "MagicNote 1.4.5: MagicNaskah kini identik dengan MagicNaskah.html. Tampilan 31 style visual, unggah hingga 50 foto pemeran, thumbnail poster, gambar & video per adegan, filter episode, riwayat proyek, chat ALTO, panel admin, dan unduhan .TXT tersedia lengkap. Login Google, simpan proyek, serta API key tetap terhubung ke akun.",
   "mandatory": true,
-  "apkUrlFallback": "https://github.com/kdsmedia/MagicNote/releases/download/v1.4.5/MagicNote-1.4.5.apk"
+  "apkUrlFallback": "https://github.com/kdsmedia/MagicNote/raw/main/ALTOMEDIA/MagicNote-1.4.5.apk"
 }

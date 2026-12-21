@@ -21,7 +21,7 @@ Alur rilis:
   "versionCode": 19,
   "versionName": "1.4.5",
   "apkUrl": "https://raw.githubusercontent.com/kdsmedia/MagicNote/main/ALTOMEDIA/MagicNote-1.4.5.apk",
-  "apkUrlFallback": "https://github.com/kdsmedia/MagicNote/releases/download/v1.4.5/MagicNote-1.4.5.apk",
+  "apkUrlFallback": "https://github.com/kdsmedia/MagicNote/raw/main/ALTOMEDIA/MagicNote-1.4.5.apk",
   "sha256": "<sha256-apk>",
   "size": 53081312,
   "changelog": "MagicNaskah identik dengan MagicNaskah.html.",
