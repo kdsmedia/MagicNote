@@ -2,8 +2,8 @@
   "versionCode": 28,
   "versionName": "1.4.14",
   "apkUrl": "https://raw.githubusercontent.com/kdsmedia/MagicNote/main/ALTOMEDIA/MagicNote-1.4.14.apk",
-  "sha256": "00e42f6b3b65f0b6a0aab40488a5b8f2263d81b2cf11f1bae2b3cb90d80dcd05",
-  "size": 55148581,
+  "sha256": "4d933159001fed6b141fb3743f58614403f416f9d13769fc236969742dfda642",
+  "size": 55148585,
   "changelog": "MagicNote 1.4.14: menambahkan menu Tutorial langkah demi langkah di menu Lainnya dan tombol Lihat tutorial di halaman kosong; panduan mencakup menulis, format, link, foto, ekspor, backup, ALTO, dan keamanan.",
   "mandatory": true,
   "apkUrlFallback": "https://github.com/kdsmedia/MagicNote/raw/main/ALTOMEDIA/MagicNote-1.4.14.apk"

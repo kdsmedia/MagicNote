@@ -1,0 +1,42 @@
+Kebijakan Privasi · MagicNote
+MagicNote · ALTOMEDIA
+Kebijakan Privasi
+Terakhir diperbarui: 22 Desember 2026 · Berlaku untuk MagicNote 1.4.14
+MagicNote menghargai privasi Anda. Kebijakan ini menjelaskan data apa yang diproses saat Anda menggunakan aplikasi MagicNote untuk Android, mengapa data tersebut diproses, dan pilihan yang tersedia untuk Anda.
+1. Data catatan
+Judul, isi, gambar, folder, tag, pengingat, dan pengaturan catatan disimpan secara lokal di perangkat Anda. MagicNote tidak mengunggah catatan tersebut ke server milik ALTOMEDIA. Catatan tetap dapat dibuka tanpa koneksi internet.
+Jika Anda menghapus catatan, memindahkannya ke Sampah, menghapus data aplikasi, atau menghapus aplikasi, data lokal tersebut ikut terhapus. Beberapa data mungkin masih tersimpan sementara di cadangan sistem perangkat sesuai pengaturan Android Anda.
+2. Akun Google
+Login Google bersifat opsional. Jika Anda memilih masuk, MagicNote menerima nama, alamat email, dan foto profil dari Google untuk menampilkan akun, menyinkronkan profil, dan mengaktifkan fitur tertentu. MagicNote tidak menyimpan kata sandi Google Anda. Token login tidak disimpan permanen di perangkat.
+Anda dapat keluar dari akun kapan saja melalui menu Profil. Logout menghapus sesi login dari perangkat, tetapi tidak menghapus catatan lokal secara otomatis.
+3. Fitur cloud dan AI
+MagicNaskah dapat menyimpan proyek ke Firebase Firestore jika Anda memilih fitur cloud. Data proyek tersebut dapat mencakup judul, isi naskah, referensi, dan gambar yang Anda masukkan.
+Saat Anda memakai ALTO atau LIRIK, teks atau gambar yang Anda kirim dapat diproses oleh layanan Google Gemini. Hasil AI dapat tidak akurat atau tidak lengkap. Jangan mengirim informasi rahasia yang tidak ingin Anda proses melalui layanan AI. Fitur AI bersifat opsional dan memerlukan koneksi internet.
+4. Iklan
+MagicNote menampilkan iklan melalui Google AdMob. Google dan mitra iklan dapat mengumpulkan ID perangkat, data penggunaan, alamat IP, perkiraan lokasi umum, dan informasi diagnostik untuk menayangkan, mengukur, serta mencegah penyalahgunaan iklan. Data tersebut dapat diproses di luar Indonesia oleh Google sesuai kebijakan privasi Google.
+Anda dapat mengatur personalisasi iklan melalui pengaturan Google pada perangkat Anda. MagicNote tidak menampilkan iklan di dalam halaman tulis.
+5. Izin perangkat
+Internet untuk login, fitur cloud, ALTO, pembaruan, dan iklan.
+Notifikasi untuk pengingat catatan dan informasi penting.
+Biometrik atau kunci layar untuk Kunci Aplikasi. Data biometrik diproses oleh sistem Android dan tidak disimpan oleh MagicNote.
+Pemilih foto hanya aktif ketika Anda memilih gambar untuk disisipkan.
+MagicNote tidak mengakses kontak, lokasi, atau mikrofon tanpa tindakan Anda. Dikte suara menggunakan pengenal suara perangkat dan hanya aktif setelah Anda menekannya.
+6. Cadangan dan ekspor
+Berkas cadangan ZIP dan hasil ekspor dibuat hanya ketika Anda memilih tindakan tersebut. Berkas disimpan di lokasi yang Anda tentukan melalui pemilih file Android. Anda bertanggung jawab menjaga keamanan berkas cadangan tersebut.
+7. Retensi dan penghapusan
+Data lokal tetap ada sampai Anda menghapusnya. Data akun dan cloud dapat disimpan selama akun masih digunakan atau selama diperlukan untuk menyediakan layanan. Anda dapat meminta penghapusan akun dan data terkait melalui halaman Penghapusan Akun atau menghubungi kami di altomediaindonesia@gmail.com.
+Kami dapat menyimpan data terbatas jika diwajibkan oleh hukum, diperlukan untuk menyelesaikan sengketa, atau untuk mencegah penyalahgunaan. Data dalam cadangan sistem pihak ketiga dapat bertahan sesuai kebijakan penyedia layanan tersebut.
+8. Keamanan
+Kami menggunakan koneksi HTTPS untuk layanan yang memerlukan internet dan mengandalkan mekanisme keamanan Android untuk penyimpanan lokal. Namun, tidak ada sistem yang sepenuhnya bebas risiko. Lindungi perangkat Anda, aktifkan kunci layar, dan buat cadangan penting secara berkala.
+9. Anak-anak
+MagicNote tidak ditujukan untuk anak di bawah 13 tahun. Kami tidak dengan sengaja mengumpulkan data pribadi anak di bawah 13 tahun. Jika Anda mengetahui adanya data seperti itu, hubungi kami agar dapat ditindaklanjuti.
+10. Perubahan kebijakan
+Kebijakan ini dapat diperbarui dari waktu ke waktu. Versi terbaru akan ditampilkan di halaman ini dan, jika relevan, di dalam aplikasi. Penggunaan MagicNote setelah pembaruan berarti Anda menerima kebijakan yang diperbarui.
+11. Kontak
+Pertanyaan tentang privasi atau permintaan terkait data dapat dikirim ke:
+ALTOMEDIA
+Email: altomediaindonesia@gmail.com
+Untuk permintaan penghapusan akun, gunakan halaman Penghapusan Akun agar permintaan dapat diverifikasi dengan aman.
+Syarat & Ketentuan
+Penghapusan Akun
+Kontak

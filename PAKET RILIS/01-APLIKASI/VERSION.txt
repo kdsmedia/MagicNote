@@ -1,0 +1,9 @@
+MagicNote 1.4.14
+versionCode: 28
+Package: com.altomedia.magicnotes
+Min SDK: 23 (Android 6.0)
+Target SDK: 36
+Compile SDK: 36
+Build tools: 36.0.0
+APK: kanal langsung/OTA, ENABLE_OTA=true
+AAB: kanal Google Play, ENABLE_OTA=false, tanpa izin REQUEST_INSTALL_PACKAGES

@@ -503,7 +503,9 @@ class MainActivity : AppCompatActivity() {
             )
         }
         actions += getString(R.string.template) to { showTemplateDialog() }
-        actions += getString(R.string.update_check) to { maybeCheckForUpdates(true) }
+        if (BuildConfig.ENABLE_OTA) {
+            actions += getString(R.string.update_check) to { maybeCheckForUpdates(true) }
+        }
         actions += getString(
             if (AppLock.isEnabled(this)) R.string.app_lock_off else R.string.app_lock_on
         ) to { toggleAppLock() }
@@ -1129,6 +1131,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun maybeCheckForUpdates(force: Boolean) {
+        if (!BuildConfig.ENABLE_OTA) return
         if (updateCheckInProgress) return
         if (!force && intentHandled) return
         if (!force && BuildConfig.DEBUG) return

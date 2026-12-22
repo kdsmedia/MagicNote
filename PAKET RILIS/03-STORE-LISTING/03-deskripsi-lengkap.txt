@@ -1,0 +1,51 @@
+MagicNote adalah aplikasi catatan Android untuk menulis, menata, dan menyimpan ide tanpa ribet. Tulis catatan harian, rencana kerja, naskah, atau ide cerita dalam satu tempat yang terasa seperti buku tulis sungguhan.
+
+TULIS DENGAN NYAMAN
+• Halaman tulis dengan judul dan tanggal otomatis.
+• Kertas bergaris, kotak, titik, atau polos dengan beberapa pilihan warna.
+• Ganti font catatan sesuai suasana: Lora, tulisan tangan, Poppins, Nunito, Merriweather, dan mesin tik.
+• Warnai teks, buat tebal, miring, garis bawah, atau coret.
+• Mode fokus untuk menulis tanpa gangguan.
+
+SISIPKAN APA SAJA
+• Sisipkan link dengan nama tampilan sendiri.
+• Sisipkan foto dari galeri; gambar diperkecil otomatis agar hemat penyimpanan.
+• Sisipkan tanggal hari ini, checklist, dan blok kode.
+• Dikte suara dan pindai teks dari gambar dengan ML Kit di perangkat.
+
+SIMPAN DAN TEMUKAN KEMBALI
+• Tersimpan otomatis tanpa tombol simpan.
+• Catatan tetap aman di perangkat setelah aplikasi ditutup, di-refresh, atau dibuka kembali.
+• Cari catatan, gunakan folder dan tag, sematkan catatan penting, serta urutkan daftar.
+• Mode pilih untuk mengedit atau menghapus beberapa catatan sekaligus.
+• Sampah dengan pemulihan dan hapus permanen.
+
+EKSPOR DAN CADANGKAN
+• Ekspor ke TXT, Markdown, HTML, PDF, Word (.doc), atau gambar PNG.
+• Bagikan catatan lewat aplikasi lain.
+• Cadangkan semua catatan dan gambar ke satu file ZIP, lalu pulihkan saat diperlukan.
+• Impor catatan dari file .txt atau .md.
+
+ALTO DAN MAGICNASKAH
+• ALTO membantu melanjutkan tulisan, memperbaiki, meringkas, menyarankan judul/tag, dan menjawab pertanyaan tentang catatan.
+• LIRIK mengubah ide menjadi lirik lagu dengan BPM dan genre pilihan.
+• MagicNaskah adalah studio naskah film dengan 31 gaya visual, referensi pemeran, papan cerita, dan ekspor naskah.
+
+PRIVASI
+• Catatan disimpan secara lokal di perangkat; tidak diunggah ke server MagicNote.
+• Login Google bersifat opsional untuk profil, panel admin, dan fitur cloud tertentu.
+• Fitur inti tetap bisa dipakai tanpa login.
+• Iklan ditampilkan melalui Google AdMob. Kebijakan privasi lengkap tersedia di halaman kebijakan privasi.
+
+COCOK UNTUK
+• Menulis jurnal dan refleksi harian.
+• Merencanakan pekerjaan, rapat, dan tugas.
+• Menyusun ide cerita, lirik, atau naskah.
+• Mencatat belanja, resep, dan keperluan rumah.
+• Pelajar, mahasiswa, penulis, dan pekerja kreatif.
+
+MagicNote dibuat untuk Android dan dirancang tetap ringan, rapi, dan menyenangkan dipakai setiap hari.
+
+Catatan: beberapa fitur seperti ALTO, login Google, dan MagicNaskah memerlukan koneksi internet. Aplikasi menampilkan iklan.
+
+Kontak: altomediaindonesia@gmail.com

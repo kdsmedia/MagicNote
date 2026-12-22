@@ -60,7 +60,7 @@ File keystore `android/keystore/ALTOMEDIA.jks` disimpan di repository ini atas p
 - Checklist cepat dan blok kode monospace.
 - Dikte suara ke dalam catatan lewat pengenal suara perangkat.
 - Pindai teks dari gambar dengan ML Kit on-device (model dibundel, tanpa internet).
-- **Pembaruan OTA**: cek `ALTOMEDIA/latest.json`, popup **Update Aplikasi**, unduh APK, verifikasi SHA-256 + tanda tangan, lalu buka installer Android.
+- **Pembaruan OTA** (khusus APK langsung): cek `ALTOMEDIA/latest.json`, popup **Update Aplikasi**, unduh APK, verifikasi SHA-256 + tanda tangan, lalu buka installer Android. Build Play memakai pembaruan Google Play dan tidak meminta izin pemasangan APK.
 - **Panel admin** utama ada di dalam aplikasi dan hanya bisa dibuka akun admin. Panel web GitHub Pages tetap tersedia sebagai cadangan, dengan login Google yang dibatasi ke akun yang sama.
 - Tersimpan otomatis tanpa tombol simpan, termasuk saat aplikasi dipindah ke background.
 - Cari & ganti teks di editor dengan sorotan semua hasil, cari berikutnya, ganti, dan ganti semua.
@@ -71,7 +71,7 @@ File keystore `android/keystore/ALTOMEDIA.jks` disimpan di repository ini atas p
 - **Tanpa batas jumlah karakter.** Tidak ada `maxLength`, `LengthFilter`, atau pemotongan isi catatan. Judul dan isi disimpan sebagai `TEXT` di SQLite.
 - Data disimpan di SQLite lokal dan tetap ada setelah aplikasi ditutup, di-refresh, atau dibuka kembali, sampai catatan dihapus.
 - Font dibundel lokal sehingga tampilan tetap sama saat offline.
-- Fitur inti bekerja offline; OCR dan font berjalan on-device. Cek pembaruan OTA memakai HTTPS ke `raw.githubusercontent.com`, sehingga aplikasi meminta izin `INTERNET` dan `REQUEST_INSTALL_PACKAGES`.
+- Fitur inti bekerja offline; OCR dan font berjalan on-device. Build APK langsung memakai HTTPS ke `raw.githubusercontent.com` dan izin `REQUEST_INSTALL_PACKAGES` untuk OTA; build Play tidak memakai keduanya untuk pembaruan.
 
 ## Build Android
 
@@ -92,28 +92,31 @@ keyPassword=...
 storeType=JKS
 ```
 
-Build APK dan AAB release:
+Build APK langsung dan AAB Play:
 
 ```bash
 cd android
-./gradlew assembleRelease bundleRelease
+./gradlew assembleRelease        # APK langsung/OTA
+./gradlew bundlePlayRelease      # AAB untuk Google Play
 ```
 
 Hasil build:
 
 - `android/app/build/outputs/apk/release/app-release.apk`
-- `android/app/build/outputs/bundle/release/app-release.aab`
+- `android/app/build/outputs/bundle/playRelease/app-playRelease.aab`
+
+Varian `playRelease` menonaktifkan OTA dan menghapus izin `REQUEST_INSTALL_PACKAGES`; varian `release` tetap memakai OTA untuk kanal langsung. Jangan mengunggah APK langsung ke Play jika AAB sudah dipakai.
 
 Artefak rilis:
 
-- `ALTOMEDIA/MagicNote-1.4.2.apk` — APK OTA utama yang ditandatangani (di-commit dengan `git add -f`).
-- GitHub Release `v1.4.2` — asset `MagicNote-1.4.2.apk` sebagai URL cadangan dan `MagicNote-1.4.2.aab` untuk Play Store.
+- `ALTOMEDIA/MagicNote-1.4.14.apk` — APK OTA utama yang ditandatangani (di-commit dengan `git add -f`).
+- `PAKET RILIS/01-APLIKASI/MagicNote-1.4.14.aab` — AAB Play Store.
 - `ALTOMEDIA/latest.json` — metadata pembaruan, termasuk URL APK utama dan cadangan.
 - `ALTOMEDIA/SHA256SUMS.txt` — checksum APK OTA.
-- `dist/SHA256SUMS.txt` — checksum AAB.
+- `PAKET RILIS/` — paket rilis lengkap: APK, AAB, ikon, feature graphic, screenshot, teks listing, halaman legal, dan artikel blog.
 - `ALTOMEDIA/icon-512.png` — ikon aplikasi 512×512 untuk listing Play Store.
 
-APK universal berukuran sekitar 50 MB karena model OCR ML Kit dibundel untuk pemakaian offline; AAB sekitar 26 MB dan ukuran unduhan per perangkat lebih kecil setelah diproses Play Store.
+APK universal berukuran sekitar 53 MB karena model OCR ML Kit dibundel untuk pemakaian offline; AAB sekitar 29 MB dan ukuran unduhan per perangkat lebih kecil setelah diproses Play Store.
 
 ## Ikon aplikasi
 
@@ -121,13 +124,13 @@ Ikon memakai adaptive icon Android: latar gradasi ungu, kertas catatan krem, dan
 
 ## Pembaruan OTA
 
-Saat aplikasi dibuka, MagicNote memeriksa:
+Pada build APK langsung, MagicNote memeriksa:
 
 `https://raw.githubusercontent.com/kdsmedia/MagicNote/main/ALTOMEDIA/latest.json`
 
 Jika `versionCode` di metadata lebih baru, aplikasi menampilkan popup dengan tombol **Update Aplikasi**. Setelah ditekan, APK diunduh dari `ALTOMEDIA` (dengan asset GitHub Release sebagai cadangan), diperiksa SHA-256 dan sertifikat penandatangannya, lalu installer Android dibuka. Android tetap meminta konfirmasi pemasangan dari pengguna; ini batasan keamanan Android, bukan unduhan diam-diam.
 
-Untuk merilis versi baru, ikuti `ALTOMEDIA/README.md`: naikkan versi, build APK bertanda tangan, salin ke `ALTOMEDIA`, perbarui `latest.json`, lalu push ke `main`.
+Untuk merilis versi baru, ikuti `ALTOMEDIA/README.md`: naikkan versi, build APK bertanda tangan, salin ke `ALTOMEDIA`, perbarui `latest.json`, lalu push ke `main`. Build Play memakai `bundlePlayRelease` dan tidak menjalankan OTA; pembaruan dipasang melalui Google Play.
 
 ## Login Google dan profil cloud
 

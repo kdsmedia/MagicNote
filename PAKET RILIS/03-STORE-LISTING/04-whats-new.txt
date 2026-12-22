@@ -1,0 +1,5 @@
+MagicNote 1.4.14:
+• Menu Tutorial baru di Lainnya, berisi 12 langkah penggunaan aplikasi.
+• Tombol Lihat tutorial di halaman kosong agar panduan lebih mudah ditemukan.
+• Panduan mencakup menulis, format, link, foto, tanggal, ekspor, backup, ALTO, dan keamanan.
+• Perbaikan kecil pada tampilan dan stabilitas.

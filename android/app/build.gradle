@@ -33,6 +33,7 @@ android {
         versionCode 28
         versionName '1.4.14'
         buildConfigField "String", "DEFAULT_GEMINI_API_KEY", "\"${escapedGeminiApiKey}\""
+        buildConfigField "boolean", "ENABLE_OTA", "true"
     }
 
     signingConfigs {
@@ -55,6 +56,13 @@ android {
             minifyEnabled false
             shrinkResources false
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+            if (keystorePropertiesFile.exists()) {
+                signingConfig signingConfigs.release
+            }
+        }
+        playRelease {
+            initWith release
+            buildConfigField "boolean", "ENABLE_OTA", "false"
             if (keystorePropertiesFile.exists()) {
                 signingConfig signingConfigs.release
             }

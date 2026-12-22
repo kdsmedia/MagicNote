@@ -1,0 +1,53 @@
+KONTAK, URL, DAN PENGATURAN LISTING MAGICNOTE
+
+Nama aplikasi (judul Play Store, maks. 30 karakter):
+MagicNote: Catatan & Naskah
+
+Nama pengembang:
+ALTOMEDIA
+
+Email dukungan:
+altomediaindonesia@gmail.com
+
+Website:
+https://github.com/kdsmedia/MagicNote
+
+Kebijakan Privasi (URL):
+https://kdsmedia.github.io/MagicNote/privacy.html
+
+Penghapusan Akun (URL):
+https://kdsmedia.github.io/MagicNote/account-deletion.html
+
+Syarat & Ketentuan (URL):
+https://kdsmedia.github.io/MagicNote/terms.html
+
+Kategori:
+Produktivitas
+
+Tag:
+Catatan, Produktivitas, Menulis, Jurnal, Naskah
+
+Bahasa utama:
+Indonesia
+
+Apakah aplikasi mengandung iklan?
+Ya (Google AdMob).
+
+Apakah ada pembelian dalam aplikasi?
+Tidak.
+
+Apakah aplikasi memerlukan login?
+Tidak untuk fitur inti. Login Google opsional untuk profil, panel admin, dan fitur cloud tertentu.
+
+Target audiens yang disarankan:
+13 tahun ke atas. Aplikasi bukan untuk anak-anak dan tidak didaftarkan dalam program Families.
+
+Negara/wilayah:
+Seluruh dunia, kecuali jika ada kewajiban hukum lokal yang mengharuskan pembatasan.
+
+Kebijakan pengembalian dana:
+Mengikuti kebijakan Google Play. Aplikasi tidak menjual konten digital di dalam aplikasi.
+
+Catatan:
+- URL di atas akan aktif setelah file privacy.html, account-deletion.html, dan terms.html ter-deploy ke GitHub Pages dari folder ALTOMEDIA/admin.
+- Jangan memakai URL lokal (file://) atau URL yang belum dapat diakses publik di Play Console.

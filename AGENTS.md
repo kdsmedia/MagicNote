@@ -67,15 +67,16 @@ MagicNote is a **native Android Kotlin note-taking app** with a static web versi
 ```bash
 cd android
 ./gradlew testDebugUnitTest
-./gradlew assembleRelease bundleRelease
+./gradlew assembleRelease        # direct APK with OTA
+./gradlew bundlePlayRelease      # Play AAB without OTA/install permission
 ```
 
 Outputs:
 
 - `android/app/build/outputs/apk/release/app-release.apk`
-- `android/app/build/outputs/bundle/release/app-release.aab`
+- `android/app/build/outputs/bundle/playRelease/app-playRelease.aab`
 
-Tests use Robolectric and run on the JVM. They cover SQLite CRUD/search, folders/tags, trash, reminders, app-lock preference, backup/restore, OTA manifest parsing and SHA-256, very long notes, rich-text round trips including code style, links, images, autosave, live stats, text search, text import, PNG rendering, launching the editor from the home screen, ALTO prompt construction, and blocking non-admin access to `AdminActivity`. Add tests for behavior changes; do not rely only on compilation. The current audit suite has 83 tests, all passing; lint has 0 errors.
+Tests use Robolectric and run on the JVM. They cover SQLite CRUD/search, folders/tags, trash, reminders, app-lock preference, backup/restore, OTA manifest parsing and SHA-256, very long notes, rich-text round trips including code style, links, images, autosave, live stats, text search, text import, PNG rendering, launching the editor from the home screen, ALTO prompt construction, and blocking non-admin access to `AdminActivity`. Add tests for behavior changes; do not rely only on compilation. The current audit suite has 84 tests, all passing; lint has 0 errors.
 
 ## Secrets and ignored files
 
@@ -131,6 +132,12 @@ The release signing config reads `android/keystore.properties`. If that file is 
 
 - `TutorialActivity` renders twelve numbered cards from `tutorial_step_*` strings. Keep the steps short, action-oriented, and aligned with the real editor controls.
 - The tutorial is the first item in the **Lainnya** menu and is also linked from the empty home state so new users can find it without opening the overflow menu.
+
+### Distribution variants
+
+- `release` builds the direct/OTA APK: `BuildConfig.ENABLE_OTA = true`, and `REQUEST_INSTALL_PACKAGES` is present.
+- `playRelease` builds the Play AAB: `BuildConfig.ENABLE_OTA = false`, the update menu/check is skipped, and `src/playRelease/AndroidManifest.xml` removes `REQUEST_INSTALL_PACKAGES`.
+- Use `assembleRelease` for the GitHub/direct channel and `bundlePlayRelease` for Play Console. Do not upload the direct APK to Play.
 
 ### Ads
 
