@@ -2,8 +2,8 @@
   "versionCode": 27,
   "versionName": "1.4.13",
   "apkUrl": "https://raw.githubusercontent.com/kdsmedia/MagicNote/main/ALTOMEDIA/MagicNote-1.4.13.apk",
-  "sha256": "582eb494b6bb3a904fdc252338122b37e168f8fb45383374dae86268d2a65d57",
-  "size": 55133133,
+  "sha256": "8c00cad0e6938381f02df8f9622a98d911edcf767bcf10c9aa260249ab9f6619",
+  "size": 55133152,
   "changelog": "MagicNote 1.4.13: dukungan iklan AdMob dengan banner di beranda dan interstitial setelah menutup catatan (jeda minimal 3 menit); iklan tidak muncul saat menulis.",
   "mandatory": true,
   "apkUrlFallback": "https://github.com/kdsmedia/MagicNote/raw/main/ALTOMEDIA/MagicNote-1.4.13.apk"
