@@ -77,11 +77,11 @@ Tambahkan SHA-1 tersebut di Firebase Console → Project settings → Android ap
 
 - **Pengguna**: daftar email, nama, jumlah catatan, waktu aktif terakhir, status aktif/nonaktif.
 - **Hapus profil & nonaktifkan**: mengosongkan metadata profil dan menonaktifkan akun di aplikasi. Catatan lokal pengguna tidak terhapus.
-- **ALTO · Kunci Gemini**: tambah/edit/hapus kunci, aktifkan/nonaktifkan, atur model dan system prompt. Data disimpan di Firestore `config/alto`.
+- **ALTO · Kunci Gemini**: tambah/edit/hapus kunci, aktifkan/nonaktifkan, atur model dan system prompt. Pengaturan publik disimpan di `config/altoPublic`; kunci disimpan di `config/altoSecrets` yang hanya dapat dibaca admin.
 
 ### ALTO
 
-ALTO memakai `config/alto` dan memanggil Gemini dari aplikasi. Kunci aktif dicoba bergantian jika Gemini menolak permintaan. Kunci dapat dibaca oleh pengguna yang sudah login; batasi API key ke package Android/SHA-1, pantau pemakaian, dan pertimbangkan backend proxy/Cloud Functions untuk produksi.
+ALTO memakai `config/altoPublic` untuk pengaturan publik dan `config/altoSecrets` untuk kunci Gemini, lalu memanggil Gemini dari aplikasi. Kunci aktif dicoba bergantian jika Gemini menolak permintaan. Kunci Firestore tidak lagi dapat dibaca pengguna biasa; kunci default yang tertanam di APK tetap harus dibatasi ke package Android/SHA-1, dipantau pemakaiannya, dan untuk produksi sebaiknya dipindahkan ke backend proxy/Cloud Functions.
 
 Tidak ada Firebase Storage. Backup catatan dilakukan lewat file ZIP lokal dari menu **Backup** di aplikasi.
 

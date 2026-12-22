@@ -42,9 +42,22 @@ service cloud.firestore {
       }
     }
 
+    // ALTO's public settings are readable by signed-in clients. Gemini keys
+    // live in separate admin-only documents so the keys never reach clients.
+    match /config/altoPublic {
+      allow read: if signedIn();
+      allow write: if isAdmin();
+    }
+
+    // Legacy document kept readable for MagicNote 1.4.8 clients. It contains
+    // no keys after the admin migration; new keys live in altoSecrets.
     match /config/alto {
       allow read: if signedIn();
       allow write: if isAdmin();
+    }
+
+    match /config/altoSecrets {
+      allow read, write: if isAdmin();
     }
 
     match /config/{docId} {

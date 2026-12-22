@@ -131,7 +131,7 @@ Untuk merilis versi baru, ikuti `ALTOMEDIA/README.md`: naikkan versi, build APK 
 
 MagicNote memakai Firebase Authentication dengan provider Google. Setelah pengguna masuk, aplikasi menulis profil ke Firestore `users/{uid}` (email, nama, foto, jumlah catatan, waktu aktif, status nonaktif). Data ini dipakai panel admin dan sinkronisasi status akun.
 
-Catatan tetap disimpan lokal di SQLite dan aplikasi tetap bisa dipakai tanpa login. Login diperlukan untuk panel admin, profil cloud, dan ALTO. **Firebase Storage tidak dipakai**; backup catatan dilakukan lewat file ZIP lokal dari menu **Backup**.
+Catatan tetap disimpan lokal di SQLite dan aplikasi tetap bisa dipakai tanpa login. ALTO dapat dipakai tanpa login memakai kunci default yang tertanam; login diperlukan untuk panel admin, profil cloud, dan fitur cloud MagicNaskah. **Firebase Storage tidak dipakai**; backup catatan dilakukan lewat file ZIP lokal dari menu **Backup**.
 
 Prasyarat Firebase:
 
@@ -169,22 +169,31 @@ ALTO adalah asisten menulis di editor. Tombol **ALTO** membuka pilihan:
 
 ALTO mengirim judul, isi catatan, dan teks yang dipilih ke Gemini. Hasil ditampilkan sebagai saran; pengguna memilih **Sisipkan**, **Ganti teks**, **Salin**, atau **Batal**. ALTO tidak mengubah catatan tanpa persetujuan.
 
-Konfigurasi ALTO disimpan di Firestore `config/alto`:
+Konfigurasi publik ALTO disimpan di Firestore `config/altoPublic`:
 
 ```json
 {
   "enabled": true,
-  "model": "gemini-2.5-flash",
-  "systemPrompt": "Kamu adalah ALTO...",
+  "model": "gemini-flash-lite-latest",
+  "systemPrompt": "Kamu adalah ALTO..."
+}
+```
+
+Kunci Gemini disimpan terpisah di `config/altoSecrets`, yang hanya dapat dibaca dan ditulis admin:
+
+```json
+{
   "keys": [
     { "id": "...", "label": "ALTO utama", "key": "AIza...", "active": true }
   ]
 }
 ```
 
-Admin mengelola konfigurasi ini dari panel **ALTO · Kunci Gemini**. Kunci aktif dipakai bergantian jika Gemini menolak permintaan (401/403/429/5xx).
+`config/alto` lama tetap dipertahankan untuk kompatibilitas MagicNote 1.4.8 dan migrasi. Dokumen ini masih dapat dibaca pengguna yang login, tetapi setelah migrasi tidak lagi berisi kunci. Panel **ALTO · Kunci Gemini** menulis pengaturan publik ke `config/altoPublic` dan `config/alto`, lalu menulis kunci ke `config/altoSecrets`. Kunci aktif dipakai bergantian jika Gemini menolak permintaan (401/403/429/5xx). Setelah semua pengguna memakai 1.4.9+, akses baca `config/alto` dapat dipersempit menjadi admin-only.
 
-> **Peringatan keamanan:** kunci di `config/alto` dapat dibaca oleh pengguna yang sudah login karena aplikasi memanggil Gemini langsung. Batasi kunci Gemini ke package Android/SHA-1, pantau pemakaian, dan jangan memakai kunci dengan billing tak terbatas. Untuk produksi publik, pindahkan pemanggilan Gemini ke backend proxy/Cloud Functions agar kunci tidak pernah masuk ke perangkat.
+Setelah deploy aturan baru, buka panel admin dan tekan **Simpan ALTO** sekali. Langkah ini memindahkan kunci lama dari `config/alto` ke `config/altoSecrets` dan menghapus kunci dari dokumen lama.
+
+> **Peringatan keamanan:** kunci default yang tertanam di APK tetap dapat diekstrak karena aplikasi memanggil Gemini langsung. Kunci Firestore di `config/altoSecrets` tidak lagi dikirim ke pengguna biasa. Batasi kunci Gemini ke package Android/SHA-1, pantau pemakaian, dan jangan memakai kunci dengan billing tak terbatas. Untuk produksi publik, pindahkan pemanggilan Gemini ke backend proxy/Cloud Functions agar kunci tidak pernah masuk ke perangkat.
 
 ## Panel admin
 

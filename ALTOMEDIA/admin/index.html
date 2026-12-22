@@ -145,7 +145,7 @@
       <div class="fields">
         <label class="check full"><input id="altoEnabled" type="checkbox" checked> Aktifkan ALTO untuk pengguna</label>
         <label class="full" hidden>Model Gemini
-          <input id="altoModel" type="text" value="gemini-2.5-flash" autocomplete="off" spellcheck="false">
+          <input id="altoModel" type="text" value="gemini-flash-lite-latest" autocomplete="off" spellcheck="false">
         </label>
         <label class="full" hidden>System prompt ALTO
           <textarea id="altoPrompt" rows="4" spellcheck="false"></textarea>
@@ -551,14 +551,21 @@
   const loadAlto = async () => {
     if (!firebase?.db) return;
     setAltoStatus("Memuat konfigurasi ALTO…");
-    const snapshot = await firebase.fs.getDoc(
-      firebase.fs.doc(firebase.db, "config", "alto")
-    );
+    const [publicSnapshot, legacySnapshot, secretSnapshot] = await Promise.all([
+      firebase.fs.getDoc(firebase.fs.doc(firebase.db, "config", "altoPublic")),
+      firebase.fs.getDoc(firebase.fs.doc(firebase.db, "config", "alto")),
+      firebase.fs.getDoc(firebase.fs.doc(firebase.db, "config", "altoSecrets"))
+        .catch(() => null)
+    ]);
+    const snapshot = publicSnapshot.exists() ? publicSnapshot : legacySnapshot;
     if (snapshot.exists()) {
       const data = snapshot.data();
-      state.altoKeys = Array.isArray(data.keys) ? data.keys.map(normalizeKey) : [];
+      const legacyData = legacySnapshot.exists() ? legacySnapshot.data() : {};
+      const secretData = secretSnapshot?.exists() ? secretSnapshot.data() : {};
+      const rawKeys = Array.isArray(secretData.keys) ? secretData.keys : legacyData.keys;
+      state.altoKeys = Array.isArray(rawKeys) ? rawKeys.map(normalizeKey) : [];
       els.altoEnabled.checked = data.enabled !== false;
-      els.altoModel.value = data.model || "gemini-2.5-flash";
+      els.altoModel.value = data.model || "gemini-flash-lite-latest";
       els.altoPrompt.value = data.systemPrompt || "";
       state.altoDirty = false;
       els.altoSave.disabled = true;
@@ -567,7 +574,7 @@
     } else {
       state.altoKeys = [];
       els.altoEnabled.checked = true;
-      els.altoModel.value = "gemini-2.5-flash";
+      els.altoModel.value = "gemini-flash-lite-latest";
       els.altoPrompt.value = "Kamu adalah ALTO, asisten menulis di aplikasi MagicNote. Bantu pengguna mengembangkan catatan mereka dalam Bahasa Indonesia. Pertahankan gaya bahasa pengguna, jangan menambahkan fakta yang tidak ada di catatan, dan berikan hasil yang ringkas, jelas, serta siap dipakai.";
       state.altoDirty = true;
       els.altoSave.disabled = false;
@@ -582,15 +589,22 @@
       setAltoStatus("Setiap kunci ALTO wajib memiliki label dan API key.", "error");
       return;
     }
-    const model = els.altoModel.value.trim() || "gemini-2.5-flash";
+    const model = els.altoModel.value.trim() || "gemini-flash-lite-latest";
+    const updatedAt = new Date().toISOString();
     setAltoStatus("Menyimpan konfigurasi ALTO…");
     try {
-      await firebase.fs.setDoc(
-        firebase.fs.doc(firebase.db, "config", "alto"),
+      const publicData = {
+        enabled: els.altoEnabled.checked,
+        model,
+        systemPrompt: els.altoPrompt.value.trim(),
+        updatedAt
+      };
+      const batch = firebase.fs.writeBatch(firebase.db);
+      batch.set(firebase.fs.doc(firebase.db, "config", "altoPublic"), publicData);
+      batch.set(firebase.fs.doc(firebase.db, "config", "alto"), publicData);
+      batch.set(
+        firebase.fs.doc(firebase.db, "config", "altoSecrets"),
         {
-          enabled: els.altoEnabled.checked,
-          model,
-          systemPrompt: els.altoPrompt.value.trim(),
           keys: state.altoKeys.map((item) => ({
             id: item.id,
             label: item.label.trim(),
@@ -599,10 +613,10 @@
             createdAt: item.createdAt,
             updatedAt: item.updatedAt
           })),
-          updatedAt: new Date().toISOString()
-        },
-        { merge: true }
+          updatedAt
+        }
       );
+      await batch.commit();
       state.altoDirty = false;
       els.altoSave.disabled = true;
       setAltoStatus("Konfigurasi ALTO tersimpan.", "ok");

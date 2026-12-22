@@ -31,7 +31,7 @@ data class AdminAltoConfig(
 
 object AdminStore {
     const val ADMIN_EMAIL = "appsidhanie@gmail.com"
-    const val DEFAULT_MODEL = "gemini-2.5-flash"
+    const val DEFAULT_MODEL = "gemini-flash-lite-latest"
     const val DEFAULT_PROMPT =
         "Kamu adalah ALTO, asisten menulis di aplikasi MagicNote. " +
             "Bantu pengguna mengembangkan catatan mereka dalam Bahasa Indonesia. " +
@@ -85,20 +85,16 @@ object AdminStore {
     }
 
     suspend fun loadAlto(): AdminAltoConfig {
-        val snapshot = FirebaseFirestore.getInstance()
-            .collection("config")
-            .document("alto")
-            .get()
-            .await()
-        if (!snapshot.exists()) {
-            return AdminAltoConfig(
-                enabled = true,
-                model = DEFAULT_MODEL,
-                systemPrompt = DEFAULT_PROMPT,
-                keys = mutableListOf()
-            )
-        }
-        val keys = (snapshot.get("keys") as? List<*>).orEmpty().mapNotNull { raw ->
+        val firestore = FirebaseFirestore.getInstance()
+        val publicSnapshot = firestore.collection("config").document("altoPublic").get().await()
+        val legacySnapshot = firestore.collection("config").document("alto").get().await()
+        val snapshot = publicSnapshot.takeIf { it.exists() } ?: legacySnapshot
+        val secrets = runCatching {
+            firestore.collection("config").document("altoSecrets").get().await()
+        }.getOrNull()
+        val rawKeys = secrets?.get("keys") as? List<*>
+            ?: legacySnapshot.get("keys") as? List<*>
+        val keys = rawKeys.orEmpty().mapNotNull { raw ->
             val item = raw as? Map<*, *> ?: return@mapNotNull null
             AdminAltoKey(
                 id = item["id"]?.toString().orEmpty().ifBlank { java.util.UUID.randomUUID().toString() },
@@ -108,7 +104,7 @@ object AdminStore {
             )
         }.toMutableList()
         return AdminAltoConfig(
-            enabled = snapshot.getBoolean("enabled") != false,
+            enabled = !snapshot.exists() || snapshot.getBoolean("enabled") != false,
             model = snapshot.getString("model")?.takeIf { it.isNotBlank() } ?: DEFAULT_MODEL,
             systemPrompt = snapshot.getString("systemPrompt")?.takeIf { it.isNotBlank() }
                 ?: DEFAULT_PROMPT,
@@ -117,27 +113,33 @@ object AdminStore {
     }
 
     suspend fun saveAlto(config: AdminAltoConfig) {
-        FirebaseFirestore.getInstance()
-            .collection("config")
-            .document("alto")
-            .set(
-                mapOf(
-                    "enabled" to config.enabled,
-                    "model" to config.model.trim().ifBlank { DEFAULT_MODEL },
-                    "systemPrompt" to config.systemPrompt.trim(),
-                    "keys" to config.keys.toList().map { key ->
-                        mapOf(
-                            "id" to key.id,
-                            "label" to key.label.trim(),
-                            "key" to key.key.trim(),
-                            "active" to key.active,
-                            "updatedAt" to System.currentTimeMillis()
-                        )
-                    },
-                    "updatedAt" to System.currentTimeMillis()
-                ),
-                SetOptions.merge()
+        val firestore = FirebaseFirestore.getInstance()
+        val now = System.currentTimeMillis()
+        val publicData = mapOf(
+            "enabled" to config.enabled,
+            "model" to config.model.trim().ifBlank { DEFAULT_MODEL },
+            "systemPrompt" to config.systemPrompt.trim(),
+            "updatedAt" to now
+        )
+        val batch = firestore.batch()
+        batch.set(firestore.collection("config").document("altoPublic"), publicData)
+        // Keep the legacy document in sync, but never put keys in it.
+        batch.set(firestore.collection("config").document("alto"), publicData)
+        batch.set(
+            firestore.collection("config").document("altoSecrets"),
+            mapOf(
+                "keys" to config.keys.toList().map { key ->
+                    mapOf(
+                        "id" to key.id,
+                        "label" to key.label.trim(),
+                        "key" to key.key.trim(),
+                        "active" to key.active,
+                        "updatedAt" to now
+                    )
+                },
+                "updatedAt" to now
             )
-            .await()
+        )
+        batch.commit().await()
     }
 }

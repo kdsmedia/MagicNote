@@ -50,7 +50,7 @@ MagicNote is a **native Android Kotlin note-taking app** with a static web versi
 - `android/app/src/main/java/com/altomedia/magicnotes/util/AdminStore.kt` — admin email check, user listing, disable/clear profile, ALTO config read/write.
 - `ALTOMEDIA/latest.json` and `ALTOMEDIA/SHA256SUMS.txt` — OTA metadata. `ALTOMEDIA/MagicNote-*.apk` is the committed primary OTA payload; GitHub Release assets are the fallback and Play Store artifact.
 - `ALTOMEDIA/admin/index.html` — optional GitHub Pages admin panel backup: users, profile status, ALTO enable/disable. The primary panel is `AdminActivity`.
-- `ALTOMEDIA/gemini-keys.json` — legacy public key list; the current panel uses Firestore `config/alto` instead.
+- `ALTOMEDIA/gemini-keys.json` — legacy public key list; the current panel uses Firestore `config/altoPublic` and `config/altoSecrets` instead.
 - `firestore.rules`, `firebase.json`, `.firebaserc` — Firebase security rules and project config. Firebase Storage is not used.
 - `android/app/src/main/res/layout/` — native layouts.
 - `android/app/src/main/assets/MagicNaskah.html` — bundled standalone MagicNaskah UI (the reference UI).
@@ -149,7 +149,7 @@ The release signing config reads `android/keystore.properties`. If that file is 
 - `CloudStore.ensureProfile()` writes `users/{uid}` and refuses disabled accounts. There is no Firebase Storage backup; local ZIP export/import remains in **Backup**. ZIP backups include only images referenced by the active owner's notes.
 - `MainActivity.onResume()` syncs the profile in the background.
 - The home screen exposes a visible **Profil** button in the filter row and a **Profil akun** entry in **Lainnya**. Signed-in users see name/email plus **Keluar** in the profile dialog; signed-out users are sent to the Google sign-in dialog. `updateAccountButton()` keeps the label/state in sync after login, logout, and disabled-account handling.
-- Firestore rules allow the owner and admin email `appsidhanie@gmail.com` (verified). Native and MagicNaskah use the same Google UID: native keeps its profile at `users/{uid}`, while MagicNaskah keeps its profile/projects at `artifacts/{appId}/users/{uid}`. Owners may update only profile metadata (`email`, `displayName`, `photoUrl`, `photoURL`, `lastSeenAt`, `noteCount`, `createdAt`, `isAnonymous`); `disabled` and other admin fields are admin-only. `artifacts/{appId}/config/defaultApiKeys` is readable by signed-in app users, while other config docs are admin-only. Deploy with `firebase deploy --only firestore:rules`.
+- Firestore rules allow the owner and admin email `appsidhanie@gmail.com` (verified). Native and MagicNaskah use the same Google UID: native keeps its profile at `users/{uid}`, while MagicNaskah keeps its profile/projects at `artifacts/{appId}/users/{uid}`. Owners may update only profile metadata (`uid`, `email`, `displayName`, `photoUrl`, `photoURL`, `lastSeenAt`, `noteCount`, `createdAt`, `isAnonymous`); `disabled` and other admin fields are admin-only. `artifacts/{appId}/config/defaultApiKeys` is readable by signed-in app users. `config/altoPublic` and legacy `config/alto` are readable by signed-in users; `config/altoSecrets` is admin-only. Deploy with `firebase deploy --only firestore:rules`.
 - Admin panel can disable a user or clear the profile. Deleting the Firebase Auth account itself requires Admin SDK/Cloud Functions.
 - Widget rows and reminder notifications route through `MainActivity` (`EXTRA_OPEN_NOTE`) so app lock/biometric authentication is enforced before opening a note.
 
@@ -164,11 +164,11 @@ The release signing config reads `android/keystore.properties`. If that file is 
 - The HTML client stores cloud projects under `artifacts/{appId}/users/{uid}/projects` and admin data under `artifacts/{appId}/config` and `artifacts/{appId}/adminLogs`. Owners may read their own `private/apiKeys` but only admins may write it; do not broaden that rule.
 - `NaskahEngine` and `NaskahStyles` are retained for offline tests and fallback work, but the shipped Naskah screen uses the HTML client.
 - ALTO sends title, note body (truncated to 12,000 chars), and selected text (truncated to 4,000 chars) to Gemini. Results are previewed; the user inserts, replaces, copies, or cancels.
-- `AltoAssistant` reads `config/alto` from Firestore. The document contains `enabled`, `model`, `systemPrompt`, and optional `keys` (`id`, `label`, `key`, `active`).
+- `AltoAssistant` reads public settings from `config/altoPublic` (`enabled`, `model`, `systemPrompt`). Gemini keys are read from admin-only `config/altoSecrets` (`keys` with `id`, `label`, `key`, `active`). `config/alto` is a legacy document kept readable for 1.4.8 clients and synced without keys after migration. After deploying rules, an admin must press **Simpan ALTO** once to move old keys out of `config/alto`; once all clients are 1.4.9+, restrict its read access to admins.
 - The default Gemini key is injected at build time from the gitignored `android/local.properties` property `gemini.api.key` into `BuildConfig.DEFAULT_GEMINI_API_KEY`; never commit the key. `AltoAssistant` and `NaskahActivity` use it before any Firestore keys.
 - Active keys are tried in order; 400/401/403/429/5xx falls through to the next key. Do not log note content or API keys.
 - Admin panels only toggle ALTO; manual key add/edit/delete controls are hidden. The key is extractable from the APK because the app calls Gemini directly; restrict it to the Android package/SHA-1 and consider a Cloud Functions proxy for production.
-- ALTO requires Google login and network access; local-only features continue to work offline.
+- ALTO works without Google login using the embedded default key; MagicNaskah cloud projects and admin features still require Google login. ALTO needs network access; local-only features continue to work offline.
 
 ### OTA updates
 
@@ -183,7 +183,7 @@ The release signing config reads `android/keystore.properties`. If that file is 
 - `ALTOMEDIA/admin/index.html` is a dependency-free static panel deployed by GitHub Pages.
 - Login uses Firebase Authentication with the Google provider and accepts only `appsidhanie@gmail.com` with a verified email; Firebase browser-session persistence keeps the login tab-scoped.
 - `ALTOMEDIA/admin/firebase-config.js` holds the same public Firebase Web app config used by MagicNaskah for project `magicnotes-32d73`. The Firebase Auth authorized domains must include `kdsmedia.github.io`.
-- The panel reads `users` from Firestore and `config/alto` to enable/disable ALTO. Manual ALTO key controls are hidden; the default key is embedded in the Android build. It no longer needs a GitHub token.
+- The panel reads `users` from Firestore and `config/altoPublic` / `config/alto` / `config/altoSecrets` to manage ALTO. Manual ALTO key controls are hidden in the native panel; the default key is embedded in the Android build. It no longer needs a GitHub token.
 - Firestore rules enforce the admin email for writes and allow owners to read/write their own `users/{uid}` subtree. The same Google UID is used by native and web clients, so profile fields from either client must stay within the owner whitelist; admin-only fields are never writable by owners.
 - The Firebase/Google gate is client-side for UI; Firestore/Storage rules are the real authorization boundary.
 - Firebase Android config lives at `android/app/google-services.json` and matches package `com.altomedia.magicnotes`; the `com.google.gms.google-services` Gradle plugin is applied. The admin web panel uses the separate `ALTOMEDIA/admin/firebase-config.js`.

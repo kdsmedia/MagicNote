@@ -136,14 +136,23 @@ object AltoAssistant {
     )
 
     private suspend fun loadConfig(): AltoConfig {
-        val snapshot = FirebaseFirestore.getInstance()
-            .collection("config")
-            .document("alto")
-            .get()
-            .await()
-        if (!snapshot.exists()) return defaultConfig()
+        if (CloudStore.user() == null) return defaultConfig()
+        val firestore = FirebaseFirestore.getInstance()
+        val publicSnapshot = firestore.collection("config").document("altoPublic").get().await()
+        val legacySnapshot = if (AdminStore.isAdmin()) {
+            firestore.collection("config").document("alto").get().await()
+        } else {
+            null
+        }
+        val snapshot = publicSnapshot.takeIf { it.exists() }
+            ?: legacySnapshot?.takeIf { it.exists() }
+            ?: return defaultConfig()
 
-        val rawKeys = snapshot.get("keys") as? List<*>
+        val secrets = runCatching {
+            firestore.collection("config").document("altoSecrets").get().await()
+        }.getOrNull()
+        val legacyKeys = legacySnapshot?.get("keys") as? List<*>
+        val rawKeys = secrets?.get("keys") as? List<*> ?: legacyKeys
         val keys = rawKeys.orEmpty().mapNotNull { raw ->
             val item = raw as? Map<*, *> ?: return@mapNotNull null
             AltoKey(
@@ -231,7 +240,7 @@ object AltoAssistant {
         if (CloudStore.user() == null) {
             throw AltoException("Masuk dengan Google terlebih dahulu untuk memakai MagicNaskah.")
         }
-        val config = loadConfig()
+        val config = runCatching { loadConfig() }.getOrElse { defaultConfig() }
         if (!config.enabled) throw AltoException("ALTO sedang dinonaktifkan oleh admin.")
         val keys = config.keys.filter { it.active && it.key.isNotBlank() }
         if (keys.isEmpty()) throw AltoException("Belum ada kunci Gemini aktif untuk ALTO.")
@@ -309,7 +318,7 @@ object AltoAssistant {
         if (CloudStore.user() == null) {
             throw AltoException("Masuk dengan Google terlebih dahulu untuk memakai MagicNaskah.")
         }
-        val config = loadConfig()
+        val config = runCatching { loadConfig() }.getOrElse { defaultConfig() }
         if (!config.enabled) throw AltoException("ALTO sedang dinonaktifkan oleh admin.")
         val keys = config.keys.filter { it.active && it.key.isNotBlank() }
         if (keys.isEmpty()) throw AltoException("Belum ada kunci Gemini aktif untuk ALTO.")
