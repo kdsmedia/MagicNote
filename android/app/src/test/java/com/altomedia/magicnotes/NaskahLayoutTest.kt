@@ -7,6 +7,7 @@ import android.webkit.WebView
 import androidx.test.core.app.ApplicationProvider
 import java.io.File
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -53,6 +54,20 @@ class NaskahLayoutTest {
         }
         context.assets.open("tailwind.js").close()
         context.assets.open("firebase-config.js").close()
+    }
+
+    @Test
+    fun magicNaskahMediaFailuresUseGenericRetryText() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val html = context.assets.open("MagicNaskah.html")
+            .bufferedReader(Charsets.UTF_8)
+            .use { it.readText() }
+        assertTrue(html.contains("function getMediaFailureText"))
+        assertTrue(html.contains("const failureText = getMediaFailureText('gambar', sceneNumber);"))
+        assertTrue(html.contains("const failureText = getMediaFailureText('video', sceneNumber);"))
+        assertTrue(html.contains("const failureText = getMediaFailureText('thumbnail');"))
+        assertFalse(html.contains("Gagal render video:"))
+        assertFalse(html.contains("Gagal merender Scene"))
     }
 
     @Test

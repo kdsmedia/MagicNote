@@ -2557,7 +2557,9 @@
         function stripProviderNames(value) {
             return String(value == null ? '' : value)
                 .replace(/\b(google\s+)?gemini\b/gi, 'mesin AI')
-                .replace(/\b(xai\s+)?grok\b/gi, 'mesin AI');
+                .replace(/\b(xai\s+)?grok\b/gi, 'mesin AI')
+                .replace(/https?:\/\/[^\s"'<>]+/gi, '')
+                .replace(/\bwww\.[^\s"'<>]+/gi, '');
         }
 
         let magicConfirmResolve = null;
@@ -2667,6 +2669,13 @@
             return isMissingApiKeyError(error)
                 ? 'API KEY DIKELOLA ADMIN'
                 : stripProviderNames(error?.message || error || 'Terjadi kesalahan.');
+        }
+
+        function getMediaFailureText(kind = 'gambar', sceneNumber = null) {
+            const label = kind === 'video' ? 'video' : kind === 'thumbnail' ? 'thumbnail' : 'gambar';
+            const hasScene = sceneNumber !== null && sceneNumber !== undefined && Number.isFinite(Number(sceneNumber));
+            const scene = hasScene ? ` Scene ${String(sceneNumber).padStart(3, '0')}` : '';
+            return `Gagal membuat ${label}${scene}. Coba lagi.`;
         }
 
         function sanitizeForAISafety(text) {
@@ -3843,18 +3852,20 @@
                 backgroundSuccess = true;
                 backgroundMessage = `Video Scene ${String(sceneNumber).padStart(3, '0')} selesai dirender.`;
             } catch (err) {
+                console.warn(`[CinePrompt] Video Scene ${String(sceneNumber).padStart(3, '0')} gagal.`, err);
                 const missingKey = isMissingApiKeyError(err);
+                const failureText = getMediaFailureText('video', sceneNumber);
                 backgroundMessage = missingKey
                     ? `Video Scene ${String(sceneNumber).padStart(3, '0')} gagal: API key belum diaktifkan Admin.`
-                    : `Video Scene ${String(sceneNumber).padStart(3, '0')} gagal: ${stripProviderNames(err.message) || 'kesalahan tidak diketahui'}`;
+                    : failureText;
                 if (vidBox) {
                     const retryAction = missingKey ? 'showApiKeyAdminHelp()' : `generateSceneVideo(${sceneNumber})`;
                     vidBox.innerHTML = `<div class="p-4 text-center space-y-2">
-                        <p class="text-xs text-rose-400">${missingKey ? 'API KEY DIKELOLA ADMIN' : `Gagal render video: ${escapeHtmlText(stripProviderNames(err.message))}`}</p>
+                        <p class="text-xs text-rose-400">${missingKey ? 'API KEY DIKELOLA ADMIN' : escapeHtmlText(failureText)}</p>
                         <button type="button" onclick="${retryAction}" class="px-3 py-1 rounded-lg bg-zinc-800 text-xs text-zinc-200">${missingKey ? 'Hubungi Admin' : 'Coba Lagi'}</button>
                     </div>`;
                 }
-                showToast(missingKey ? 'API key dikelola Admin ALTOPRO. Hubungi Admin untuk aktivasi paket.' : (err.message || 'Gagal membuat video adegan.'), 'error');
+                showToast(missingKey ? 'API key dikelola Admin ALTOPRO. Hubungi Admin untuk aktivasi paket.' : failureText, 'error');
             } finally {
                 sceneVideoGenerating[sceneNumber] = false;
                 if (genBtn) {
@@ -5780,9 +5791,12 @@ Safety Rule: 100% family-friendly PG general audience, no weapons, no violence, 
                 backgroundSuccess = true;
                 backgroundMessage = 'Thumbnail film selesai dibuat.';
             } catch (err) {
-                backgroundMessage = isMissingApiKeyError(err) ? 'Thumbnail gagal: API key belum diaktifkan Admin.' : `Thumbnail gagal: ${stripProviderNames(err.message) || 'kesalahan tidak diketahui'}`;
+                console.warn('[CinePrompt] Thumbnail gagal.', err);
+                const missingKey = isMissingApiKeyError(err);
+                const failureText = getMediaFailureText('thumbnail');
+                backgroundMessage = missingKey ? 'Thumbnail gagal: API key belum diaktifkan Admin.' : failureText;
                 if (box) {
-                    box.innerHTML = `<p class="text-xs text-rose-400 p-4 text-center whitespace-pre-line">${isMissingApiKeyError(err) ? 'API KEY DIKELOLA ADMIN' : `Gagal membuat thumbnail: ${escapeHtmlText(stripProviderNames(err.message))}`}</p>`;
+                    box.innerHTML = `<p class="text-xs text-rose-400 p-4 text-center whitespace-pre-line">${missingKey ? 'API KEY DIKELOLA ADMIN' : escapeHtmlText(failureText)}</p>`;
                 }
             } finally {
                 finishBackgroundTask(backgroundSuccess, backgroundMessage);
@@ -5946,14 +5960,16 @@ SAFETY RULE: 100% PG general audience safe, no weapons, no violence, natural emo
                 backgroundSuccess = true;
                 backgroundMessage = `Gambar Scene ${String(sceneNumber).padStart(3, '0')} selesai dibuat.`;
             } catch (err) {
-                backgroundMessage = isMissingApiKeyError(err)
+                console.warn(`[CinePrompt] Gambar Scene ${String(sceneNumber).padStart(3, '0')} gagal.`, err);
+                const missingKey = isMissingApiKeyError(err);
+                const failureText = getMediaFailureText('gambar', sceneNumber);
+                backgroundMessage = missingKey
                     ? `Gambar Scene ${String(sceneNumber).padStart(3, '0')} gagal: API key belum diaktifkan Admin.`
-                    : `Gambar Scene ${String(sceneNumber).padStart(3, '0')} gagal: ${stripProviderNames(err.message) || 'kesalahan tidak diketahui'}`;
+                    : failureText;
                 if (box) {
-                    const missingKey = isMissingApiKeyError(err);
                     const retryAction = missingKey ? 'showApiKeyAdminHelp()' : `enqueueSceneImage(${sceneNumber})`;
                     box.innerHTML = `<div class="p-4 text-center space-y-2">
-                        <p class="text-xs text-rose-400 whitespace-pre-line">${missingKey ? 'API KEY DIKELOLA ADMIN' : `Gagal merender Scene ${String(sceneNumber).padStart(3, '0')}: ${escapeHtmlText(stripProviderNames(err.message))}`}</p>
+                        <p class="text-xs text-rose-400 whitespace-pre-line">${missingKey ? 'API KEY DIKELOLA ADMIN' : escapeHtmlText(failureText)}</p>
                         <button type="button" onclick="${retryAction}" class="px-3 py-1 rounded-lg bg-zinc-800 text-xs text-zinc-200">${missingKey ? 'Hubungi Admin' : 'Coba Lagi'}</button>
                     </div>`;
                 }
