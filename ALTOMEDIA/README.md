@@ -18,13 +18,13 @@ Alur rilis:
 
 ```json
 {
-  "versionCode": 25,
-  "versionName": "1.4.11",
-  "apkUrl": "https://raw.githubusercontent.com/kdsmedia/MagicNote/main/ALTOMEDIA/MagicNote-1.4.11.apk",
-  "apkUrlFallback": "https://github.com/kdsmedia/MagicNote/raw/main/ALTOMEDIA/MagicNote-1.4.11.apk",
-  "sha256": "b4f6ef6a8f4799cf14c8d80f20cf68de1dc9c560d3b11843a66098171c85c630",
-  "size": 53110337,
-  "changelog": "Ekspor PDF mempertahankan teks berformat, tautan, dan gambar.",
+  "versionCode": 26,
+  "versionName": "1.4.12",
+  "apkUrl": "https://raw.githubusercontent.com/kdsmedia/MagicNote/main/ALTOMEDIA/MagicNote-1.4.12.apk",
+  "apkUrlFallback": "https://github.com/kdsmedia/MagicNote/raw/main/ALTOMEDIA/MagicNote-1.4.12.apk",
+  "sha256": "326e57bd196979e77a2e1be8ca00d75ed2686079c69c0f96d16f1384eb9d7a86",
+  "size": 53110366,
+  "changelog": "Email kontak admin diperbarui menjadi altomediaindonesia@gmail.com.",
   "mandatory": true
 }
 ```
