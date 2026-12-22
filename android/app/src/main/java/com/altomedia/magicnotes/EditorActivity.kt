@@ -89,9 +89,11 @@ class EditorActivity : AppCompatActivity() {
 
     private var suppressWatcher = false
     private var noteDeleted = false
+    private var dirty = false
     private var focusMode = false
     private var pendingExportBytes: ByteArray? = null
-    private var pendingImageSelection = 0
+    private var pendingImageSelectionStart = 0
+    private var pendingImageSelectionEnd = 0
     private var pendingReminderTime: Long? = null
 
     private val saveHandler = Handler(Looper.getMainLooper())
@@ -153,8 +155,10 @@ class EditorActivity : AppCompatActivity() {
     private val imagePicker = registerForActivityResult(ActivityResultContracts.GetContent()) { uri ->
         if (uri == null) return@registerForActivityResult
         try {
-            binding.editor.setSelection(pendingImageSelection.coerceIn(0, binding.editor.text.length))
-            if (!RichText.insertImage(this, binding.editor, uri)) {
+            val start = pendingImageSelectionStart.coerceIn(0, binding.editor.text.length)
+            val end = pendingImageSelectionEnd.coerceIn(start, binding.editor.text.length)
+            binding.editor.setSelection(start, end)
+            if (!RichText.insertImage(this, binding.editor, uri, start, end)) {
                 toast(getString(R.string.image_failed))
             } else {
                 scheduleSave()
@@ -185,6 +189,28 @@ class EditorActivity : AppCompatActivity() {
         setupToolbar()
         loadNote()
         setupBackHandling()
+        savedInstanceState?.let { state ->
+            pendingImageSelectionStart = state.getInt(STATE_PENDING_IMAGE_START, 0)
+            pendingImageSelectionEnd = state.getInt(STATE_PENDING_IMAGE_END, pendingImageSelectionStart)
+            val selection = state.getInt(STATE_EDITOR_SELECTION, -1)
+            if (selection >= 0) {
+                binding.editor.setSelection(selection.coerceIn(0, binding.editor.text.length))
+            }
+            val scroll = state.getInt(STATE_EDITOR_SCROLL, 0)
+            if (scroll > 0) {
+                binding.editorScroll.post { binding.editorScroll.scrollTo(0, scroll) }
+            }
+        }
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        if (::binding.isInitialized) {
+            outState.putInt(STATE_EDITOR_SELECTION, binding.editor.selectionStart)
+            outState.putInt(STATE_EDITOR_SCROLL, binding.editorScroll.scrollY)
+            outState.putInt(STATE_PENDING_IMAGE_START, pendingImageSelectionStart)
+            outState.putInt(STATE_PENDING_IMAGE_END, pendingImageSelectionEnd)
+        }
     }
 
     private fun loadNote() {
@@ -251,7 +277,10 @@ class EditorActivity : AppCompatActivity() {
         binding.btnPaper.setOnClickListener { showPaperDialog() }
         binding.btnLink.setOnClickListener { showLinkDialog() }
         binding.btnImage.setOnClickListener {
-            pendingImageSelection = binding.editor.selectionStart.coerceAtLeast(0)
+            pendingImageSelectionStart = minOf(binding.editor.selectionStart, binding.editor.selectionEnd)
+                .coerceAtLeast(0)
+            pendingImageSelectionEnd = maxOf(binding.editor.selectionStart, binding.editor.selectionEnd)
+                .coerceAtLeast(pendingImageSelectionStart)
             imagePicker.launch("image/*")
         }
         binding.btnDate.setOnClickListener { insertDate() }
@@ -260,6 +289,8 @@ class EditorActivity : AppCompatActivity() {
         binding.btnCode.setOnClickListener {
             if (!RichText.toggleCode(binding.editor)) {
                 toast(getString(R.string.select_text_first))
+            } else {
+                scheduleSave()
             }
         }
         binding.btnVoice.setOnClickListener { startVoiceInput() }
@@ -944,6 +975,7 @@ class EditorActivity : AppCompatActivity() {
         }
 
         dialog.show()
+        dialog.window?.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE)
         dialogBinding.linkUrl.requestFocus()
     }
 
@@ -1246,7 +1278,7 @@ class EditorActivity : AppCompatActivity() {
         note.title.trim().ifBlank { getString(R.string.untitled) }
 
     private fun exportBody(): String =
-        RichText.plainText(binding.editor.text).ifBlank { getString(R.string.empty_note) }
+        RichText.plainTextWithLinks(binding.editor.text).ifBlank { getString(R.string.empty_note) }
 
     private fun exportHeader(): String = buildString {
         appendLine(noteTitle())
@@ -1389,6 +1421,7 @@ class EditorActivity : AppCompatActivity() {
             .format(Date(timestamp))
 
     private fun togglePin() {
+        saveNote()
         note.pinned = !note.pinned
         database.update(note)
         updatePin()
@@ -1482,6 +1515,7 @@ class EditorActivity : AppCompatActivity() {
     }
 
     private fun applyReminder(at: Long) {
+        saveNote()
         note.reminderAt = at
         database.update(note)
         Reminders.schedule(this, note)
@@ -1490,6 +1524,7 @@ class EditorActivity : AppCompatActivity() {
     }
 
     private fun clearReminder() {
+        saveNote()
         note.reminderAt = null
         database.update(note)
         Reminders.cancel(this, note.id)
@@ -1582,6 +1617,7 @@ class EditorActivity : AppCompatActivity() {
 
     private fun scheduleSave() {
         if (!::note.isInitialized || suppressWatcher || noteDeleted) return
+        dirty = true
         binding.saveStatus.setText(R.string.saving)
         saveHandler.removeCallbacks(saveRunnable)
         saveHandler.postDelayed(saveRunnable, 650)
@@ -1590,6 +1626,7 @@ class EditorActivity : AppCompatActivity() {
     private fun saveNote() {
         if (!::note.isInitialized || noteDeleted) return
         saveHandler.removeCallbacks(saveRunnable)
+        if (!dirty) return
         note.title = binding.titleInput.text.toString()
         note.contentJson = RichText.encode(binding.editor.text)
         note.plainText = RichText.plainText(binding.editor.text)
@@ -1601,11 +1638,18 @@ class EditorActivity : AppCompatActivity() {
             false
         }
         binding.saveStatus.setText(if (saved) R.string.save_status else R.string.save_failed)
-        if (saved) updateMeta()
+        if (saved) {
+            dirty = false
+            updateMeta()
+        }
     }
 
     private fun saveAndFinish() {
         saveNote()
+        if (dirty) {
+            toast(getString(R.string.save_failed))
+            return
+        }
         finish()
     }
 
@@ -1661,5 +1705,9 @@ class EditorActivity : AppCompatActivity() {
     companion object {
         const val EXTRA_NOTE_ID = "note_id"
         const val EXTRA_DELETED_ID = "deleted_id"
+        private const val STATE_EDITOR_SELECTION = "editor_selection"
+        private const val STATE_EDITOR_SCROLL = "editor_scroll"
+        private const val STATE_PENDING_IMAGE_START = "pending_image_start"
+        private const val STATE_PENDING_IMAGE_END = "pending_image_end"
     }
 }

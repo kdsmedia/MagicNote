@@ -74,6 +74,18 @@ class EditorActivityTest {
     }
 
     @Test
+    fun closingWithoutChangesDoesNotBumpUpdatedAt() {
+        val before = database.getById(note.id)?.updatedAt
+        val intent = Intent(context, EditorActivity::class.java)
+            .putExtra(EditorActivity.EXTRA_NOTE_ID, note.id)
+
+        ActivityScenario.launch<EditorActivity>(intent).use { }
+
+        val after = database.getById(note.id)?.updatedAt
+        assertEquals(before, after)
+    }
+
+    @Test
     fun checklistButtonTogglesMarker() {
         val intent = Intent(context, EditorActivity::class.java)
             .putExtra(EditorActivity.EXTRA_NOTE_ID, note.id)

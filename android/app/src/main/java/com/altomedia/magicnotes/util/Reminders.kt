@@ -14,6 +14,7 @@ import androidx.work.workDataOf
 import com.altomedia.magicnotes.MainActivity
 import com.altomedia.magicnotes.R
 import com.altomedia.magicnotes.data.Note
+import com.altomedia.magicnotes.data.NoteOwner
 import java.util.concurrent.TimeUnit
 
 object Reminders {
@@ -42,7 +43,12 @@ object Reminders {
         if (delay <= 0) return
         val request = OneTimeWorkRequestBuilder<ReminderWorker>()
             .setInitialDelay(delay, TimeUnit.MILLISECONDS)
-            .setInputData(workDataOf(ReminderWorker.KEY_NOTE_ID to note.id))
+            .setInputData(
+                workDataOf(
+                    ReminderWorker.KEY_NOTE_ID to note.id,
+                    ReminderWorker.KEY_OWNER_UID to NoteOwner.current()
+                )
+            )
             .addTag(tag(note.id))
             .build()
         WorkManager.getInstance(context).enqueueUniqueWork(
@@ -75,9 +81,18 @@ object Reminders {
             intent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
-        val title = note.title.ifBlank { context.getString(R.string.untitled) }
-        val body = note.plainText.replace('\n', ' ').trim()
-            .ifBlank { context.getString(R.string.empty_note) }
+        val privateReminder = AppLock.isEnabled(context)
+        val title = if (privateReminder) {
+            context.getString(R.string.reminder_private_title)
+        } else {
+            note.title.ifBlank { context.getString(R.string.untitled) }
+        }
+        val body = if (privateReminder) {
+            context.getString(R.string.reminder_private_body)
+        } else {
+            note.plainText.replace('\n', ' ').trim()
+                .ifBlank { context.getString(R.string.empty_note) }
+        }
         val notification = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_sparkles)
             .setContentTitle(title)

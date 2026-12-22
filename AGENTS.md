@@ -8,7 +8,7 @@ MagicNote is a **native Android Kotlin note-taking app** with a static web versi
 
 - App name: `MagicNote`
 - Android package / applicationId: `com.altomedia.magicnotes`
-- Version: `1.4.7` (versionCode `21`)
+- Version: `1.4.9` (versionCode `23`)
 - Android minSdk `23`, targetSdk `36`, compileSdk `36` (Android 16)
 - Build: AGP `8.10.1`, Gradle `8.11.1`, build-tools `36.0.0`, JDK 17+
 - Release keystore: `android/keystore/ALTOMEDIA.jks`, alias `kdsmedia`, validity 10,000 days
@@ -22,13 +22,14 @@ MagicNote is a **native Android Kotlin note-taking app** with a static web versi
 - `android/app/src/main/java/com/altomedia/magicnotes/AdminActivity.kt` — in-app admin panel: users, account status, logout, ALTO enable/disable; admin-only.
 - `android/app/src/main/java/com/altomedia/magicnotes/NoteAdapter.kt` — RecyclerView adapter and note cards.
 - `android/app/src/main/java/com/altomedia/magicnotes/data/Note.kt` — note model.
-- `android/app/src/main/java/com/altomedia/magicnotes/data/NoteDatabase.kt` — SQLiteOpenHelper CRUD, search, summaries, folders, tags, trash, reminders; every query is scoped by `owner_uid`.
+- `android/app/src/main/java/com/altomedia/magicnotes/data/NoteDatabase.kt` — SQLiteOpenHelper CRUD, search, summaries, folders, tags, trash, reminders; user-facing queries are scoped by `owner_uid`. `getAllContentJsonAnyOwner()` is the internal exception used by image cleanup so files referenced by another account are never deleted.
 - `android/app/src/main/java/com/altomedia/magicnotes/data/NoteOwner.kt` — resolves the active note scope (Firebase UID or device-local guest).
 - `android/app/src/main/java/com/altomedia/magicnotes/util/RichText.kt` — rich-text JSON serialization, spans, links, images, code style.
 - `android/app/src/main/java/com/altomedia/magicnotes/util/Paper.kt` — paper colors, patterns, tiled background drawable.
 - `android/app/src/main/java/com/altomedia/magicnotes/util/NoteFont.kt` — bundled TTF font definitions.
 - `android/app/src/main/java/com/altomedia/magicnotes/util/WindowInsets.kt` — edge-to-edge insets helper.
 - `android/app/src/main/java/com/altomedia/magicnotes/util/BackupManager.kt` — ZIP backup/restore of notes and images.
+- `android/app/src/main/java/com/altomedia/magicnotes/util/NoteImageStore.kt` — removes orphaned JPEGs after permanent note deletion while preserving images referenced by any owner.
 - `android/app/src/main/java/com/altomedia/magicnotes/util/TagUtils.kt` — tag normalization and display.
 - `android/app/src/main/java/com/altomedia/magicnotes/util/Reminders.kt` — WorkManager scheduling and notifications.
 - `android/app/src/main/java/com/altomedia/magicnotes/util/ReminderWorker.kt` — reminder worker.
@@ -73,7 +74,7 @@ Outputs:
 - `android/app/build/outputs/apk/release/app-release.apk`
 - `android/app/build/outputs/bundle/release/app-release.aab`
 
-Tests use Robolectric and run on the JVM. They cover SQLite CRUD/search, folders/tags, trash, reminders, app-lock preference, backup/restore, OTA manifest parsing and SHA-256, very long notes, rich-text round trips including code style, links, images, autosave, live stats, text search, text import, PNG rendering, launching the editor from the home screen, ALTO prompt construction, and blocking non-admin access to `AdminActivity`. Add tests for behavior changes; do not rely only on compilation. The current audit suite has 68 tests, all passing; lint has 0 errors.
+Tests use Robolectric and run on the JVM. They cover SQLite CRUD/search, folders/tags, trash, reminders, app-lock preference, backup/restore, OTA manifest parsing and SHA-256, very long notes, rich-text round trips including code style, links, images, autosave, live stats, text search, text import, PNG rendering, launching the editor from the home screen, ALTO prompt construction, and blocking non-admin access to `AdminActivity`. Add tests for behavior changes; do not rely only on compilation. The current audit suite has 83 tests, all passing; lint has 0 errors.
 
 ## Secrets and ignored files
 
@@ -111,17 +112,17 @@ The release signing config reads `android/keystore.properties`. If that file is 
 
 - `RichText.encode()` converts an `Editable` into `{"version":1,"runs":[...]}`. Text runs store bold, italic, underline, strike, code, color, and link URL. Image runs store the file path.
 - Code style is serialized as `"code":true` and restored as `TypefaceSpan("monospace")` plus a soft background.
-- `RichText.encode()` uses `nextSpanTransition()` to walk style boundaries instead of checking every character; keep this when editing the serializer.
+- `RichText.encode()` uses `nextSpanTransition()` to walk style boundaries instead of checking every character; keep this when editing the serializer. Partial span removal splits a covering span into left/right pieces so unrelated formatting is not lost.
 - `RichText.decode()` rebuilds a `SpannableStringBuilder` with `StyleSpan`, `ForegroundColorSpan`, `UnderlineSpan`, `StrikethroughSpan`, `URLSpan`, and `ImageSpan`. It only restores `http`, `https`, `mailto`, and `tel` links and only loads images under `files/images/`, so a crafted backup cannot inject unsafe links or read arbitrary files.
-- Formatting actions use the current selection. If there is no selection, `targetRange()` applies the action to the word at the cursor; if there is no word, the UI asks the user to select text.
-- Link insertion replaces the selection with the display text and applies a `URLSpan`, link color, and underline. URL normalization accepts `http`, `https`, `mailto`, and `tel`; other schemes are rejected. `EditorLinkMovementMethod` opens tapped links without taking over normal cursor/selection touch handling.
-- Image insertion decodes with sampling, scales to at most 1024 px, saves JPEG, and inserts an `ImageSpan`. Guard the selection across the system image picker with `pendingImageSelection`.
+- Formatting actions use the current selection. If there is no selection, `targetRange()` applies the action to the word at the cursor; if there is no word, the UI asks the user to select text. Bold, italic, underline, strike, and code toggles remove only the requested style and preserve other spans in the same range.
+- Link insertion replaces the selection with the display text and applies a `URLSpan`, link color, and underline. URL normalization accepts `http`, `https`, `mailto`, and `tel`; other schemes are rejected. Re-linking a selection removes only overlapping link/underline spans. `EditorLinkMovementMethod` opens tapped links without taking over normal cursor/selection touch handling. Text exports include `label (url)` so renamed links keep their destination.
+- Image insertion decodes with sampling, scales to at most 1024 px, saves JPEG, and inserts an `ImageSpan`. The selection is captured in `pendingImageSelectionStart`/`pendingImageSelectionEnd` across the system picker, and a non-empty selection is replaced by the image.
 
 ### Autosave and lifecycle
 
-- `EditorActivity` watches title and body changes, debounces 650 ms, then saves the full note.
-- `onPause()` saves immediately, so moving the app to the background preserves the latest edits.
-- `saveNote()` updates `updatedAt`, writes SQLite, and updates the status label and timestamp meta.
+- `EditorActivity` watches title and body changes, debounces 650 ms, then saves the full note. Loading a note suppresses these watchers.
+- `onPause()` saves only when the note is dirty, so opening and closing an unchanged note does not rewrite it.
+- `saveNote()` updates `updatedAt` only when content changed, writes SQLite, and updates the status label and timestamp meta. A failed write keeps the dirty flag set so the next autosave or `onPause()` retries.
 - Deleting a note sets `noteDeleted = true`, cancels its reminder, moves it to trash (`deleted_at`), and returns `EXTRA_DELETED_ID` so the home screen can offer undo.
 - `saveAndFinish()` is used by the back button and the system back callback.
 
@@ -148,10 +149,10 @@ The release signing config reads `android/keystore.properties`. If that file is 
 - Notes are isolated by `owner_uid`: the Firebase UID when signed in, or `local` when signed out. Lists, search, folders, tags, trash, widget, reminders, profile note counts, and ZIP backups only read the active owner; MagicNaskah cloud projects are scoped separately by Firebase UID. Switching accounts reloads the list and clears account-scoped selections, filters, and reminder notifications.
 - `CloudStore.ensureProfile()` writes `users/{uid}` and refuses disabled accounts. There is no Firebase Storage backup; local ZIP export/import remains in **Backup**. ZIP backups include only images referenced by the active owner's notes.
 - `MainActivity.onResume()` syncs the profile in the background.
-- The home screen exposes a visible **Profil** button in the filter row and a **Profil akun** entry in **Lainnya**. Signed-in users see name/email plus **Keluar** in the profile dialog; signed-out users are sent to the Google sign-in dialog. `updateAccountButton()` keeps the label/state in sync after login, logout, and disabled-account handling.
+- The home screen exposes a visible **Profil** button in the filter row and a **Profil akun** entry in **Lainnya**. Signed-in users see name/email plus **Keluar** in the profile dialog; signed-out users are sent to the Google sign-in dialog. Both dialogs include **Tentang Aplikasi**, **Kebijakan Privasi**, **Disclaimer**, and **Syarat & Ketentuan** rows from `view_profile_legal.xml`, backed by the `profile_*_body` strings. `updateAccountButton()` keeps the label/state in sync after login, logout, and disabled-account handling.
 - Firestore rules allow the owner and admin email `appsidhanie@gmail.com` (verified). Native and MagicNaskah use the same Google UID: native keeps its profile at `users/{uid}`, while MagicNaskah keeps its profile/projects at `artifacts/{appId}/users/{uid}`. Owners may update only profile metadata (`uid`, `email`, `displayName`, `photoUrl`, `photoURL`, `lastSeenAt`, `noteCount`, `createdAt`, `isAnonymous`); `disabled` and other admin fields are admin-only. `artifacts/{appId}/config/defaultApiKeys` is readable by signed-in app users. `config/altoPublic` and legacy `config/alto` are readable by signed-in users; `config/altoSecrets` is admin-only. Deploy with `firebase deploy --only firestore:rules`.
 - Admin panel can disable a user or clear the profile. Deleting the Firebase Auth account itself requires Admin SDK/Cloud Functions.
-- Widget rows and reminder notifications route through `MainActivity` (`EXTRA_OPEN_NOTE`) so app lock/biometric authentication is enforced before opening a note.
+- Widget rows and reminder notifications route through `MainActivity` (`EXTRA_OPEN_NOTE`). App lock is checked on a cold start; the main list stays hidden until biometric authentication succeeds. The current implementation does not re-lock an already-unlocked process when it returns from the background, so do not claim stronger enforcement than that.
 
 ### ALTO
 
@@ -160,10 +161,10 @@ The release signing config reads `android/keystore.properties`. If that file is 
 - MagicNaskah is a WebView screen (`NaskahActivity`) opened from the home header icon or **Lainnya → MagicNaskah**. It loads the bundled `MagicNaskah.html` from `https://appassets.androidplatform.net/assets/MagicNaskah.html`; do not reimplement its UI natively.
 - The HTML client covers the production form, 31 visual styles, up to 50 cast photos, episode/scene generation, poster thumbnail, per-scene image/video, project history, ALTO chat, admin panel, and `.TXT` downloads. Keep it visually identical to the reference file.
 - `AltoNative` bridges Google sign-in, clipboard, text/data-URL downloads, notification permission/settings, external links, and background-generation notifications. The native Google ID token is cached in memory for up to 50 minutes and passed silently to `window.onAltoGoogleSignIn`; native default Gemini keys are cached in `SharedPreferences` and injected into the HTML. When the native session is absent, `window.onAltoNativeSignedOut` clears the HTML Google session. One Google login is shared by the native app and every MagicNaskah feature; never persist the Google ID token.
-- MagicNaskah has no login/logout controls. Authentication is owned by the front app; `NaskahActivity` only mirrors the native Firebase session silently. If signed out, show `Silakan login di halaman utama aplikasi` and do not launch a login flow from the WebView.
+- MagicNaskah has no login/logout controls. Authentication is owned by the front app; `NaskahActivity` only mirrors the native Firebase session silently. If signed out, show `Silakan login di halaman utama aplikasi` and do not launch a login flow from the WebView. On sign-out/session reset, keep device-local projects/preferences, drop projects marked `syncedCloud` so another account cannot see them, and never clear all of `localStorage`.
 - All destructive MagicNaskah confirmations use the custom `magicConfirmModal` / `window.showMagicConfirm` dialog. Do not add browser `confirm()`, `alert()`, or `prompt()` calls to the bundled HTML.
 - Image, video, and thumbnail failures show the generic `Gagal membuat ... Coba lagi.` text and never expose provider error messages or URLs. Log technical details to the console only.
-- The HTML client stores cloud projects under `artifacts/{appId}/users/{uid}/projects` and admin data under `artifacts/{appId}/config` and `artifacts/{appId}/adminLogs`. Owners may read their own `private/apiKeys` but only admins may write it; do not broaden that rule.
+- The HTML client stores cloud projects under `artifacts/{appId}/users/{uid}/projects` and admin data under `artifacts/{appId}/config` and `artifacts/{appId}/adminLogs`. Owners may read their own `private/apiKeys` but only admins may write it; do not broaden that rule. Local project storage keeps every saved project; if `localStorage` quota is exhausted, surface a warning instead of silently dropping older projects.
 - `NaskahEngine` and `NaskahStyles` are retained for offline tests and fallback work, but the shipped Naskah screen uses the HTML client.
 - ALTO sends title, note body (truncated to 12,000 chars), and selected text (truncated to 4,000 chars) to Gemini. Results are previewed; the user inserts, replaces, copies, or cancels.
 - `AltoAssistant` reads public settings from `config/altoPublic` (`enabled`, `model`, `systemPrompt`). Gemini keys are read from admin-only `config/altoSecrets` (`keys` with `id`, `label`, `key`, `active`). `config/alto` is a legacy document kept readable for 1.4.8 clients and synced without keys after migration. After deploying rules, an admin must press **Simpan ALTO** once to move old keys out of `config/alto`; once all clients are 1.4.9+, restrict its read access to admins.
@@ -196,7 +197,7 @@ The release signing config reads `android/keystore.properties`. If that file is 
 - Reminders use WorkManager with a unique work name per note; notifications open the editor. Deleting a note cancels its reminder.
 - `POST_NOTIFICATIONS` is requested on Android 13+ when a reminder is first set.
 - App lock is a SharedPreferences flag; `BiometricPrompt` allows weak biometric or device credential. If the device cannot authenticate, the app shows a message and does not lock the user out.
-- The home-screen widget shows the three most recent active notes plus a new-note button; it is refreshed after home/editor changes.
+- The home-screen widget shows the three most recent active notes for the current owner plus a new-note button; it is refreshed after home/editor changes and routes note taps through `MainActivity` so the app-lock prompt runs on a cold start.
 - `MainActivity` accepts `ACTION_SEND` text/plain and `EXTRA_NEW_NOTE` quick-capture intents.
 - Templates insert a title and starter body into a new note.
 

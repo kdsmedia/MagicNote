@@ -60,4 +60,7 @@
         android:text="@string/account_profile_local_note"
         android:textColor="@color/magicnote_muted"
         android:textSize="12sp" />
+
+    <include layout="@layout/view_profile_legal" />
+
 </LinearLayout>

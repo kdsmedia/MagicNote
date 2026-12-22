@@ -82,6 +82,22 @@ class NoteDatabase(
 
     fun getAllIncludingDeleted(): List<Note> = queryNotes(includeDeleted = true)
 
+    fun getAllContentJsonAnyOwner(): List<String> {
+        val contents = mutableListOf<String>()
+        readableDatabase.query(
+            TABLE,
+            arrayOf("content_json"),
+            null,
+            null,
+            null,
+            null,
+            null
+        ).use { cursor ->
+            while (cursor.moveToNext()) contents.add(cursor.getString(0))
+        }
+        return contents
+    }
+
     fun getSummaries(
         query: String,
         onlyDeleted: Boolean = false,
@@ -168,11 +184,16 @@ class NoteDatabase(
         return tags.values.sortedBy { it.lowercase() }
     }
 
-    fun getById(id: String): Note? {
+    fun getById(id: String, includeDeleted: Boolean = false): Note? {
+        val selection = if (includeDeleted) {
+            "id = ? AND owner_uid = ?"
+        } else {
+            "id = ? AND owner_uid = ? AND deleted_at IS NULL"
+        }
         readableDatabase.query(
             TABLE,
             COLUMNS,
-            "id = ? AND owner_uid = ?",
+            selection,
             arrayOf(id, currentOwner()),
             null,
             null,
@@ -181,6 +202,18 @@ class NoteDatabase(
         ).use { cursor ->
             return if (cursor.moveToFirst()) cursor.toNote() else null
         }
+    }
+
+    fun claimLocalNotes(): Int {
+        val owner = currentOwner()
+        if (owner == NoteOwner.LOCAL) return 0
+        val values = ContentValues().apply { put("owner_uid", owner) }
+        return writableDatabase.update(
+            TABLE,
+            values,
+            "owner_uid = ?",
+            arrayOf(NoteOwner.LOCAL)
+        )
     }
 
     fun insert(note: Note) {

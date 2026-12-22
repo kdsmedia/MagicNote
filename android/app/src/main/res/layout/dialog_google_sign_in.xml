@@ -40,4 +40,6 @@
         android:text="@string/google_sign_in_privacy"
         android:textColor="@color/magicnote_muted"
         android:textSize="12sp" />
+
+    <include layout="@layout/view_profile_legal" />
 </LinearLayout>

@@ -1,10 +1,10 @@
 {
-  "versionCode": 22,
-  "versionName": "1.4.8",
-  "apkUrl": "https://raw.githubusercontent.com/kdsmedia/MagicNote/main/ALTOMEDIA/MagicNote-1.4.8.apk",
-  "sha256": "8bc934d0d5da99c32aaa9aea787fcd4c432a87b6364b3ab6db47a19377020354",
-  "size": 53083319,
-  "changelog": "MagicNote 1.4.8: ALTO/Gemini diperbaiki dengan fallback model otomatis, AI bisa dipakai tanpa login, parser respons lebih stabil, dan panel admin tidak lagi gagal memuat data pengguna.",
+  "versionCode": 23,
+  "versionName": "1.4.9",
+  "apkUrl": "https://raw.githubusercontent.com/kdsmedia/MagicNote/main/ALTOMEDIA/MagicNote-1.4.9.apk",
+  "sha256": "8f05fd2448b1557ccfe1456d435895443a9e73b54f4f97e443270cf6c51bb510",
+  "size": 53093335,
+  "changelog": "MagicNote 1.4.9: profil pengguna kini memiliki Tentang Aplikasi, Kebijakan Privasi, Disclaimer, dan Syarat & Ketentuan; penyimpanan otomatis, pengingat, gambar, dan privasi widget/notifikasi diperbaiki.",
   "mandatory": true,
-  "apkUrlFallback": "https://github.com/kdsmedia/MagicNote/raw/main/ALTOMEDIA/MagicNote-1.4.8.apk"
+  "apkUrlFallback": "https://github.com/kdsmedia/MagicNote/raw/main/ALTOMEDIA/MagicNote-1.4.9.apk"
 }

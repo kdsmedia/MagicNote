@@ -16,13 +16,16 @@ class EditorLinkMovementMethod : ArrowKeyMovementMethod() {
         buffer: Spannable,
         event: MotionEvent
     ): Boolean {
-        if (event.action == MotionEvent.ACTION_UP) {
+        if (event.action == MotionEvent.ACTION_UP &&
+            widget.selectionStart == widget.selectionEnd
+        ) {
             val layout = widget.layout
             if (layout != null) {
                 val x = event.x.toInt() + widget.scrollX - widget.totalPaddingLeft
                 val y = event.y.toInt() + widget.scrollY - widget.totalPaddingTop
                 val line = layout.getLineForVertical(y)
-                if (x >= layout.getLineLeft(line) && x <= layout.getLineRight(line)) {
+                val insideLine = y >= layout.getLineTop(line) && y <= layout.getLineBottom(line)
+                if (insideLine && x >= layout.getLineLeft(line) && x <= layout.getLineRight(line)) {
                     val offset = layout.getOffsetForHorizontal(line, x.toFloat())
                     val link = buffer.getSpans(offset, offset, URLSpan::class.java).firstOrNull()
                     if (link != null) {

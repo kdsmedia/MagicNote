@@ -149,8 +149,47 @@ object RichText {
         return builder
     }
 
+    fun imagePaths(contentJson: String?): List<String> {
+        if (contentJson.isNullOrBlank()) return emptyList()
+        return try {
+            val runs = JSONObject(contentJson).optJSONArray("runs") ?: return emptyList()
+            (0 until runs.length()).mapNotNull { index ->
+                val run = runs.optJSONObject(index) ?: return@mapNotNull null
+                if (run.optString("type") != "image") return@mapNotNull null
+                run.optString("path").takeIf { it.isNotBlank() }
+            }
+        } catch (error: Exception) {
+            emptyList()
+        }
+    }
+
     fun plainText(editable: Editable): String =
         editable.toString().replace(IMAGE_CHAR, "[Gambar]").trim()
+
+    fun plainTextWithLinks(editable: Editable): String {
+        val length = editable.length
+        val links = editable.getSpans(0, length, URLSpan::class.java)
+            .mapNotNull { span ->
+                val start = editable.getSpanStart(span)
+                val end = editable.getSpanEnd(span)
+                if (start < 0 || end <= start) null else Triple(start, end, span.url)
+            }
+            .sortedBy { it.first }
+        val output = StringBuilder()
+        var cursor = 0
+        links.forEach { (start, end, url) ->
+            if (start < cursor) return@forEach
+            output.append(editable.subSequence(cursor, start))
+            val label = editable.subSequence(start, end).toString()
+            output.append(label)
+            if (url.isNotBlank() && !label.contains(url)) {
+                output.append(" (").append(url).append(')')
+            }
+            cursor = end
+        }
+        output.append(editable.subSequence(cursor, length))
+        return output.toString().replace(IMAGE_CHAR, "[Gambar]").trim()
+    }
 
     fun toggleStyle(editText: EditText, style: Int): Boolean {
         val range = targetRange(editText) ?: return false
@@ -160,12 +199,21 @@ object RichText {
 
         spans.forEach { span ->
             if ((span.style and style) == 0) return@forEach
-            val start = editable.getSpanStart(span)
-            val end = editable.getSpanEnd(span)
-            val remaining = span.style and style.inv()
+            val spanStart = editable.getSpanStart(span)
+            val spanEnd = editable.getSpanEnd(span)
+            if (spanStart < 0 || spanEnd <= spanStart) return@forEach
             editable.removeSpan(span)
-            if (remaining != 0 && start >= 0 && end > start) {
-                editable.setSpan(StyleSpan(remaining), start, end, FLAGS)
+            if (spanStart < range.first) {
+                editable.setSpan(StyleSpan(span.style), spanStart, range.first, FLAGS)
+            }
+            if (spanEnd > range.second) {
+                editable.setSpan(StyleSpan(span.style), range.second, spanEnd, FLAGS)
+            }
+            val remaining = span.style and style.inv()
+            val overlapStart = maxOf(spanStart, range.first)
+            val overlapEnd = minOf(spanEnd, range.second)
+            if (remaining != 0 && overlapStart < overlapEnd) {
+                editable.setSpan(StyleSpan(remaining), overlapStart, overlapEnd, FLAGS)
             }
         }
 
@@ -181,7 +229,7 @@ object RichText {
         val editable = editText.text
         val spans = editable.getSpans(range.first, range.second, UnderlineSpan::class.java)
         if (spans.isNotEmpty()) {
-            spans.forEach { editable.removeSpan(it) }
+            clearSpanRange(editable, range.first, range.second, UnderlineSpan::class.java)
         } else {
             editable.setSpan(UnderlineSpan(), range.first, range.second, FLAGS)
         }
@@ -194,7 +242,7 @@ object RichText {
         val editable = editText.text
         val spans = editable.getSpans(range.first, range.second, StrikethroughSpan::class.java)
         if (spans.isNotEmpty()) {
-            spans.forEach { editable.removeSpan(it) }
+            clearSpanRange(editable, range.first, range.second, StrikethroughSpan::class.java)
         } else {
             editable.setSpan(StrikethroughSpan(), range.first, range.second, FLAGS)
         }
@@ -208,9 +256,10 @@ object RichText {
         val codeSpans = editable.getSpans(range.first, range.second, TypefaceSpan::class.java)
             .filter { it.family == "monospace" }
         if (codeSpans.isNotEmpty()) {
-            codeSpans.forEach { editable.removeSpan(it) }
-            editable.getSpans(range.first, range.second, BackgroundColorSpan::class.java)
-                .forEach { editable.removeSpan(it) }
+            clearSpanRange(editable, range.first, range.second, TypefaceSpan::class.java) {
+                it.family == "monospace"
+            }
+            clearSpanRange(editable, range.first, range.second, BackgroundColorSpan::class.java)
         } else {
             editable.setSpan(TypefaceSpan("monospace"), range.first, range.second, FLAGS)
             editable.setSpan(
@@ -227,8 +276,7 @@ object RichText {
     fun applyColor(editText: EditText, color: Int): Boolean {
         val range = targetRange(editText) ?: return false
         val editable = editText.text
-        editable.getSpans(range.first, range.second, ForegroundColorSpan::class.java)
-            .forEach { editable.removeSpan(it) }
+        clearSpanRange(editable, range.first, range.second, ForegroundColorSpan::class.java)
         editable.setSpan(ForegroundColorSpan(color), range.first, range.second, FLAGS)
         editText.invalidate()
         return true
@@ -244,11 +292,9 @@ object RichText {
         editable.replace(start, end, label)
         val linkEnd = start + label.length
 
-        editable.getSpans(start, linkEnd, URLSpan::class.java).forEach { editable.removeSpan(it) }
-        editable.getSpans(start, linkEnd, ForegroundColorSpan::class.java)
-            .forEach { editable.removeSpan(it) }
-        editable.getSpans(start, linkEnd, UnderlineSpan::class.java)
-            .forEach { editable.removeSpan(it) }
+        clearSpanRange(editable, start, linkEnd, URLSpan::class.java)
+        clearSpanRange(editable, start, linkEnd, ForegroundColorSpan::class.java)
+        clearSpanRange(editable, start, linkEnd, UnderlineSpan::class.java)
 
         editable.setSpan(URLSpan(url), start, linkEnd, FLAGS)
         editable.setSpan(ForegroundColorSpan(LINK_COLOR), start, linkEnd, FLAGS)
@@ -267,7 +313,13 @@ object RichText {
         editText.setSelection(start + text.length)
     }
 
-    fun insertImage(context: Context, editText: EditText, uri: Uri): Boolean {
+    fun insertImage(
+        context: Context,
+        editText: EditText,
+        uri: Uri,
+        start: Int = minOf(editText.selectionStart, editText.selectionEnd),
+        end: Int = maxOf(editText.selectionStart, editText.selectionEnd)
+    ): Boolean {
         val bitmap = decodeSampled(context, uri, 1024) ?: return false
         val scaled = scaleDown(bitmap, 1024)
         val directory = File(context.filesDir, "images").apply { mkdirs() }
@@ -278,8 +330,9 @@ object RichText {
         if (!saved || !file.exists() || file.length() == 0L) return false
 
         val editable = editText.text
-        val position = editText.selectionStart.coerceIn(0, editable.length)
-        editable.insert(position, "$IMAGE_CHAR\n")
+        val position = start.coerceIn(0, editable.length)
+        val rangeEnd = end.coerceIn(position, editable.length)
+        editable.replace(position, rangeEnd, "$IMAGE_CHAR\n")
         editable.setSpan(
             ImageSpan(imageDrawable(context, file.absolutePath), file.absolutePath,
                 ImageSpan.ALIGN_BOTTOM),
@@ -290,6 +343,40 @@ object RichText {
         editText.setSelection(position + 2)
         editText.invalidate()
         return true
+    }
+
+    private fun <T : Any> clearSpanRange(
+        editable: Editable,
+        start: Int,
+        end: Int,
+        type: Class<T>,
+        predicate: (T) -> Boolean = { true }
+    ) {
+        editable.getSpans(start, end, type)
+            .filter(predicate)
+            .forEach { span ->
+                val spanStart = editable.getSpanStart(span)
+                val spanEnd = editable.getSpanEnd(span)
+                if (spanStart < 0 || spanEnd <= spanStart) return@forEach
+                editable.removeSpan(span)
+                if (spanStart < start) {
+                    copySpan(span)?.let { editable.setSpan(it, spanStart, start, FLAGS) }
+                }
+                if (spanEnd > end) {
+                    copySpan(span)?.let { editable.setSpan(it, end, spanEnd, FLAGS) }
+                }
+            }
+    }
+
+    private fun copySpan(span: Any): Any? = when (span) {
+        is StyleSpan -> StyleSpan(span.style)
+        is UnderlineSpan -> UnderlineSpan()
+        is StrikethroughSpan -> StrikethroughSpan()
+        is ForegroundColorSpan -> ForegroundColorSpan(span.foregroundColor)
+        is BackgroundColorSpan -> BackgroundColorSpan(span.backgroundColor)
+        is TypefaceSpan -> TypefaceSpan(span.family)
+        is URLSpan -> URLSpan(span.url)
+        else -> null
     }
 
     private fun targetRange(editText: EditText): Pair<Int, Int>? {

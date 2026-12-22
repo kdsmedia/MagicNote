@@ -71,6 +71,20 @@ class NaskahLayoutTest {
     }
 
     @Test
+    fun magicNaskahPreservesLocalProjectsWhenSessionResets() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val html = context.assets.open("MagicNaskah.html")
+            .bufferedReader(Charsets.UTF_8)
+            .use { it.readText() }
+        val reset = Regex(
+            "function clearUserSessionData\\(\\)[\\s\\S]*?\\n        }"
+        ).find(html)?.value
+        assertNotNull(reset)
+        assertFalse(reset.orEmpty().contains("localStorage.clear"))
+        assertTrue(reset.orEmpty().contains("loadLocalProjects()"))
+    }
+
+    @Test
     fun magicNaskahMediaFailuresUseGenericRetryText() {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val html = context.assets.open("MagicNaskah.html")

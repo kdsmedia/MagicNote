@@ -8,6 +8,7 @@ import android.text.Spannable
 import android.text.SpannableString
 import android.text.SpannableStringBuilder
 import android.text.style.ForegroundColorSpan
+import android.view.View
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputMethodManager
 import android.widget.TextView
@@ -29,7 +30,7 @@ import com.altomedia.magicnotes.util.AppLock
 import com.altomedia.magicnotes.util.AuthManager
 import com.altomedia.magicnotes.util.BackupManager
 import com.altomedia.magicnotes.util.CloudStore
-import com.google.android.gms.common.SignInButton
+import com.altomedia.magicnotes.util.NoteImageStore
 import com.altomedia.magicnotes.util.NoteTemplates
 import com.altomedia.magicnotes.util.Reminders
 import com.altomedia.magicnotes.util.RichText
@@ -38,6 +39,7 @@ import com.altomedia.magicnotes.util.UpdateInfo
 import com.altomedia.magicnotes.util.UpdateManager
 import com.altomedia.magicnotes.util.applyEdgeToEdge
 import com.altomedia.magicnotes.widget.MagicNoteWidgetProvider
+import com.google.android.gms.common.SignInButton
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.snackbar.Snackbar
 import java.text.SimpleDateFormat
@@ -146,7 +148,8 @@ class MainActivity : AppCompatActivity() {
         setupSearch()
         setupBackHandling()
         updateAccountButton()
-        loadNotes()
+        binding.notesList.isVisible = false
+        binding.emptyState.isVisible = false
         promptUnlockIfNeeded()
     }
 
@@ -177,12 +180,14 @@ class MainActivity : AppCompatActivity() {
     private fun promptUnlockIfNeeded() {
         if (!AppLock.isEnabled(this)) {
             unlocked = true
+            loadAfterUnlock()
             handleIntent(intent)
             return
         }
         if (!AppLock.canAuthenticate(this)) {
             toast(getString(R.string.lock_unavailable))
             unlocked = true
+            loadAfterUnlock()
             handleIntent(intent)
             return
         }
@@ -193,6 +198,7 @@ class MainActivity : AppCompatActivity() {
             onSuccess = {
                 lockPromptShowing = false
                 unlocked = true
+                loadAfterUnlock()
                 handleIntent(intent)
                 if (!intentHandled) {
                     maybeCheckForUpdates(false)
@@ -256,7 +262,12 @@ class MainActivity : AppCompatActivity() {
             if (filter == Filter.TRASH) {
                 restoreSelected()
             } else {
-                selectedIds.firstOrNull()?.let { openEditor(it) }
+                val id = selectedIds.firstOrNull() ?: return@setOnClickListener
+                if (database.getById(id) == null) {
+                    loadNotes()
+                } else {
+                    openEditor(id)
+                }
             }
         }
         binding.btnDeleteSelected.setOnClickListener {
@@ -299,7 +310,16 @@ class MainActivity : AppCompatActivity() {
         })
     }
 
+    private fun loadAfterUnlock() {
+        if (::database.isInitialized && database.currentOwner() != lastOwnerUid) {
+            refreshForOwnerChange()
+        } else {
+            loadNotes()
+        }
+    }
+
     private fun loadNotes() {
+        if (!unlocked) return
         visibleNotes = when (filter) {
             Filter.ALL -> database.getSummaries(query, sort = sort)
             Filter.PINNED -> database.getSummaries(query, pinnedOnly = true, sort = sort)
@@ -310,6 +330,10 @@ class MainActivity : AppCompatActivity() {
             )
             Filter.FOLDER -> database.getSummaries(query, folder = filterValue, sort = sort)
             Filter.TAG -> database.getSummaries(query, tag = filterValue, sort = sort)
+        }
+        val visibleIds = visibleNotes.mapTo(mutableSetOf()) { it.id }
+        if (selectedIds.retainAll(visibleIds)) {
+            adapter.selectedIds = selectedIds.toSet()
         }
         adapter.submitList(visibleNotes)
         binding.emptyState.isVisible = visibleNotes.isEmpty()
@@ -515,7 +539,38 @@ class MainActivity : AppCompatActivity() {
             dialog.getButton(android.app.AlertDialog.BUTTON_POSITIVE)
                 .setTextColor(ContextCompat.getColor(this, R.color.magicnote_danger))
         }
+        bindProfileLegalRows(view)
         dialog.show()
+    }
+
+    private fun bindProfileLegalRows(view: View) {
+        view.findViewById<TextView>(R.id.profileAboutRow).setOnClickListener {
+            showInfoDialog(
+                R.string.profile_about,
+                getString(
+                    R.string.profile_about_body,
+                    BuildConfig.VERSION_NAME,
+                    BuildConfig.VERSION_CODE
+                )
+            )
+        }
+        view.findViewById<TextView>(R.id.profilePrivacyRow).setOnClickListener {
+            showInfoDialog(R.string.profile_privacy, getString(R.string.profile_privacy_body))
+        }
+        view.findViewById<TextView>(R.id.profileDisclaimerRow).setOnClickListener {
+            showInfoDialog(R.string.profile_disclaimer, getString(R.string.profile_disclaimer_body))
+        }
+        view.findViewById<TextView>(R.id.profileTermsRow).setOnClickListener {
+            showInfoDialog(R.string.profile_terms, getString(R.string.profile_terms_body))
+        }
+    }
+
+    private fun showInfoDialog(titleRes: Int, message: CharSequence) {
+        MaterialAlertDialogBuilder(this)
+            .setTitle(titleRes)
+            .setMessage(message)
+            .setPositiveButton(R.string.close, null)
+            .show()
     }
 
     private fun showGoogleSignInDialog() {
@@ -524,6 +579,7 @@ class MainActivity : AppCompatActivity() {
             return
         }
         val view = layoutInflater.inflate(R.layout.dialog_google_sign_in, null)
+        bindProfileLegalRows(view)
         val dialog = MaterialAlertDialogBuilder(this)
             .setView(view)
             .setNegativeButton(R.string.cancel, null)
@@ -547,6 +603,8 @@ class MainActivity : AppCompatActivity() {
             try {
                 val user = AuthManager.signIn(this@MainActivity)
                 val profile = withContext(Dispatchers.IO) {
+                    CloudStore.ensureProfile(database)
+                    database.claimLocalNotes()
                     CloudStore.ensureProfile(database)
                 }
                 toast(
@@ -596,9 +654,13 @@ class MainActivity : AppCompatActivity() {
         cloudBusy = true
         lifecycleScope.launch {
             try {
-                withContext(Dispatchers.IO) {
+                val claimed = withContext(Dispatchers.IO) {
                     CloudStore.ensureProfile(database)
+                    val count = database.claimLocalNotes()
+                    if (count > 0) CloudStore.ensureProfile(database)
+                    count
                 }
+                if (claimed > 0) loadNotes()
             } catch (error: AccountDisabledException) {
                 handleDisabledAccount()
             } catch (error: Exception) {
@@ -850,6 +912,7 @@ class MainActivity : AppCompatActivity() {
             .setNegativeButton(R.string.cancel, null)
             .setPositiveButton(R.string.delete) { _, _ ->
                 database.trashMany(ids)
+                cancelReminders(ids)
                 setSelectMode(false)
                 loadNotes()
                 showUndoSnackbar(ids, getString(R.string.moved_to_trash))
@@ -866,6 +929,8 @@ class MainActivity : AppCompatActivity() {
             .setNegativeButton(R.string.cancel, null)
             .setPositiveButton(R.string.delete_permanently) { _, _ ->
                 database.deleteMany(ids)
+                cancelReminders(ids)
+                NoteImageStore.cleanup(this, database)
                 setSelectMode(false)
                 loadNotes()
             }
@@ -875,7 +940,7 @@ class MainActivity : AppCompatActivity() {
     private fun restoreSelected() {
         if (selectedIds.isEmpty()) return
         val ids = selectedIds.toList()
-        database.restoreMany(ids)
+        restoreWithReminders(ids)
         setSelectMode(false)
         loadNotes()
         toast(getString(R.string.restored))
@@ -891,7 +956,7 @@ class MainActivity : AppCompatActivity() {
             .setMessage(R.string.trash_item_message)
             .setItems(labels) { _, which ->
                 if (which == 0) {
-                    database.restore(note.id)
+                    restoreWithReminders(listOf(note.id))
                     loadNotes()
                     toast(getString(R.string.restored))
                 } else {
@@ -909,6 +974,8 @@ class MainActivity : AppCompatActivity() {
             .setNegativeButton(R.string.cancel, null)
             .setPositiveButton(R.string.delete_permanently) { _, _ ->
                 database.delete(note.id)
+                Reminders.cancel(this, note.id)
+                NoteImageStore.cleanup(this, database)
                 loadNotes()
             }
             .show()
@@ -917,11 +984,22 @@ class MainActivity : AppCompatActivity() {
     private fun showUndoSnackbar(ids: List<String>, message: String) {
         Snackbar.make(binding.mainRoot, message, Snackbar.LENGTH_LONG)
             .setAction(R.string.undo) {
-                database.restoreMany(ids)
+                restoreWithReminders(ids)
                 loadNotes()
                 toast(getString(R.string.restored))
             }
             .show()
+    }
+
+    private fun cancelReminders(ids: Collection<String>) {
+        ids.forEach { Reminders.cancel(this, it) }
+    }
+
+    private fun restoreWithReminders(ids: Collection<String>) {
+        database.restoreMany(ids)
+        ids.forEach { id ->
+            database.getById(id)?.let { Reminders.schedule(this, it) }
+        }
     }
 
     private fun stamp(): String =
@@ -938,14 +1016,15 @@ class MainActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
-        if (::binding.isInitialized && ::database.isInitialized &&
+        if (!::binding.isInitialized) return
+        if (unlocked && ::database.isInitialized &&
             database.currentOwner() != lastOwnerUid
         ) {
             refreshForOwnerChange()
-        } else if (::database.isInitialized) {
+        } else if (unlocked && ::database.isInitialized) {
             loadNotes()
         }
-        if (::binding.isInitialized) updateAccountButton()
+        updateAccountButton()
         if (unlocked || !AppLock.isEnabled(this)) {
             pendingUpdate?.let { info ->
                 if (UpdateManager.canInstall(this)) {

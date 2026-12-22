@@ -1655,7 +1655,7 @@
 
         function persistLocalProjects(projectsList = savedProjects) {
             const listToSave = Array.isArray(projectsList) ? projectsList : savedProjects;
-            savedProjects = listToSave.slice(0, 30);
+            savedProjects = listToSave;
             try {
                 localStorage.setItem(CINEPROMPT_STORAGE.projects, JSON.stringify(savedProjects));
                 return true;
@@ -2405,8 +2405,13 @@
 
         function clearUserSessionData() {
             stopUserActivities();
-            try { localStorage.clear(); } catch (_) {}
-            try { sessionStorage.clear(); } catch (_) {}
+            const localItems = safeLocalStorageGet(CINEPROMPT_STORAGE.projects, []);
+            if (Array.isArray(localItems)) {
+                const localOnly = localItems.filter(item => item?.syncedCloud !== true);
+                if (!persistLocalProjects(localOnly)) {
+                    try { localStorage.removeItem(CINEPROMPT_STORAGE.projects); } catch (_) {}
+                }
+            }
 
             currentAuthUser = null;
             userApiKeyData = null;
@@ -2427,6 +2432,10 @@
             altoChatMessages = [];
             altoAttachments = [];
             altoFilmInterview = null;
+            try {
+                localStorage.removeItem('cineprompt_alto_chat_v1');
+                localStorage.removeItem('cineprompt_alto_film_interview_v1');
+            } catch (_) {}
             altoChatBusy = false;
             altoStreamingBubble = null;
             if (typeof altoChatBubbleTimer !== 'undefined' && altoChatBubbleTimer) {
@@ -2446,6 +2455,8 @@
             adminState.tab = 'overview';
             adminState.userMode = false;
             adminState.lastAuthUid = null;
+            loadLocalProjects();
+            if (typeof updateSavedBadgeAndList === 'function') updateSavedBadgeAndList();
         }
 
         async function confirmDeleteAccount() {
@@ -4401,9 +4412,9 @@
 
         function formatDialogForDisplay(value) {
             const text = String(value || '').trim();
-            if (!text || /^\[/.test(text)) return text;
+            if (!text || /^\[/.test(text)) return escapeHtmlText(text);
             const hasSpeakerLines = /\n/.test(text) || /^[A-Z0-9 .'-]+:\s/i.test(text);
-            return hasSpeakerLines ? text : `"${text}"`;
+            return escapeHtmlText(hasSpeakerLines ? text : `"${text}"`);
         }
 
         const FORMAL_DIALOGUE_PATTERN = /\b(adapun|oleh karena itu|sehubungan dengan|dengan demikian|demikianlah|tersebut|yakni|merupakan|serta|hal ini|sebagaimana|berkenaan dengan)\b/i;
@@ -5507,10 +5518,10 @@ INSTRUKSI TIAP SCENE:
             if (castEl) {
                 castEl.innerHTML = (data.characters || []).map(c => `
                     <div class="p-2 rounded-lg bg-zinc-900/90 border border-zinc-800/80">
-                        <div class="font-bold text-emerald-300">${c.name}</div>
-                        <div class="text-zinc-300">${c.appearance}</div>
-                        <div class="text-amber-200/90 mt-0.5"><span class="font-semibold">Busana Terkunci:</span> ${c.outfitLock}</div>
-                        <div class="text-sky-200/90 mt-0.5"><span class="font-semibold">Gaya Bicara:</span> ${c.voice || 'Percakapan sehari-hari'}</div>
+                        <div class="font-bold text-emerald-300">${escapeHtmlText(c.name)}</div>
+                        <div class="text-zinc-300">${escapeHtmlText(c.appearance)}</div>
+                        <div class="text-amber-200/90 mt-0.5"><span class="font-semibold">Busana Terkunci:</span> ${escapeHtmlText(c.outfitLock)}</div>
+                        <div class="text-sky-200/90 mt-0.5"><span class="font-semibold">Gaya Bicara:</span> ${escapeHtmlText(c.voice || 'Percakapan sehari-hari')}</div>
                     </div>
                 `).join('') || '<p class="text-zinc-500">Tidak ada detail pemeran.</p>';
             }
@@ -5519,8 +5530,8 @@ INSTRUKSI TIAP SCENE:
             if (locEl) {
                 locEl.innerHTML = (data.locations || []).map(l => `
                     <div class="p-2 rounded-lg bg-zinc-900/90 border border-zinc-800/80">
-                        <div class="font-bold text-sky-300">${l.locationName}</div>
-                        <div class="text-zinc-300">${l.architectureAndPropsLock}</div>
+                        <div class="font-bold text-sky-300">${escapeHtmlText(l.locationName)}</div>
+                        <div class="text-zinc-300">${escapeHtmlText(l.architectureAndPropsLock)}</div>
                     </div>
                 `).join('') || '<p class="text-zinc-500">Tidak ada detail lokasi.</p>';
             }
@@ -5529,9 +5540,9 @@ INSTRUKSI TIAP SCENE:
             if (propsEl) {
                 propsEl.innerHTML = (data.props || []).map(prop => `
                     <div class="p-2 rounded-lg bg-zinc-900/90 border border-zinc-800/80">
-                        <div class="font-bold text-fuchsia-300">${prop.propName}</div>
-                        <div class="text-zinc-300">${prop.description}</div>
-                        <div class="text-zinc-400 mt-0.5">Pemegang: ${prop.owner || '-'} • Lokasi: ${prop.location || '-'}</div>
+                        <div class="font-bold text-fuchsia-300">${escapeHtmlText(prop.propName)}</div>
+                        <div class="text-zinc-300">${escapeHtmlText(prop.description)}</div>
+                        <div class="text-zinc-400 mt-0.5">Pemegang: ${escapeHtmlText(prop.owner || '-')} • Lokasi: ${escapeHtmlText(prop.location || '-')}</div>
                     </div>
                 `).join('') || '<p class="text-zinc-500">Tidak ada properti khusus; properti sekitar tetap dikunci.</p>';
             }
@@ -5541,7 +5552,7 @@ INSTRUKSI TIAP SCENE:
                 const opts = [`<option value="ALL">Semua Episode (${bp.episodesCount} Episode / ${data.scenes.length} Scene)</option>`];
                 bp.episodes.forEach(ep => {
                     const outline = (data.episodeOutlines || []).find(o => o.episodeNumber === ep.episodeNumber);
-                    const epTitle = outline ? ` — ${outline.episodeTitle}` : '';
+                    const epTitle = outline ? ` — ${escapeHtmlText(outline.episodeTitle)}` : '';
                     opts.push(`<option value="${ep.episodeNumber}">Episode ${ep.episodeNumber}${epTitle} (Scene ${String(ep.startScene).padStart(3, '0')}–${String(ep.endScene).padStart(3, '0')})</option>`);
                 });
                 filterSel.innerHTML = opts.join('');
@@ -5592,9 +5603,9 @@ INSTRUKSI TIAP SCENE:
                                 <div class="flex flex-wrap items-center gap-2 min-w-0">
                                     <span class="px-2.5 py-1 rounded-lg bg-amber-500 text-zinc-950 font-extrabold text-xs shrink-0">SCENE ${numStr}</span>
                                     <span class="px-2.5 py-1 rounded-lg bg-zinc-800 text-zinc-200 font-semibold text-xs shrink-0">10 Detik</span>
-                                    <span class="max-w-full px-2.5 py-1 rounded-lg bg-sky-500/15 text-sky-300 border border-sky-500/30 font-semibold text-xs break-words">${sc.locationName} • ${sc.timeOfDay}</span>
+                                    <span class="max-w-full px-2.5 py-1 rounded-lg bg-sky-500/15 text-sky-300 border border-sky-500/30 font-semibold text-xs break-words">${escapeHtmlText(sc.locationName)} • ${escapeHtmlText(sc.timeOfDay)}</span>
                                 </div>
-                                <span class="text-xs text-zinc-400 font-medium text-right break-words">${sc.cameraShot}</span>
+                                <span class="text-xs text-zinc-400 font-medium text-right break-words">${escapeHtmlText(sc.cameraShot)}</span>
                             </div>
 
                             <div class="space-y-2.5">
@@ -5623,38 +5634,38 @@ INSTRUKSI TIAP SCENE:
                             <div class="grid grid-cols-1 gap-2.5 text-xs sm:text-sm">
                                 <div class="p-3 rounded-xl bg-zinc-950 border border-zinc-800/90 space-y-1">
                                     <div class="text-[11px] font-bold uppercase tracking-wider text-zinc-400">Aksi Adegan (10 Detik)</div>
-                                    <p class="text-zinc-200 leading-relaxed break-words">${sc.actionDescription}</p>
+                                    <p class="text-zinc-200 leading-relaxed break-words">${escapeHtmlText(sc.actionDescription)}</p>
                                 </div>
 
                                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                                     <div class="p-3 rounded-xl bg-zinc-950 border border-emerald-500/20 space-y-1">
                                         <div class="text-[11px] font-bold uppercase tracking-wider text-emerald-400">Kunci Sheet Karakter</div>
-                                        <p class="text-xs text-zinc-300 break-words">${sc.characterLock || sc.outfitState}</p>
-                                        <p class="text-[11px] text-emerald-200/80 break-words">${sc.outfitState}</p>
+                                        <p class="text-xs text-zinc-300 break-words">${escapeHtmlText(sc.characterLock || sc.outfitState)}</p>
+                                        <p class="text-[11px] text-emerald-200/80 break-words">${escapeHtmlText(sc.outfitState)}</p>
                                     </div>
                                     <div class="p-3 rounded-xl bg-zinc-950 border border-sky-500/20 space-y-1">
                                         <div class="text-[11px] font-bold uppercase tracking-wider text-sky-400">Kunci Properti & Lokasi</div>
-                                        <p class="text-xs text-zinc-300 break-words">${sc.propLock || 'Properti sekitar tetap sama bentuk, warna, dan posisinya.'}</p>
-                                        <p class="text-[11px] text-sky-200/80 break-words">${sc.locationLock || sc.locationPropsState}</p>
+                                        <p class="text-xs text-zinc-300 break-words">${escapeHtmlText(sc.propLock || 'Properti sekitar tetap sama bentuk, warna, dan posisinya.')}</p>
+                                        <p class="text-[11px] text-sky-200/80 break-words">${escapeHtmlText(sc.locationLock || sc.locationPropsState)}</p>
                                     </div>
                                 </div>
 
                                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                                     <div class="p-3 rounded-xl bg-zinc-950 border border-purple-500/20 space-y-1">
                                         <div class="text-[11px] font-bold uppercase tracking-wider text-purple-300">Hook & Transisi</div>
-                                        <p class="text-xs text-zinc-300 break-words">${sc.hook || 'Hook mengikuti aksi dan emosi adegan.'}</p>
-                                        <p class="text-xs text-zinc-400 mt-1 break-words">Transisi: ${sc.transition || 'Cut natural sesuai alur'}</p>
+                                        <p class="text-xs text-zinc-300 break-words">${escapeHtmlText(sc.hook || 'Hook mengikuti aksi dan emosi adegan.')}</p>
+                                        <p class="text-xs text-zinc-400 mt-1 break-words">Transisi: ${escapeHtmlText(sc.transition || 'Cut natural sesuai alur')}</p>
                                     </div>
                                     <div class="p-3 rounded-xl bg-zinc-950 border border-cyan-500/20 space-y-1">
                                         <div class="text-[11px] font-bold uppercase tracking-wider text-cyan-300">Figuran & Lingkungan</div>
-                                        <p class="text-xs text-zinc-300 break-words">${sc.extras || 'Figuran sesuai kebutuhan lokasi.'}</p>
-                                        <p class="text-xs text-zinc-400 mt-1 break-words">Shot: ${sc.shotCategory || sc.cameraShot}</p>
+                                        <p class="text-xs text-zinc-300 break-words">${escapeHtmlText(sc.extras || 'Figuran sesuai kebutuhan lokasi.')}</p>
+                                        <p class="text-xs text-zinc-400 mt-1 break-words">Shot: ${escapeHtmlText(sc.shotCategory || sc.cameraShot)}</p>
                                     </div>
                                 </div>
 
                                 <div class="p-3 rounded-xl bg-zinc-950 border border-orange-500/20 space-y-1">
                                     <div class="text-[11px] font-bold uppercase tracking-wider text-orange-300">Kesinambungan Adegan</div>
-                                    <p class="text-xs text-zinc-300 break-words">${sc.continuityNote || 'Jaga posisi, arah gerak, waktu, cuaca, dan barang dari scene sebelumnya.'}</p>
+                                    <p class="text-xs text-zinc-300 break-words">${escapeHtmlText(sc.continuityNote || 'Jaga posisi, arah gerak, waktu, cuaca, dan barang dari scene sebelumnya.')}</p>
                                 </div>
 
                                 <div class="p-3 rounded-xl bg-zinc-950 border border-rose-500/25 space-y-1">
@@ -5692,7 +5703,7 @@ INSTRUKSI TIAP SCENE:
                                             Salin Scene ${numStr}
                                         </button>
                                     </div>
-                                    <p class="text-xs text-zinc-300 font-mono leading-relaxed select-all break-words">${sc.videoPrompt}</p>
+                                    <p class="text-xs text-zinc-300 font-mono leading-relaxed select-all break-words">${escapeHtmlText(sc.videoPrompt)}</p>
                                 </div>
                             </div>
                         </article>
@@ -5707,8 +5718,8 @@ INSTRUKSI TIAP SCENE:
                                     <span class="px-2.5 py-0.5 rounded-full text-xs font-extrabold bg-amber-500/20 text-amber-300 border border-amber-500/40 shrink-0">EPISODE ${ep.episodeNumber}</span>
                                     <span class="text-xs text-zinc-400 break-words">Durasi ${ep.durationMinutes} Menit • Scene ${String(ep.startScene).padStart(3, '0')}–${String(ep.endScene).padStart(3, '0')}</span>
                                 </div>
-                                <h4 class="text-base sm:text-lg font-bold text-white mt-1 break-words">${outline?.episodeTitle || `Bagian ${ep.episodeNumber}`}</h4>
-                                ${outline?.summary ? `<p class="text-xs text-zinc-300 mt-0.5 break-words">${outline.summary}</p>` : ''}
+                                <h4 class="text-base sm:text-lg font-bold text-white mt-1 break-words">${escapeHtmlText(outline?.episodeTitle || `Bagian ${ep.episodeNumber}`)}</h4>
+                                ${outline?.summary ? `<p class="text-xs text-zinc-300 mt-0.5 break-words">${escapeHtmlText(outline.summary)}</p>` : ''}
                             </div>
                             <div class="flex flex-wrap items-center gap-2 shrink-0">
                                 <button type="button" onclick="renderAllEpisodeImages(${ep.episodeNumber})" class="px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-zinc-950 font-bold text-xs transition">
@@ -6117,13 +6128,13 @@ SAFETY RULE: 100% PG general audience safe, no weapons, no violence, natural emo
                 } else {
                     savedProjects.unshift(copyItem);
                 }
-                persistLocalProjects(savedProjects.slice(0, 30));
+                const storedLocally = persistLocalProjects(savedProjects);
                 updateSavedBadgeAndList();
 
                 if (window.cloudStorageBridge && window.cloudStorageBridge.isGoogleSignedIn()) {
                     await window.cloudStorageBridge.saveProjectToCloud(copyItem);
                     showToast(`Proyek "${copyItem.title}" tersimpan di Akun Google Anda!`, 'success');
-                } else {
+                } else if (storedLocally) {
                     showToast(`Proyek "${copyItem.title}" tersimpan permanen di browser ini. Login di halaman utama aplikasi untuk sinkronisasi cloud.`, 'success');
                 }
             } catch (err) {
@@ -6153,10 +6164,10 @@ SAFETY RULE: 100% PG general audience safe, no weapons, no violence, natural emo
                 <div class="p-4 rounded-xl bg-zinc-900/90 border border-zinc-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                     <div class="min-w-0">
                         <div class="flex items-center gap-2 min-w-0">
-                            <h4 class="font-bold text-white text-sm truncate min-w-0">${proj.title}</h4>
+                            <h4 class="font-bold text-white text-sm truncate min-w-0">${escapeHtmlText(proj.title)}</h4>
                             ${proj.syncedCloud ? `<span class="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 shrink-0">Akun Google</span>` : ''}
                         </div>
-                        <p class="text-xs text-zinc-400 mt-0.5 break-words">${proj.country} • ${proj.dialogueLanguage} • ${proj.blueprint?.episodesCount || 1} Ep (${proj.scenes?.length || 0} Scene)</p>
+                        <p class="text-xs text-zinc-400 mt-0.5 break-words">${escapeHtmlText(proj.country)} • ${escapeHtmlText(proj.dialogueLanguage)} • ${proj.blueprint?.episodesCount || 1} Ep (${proj.scenes?.length || 0} Scene)</p>
                     </div>
                     <div class="flex items-center gap-2 shrink-0">
                         <button type="button" onclick="loadProjectById('${proj.id}')" class="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-zinc-950 font-bold text-xs transition">
@@ -9336,7 +9347,7 @@ set_story(value), set_genre(value), set_country(value), set_language(value), set
                     const merged = new Map();
                     (Array.isArray(localItems) ? localItems : []).forEach(item => merged.set(item.id, item));
                     cloudItems.forEach(item => merged.set(item.id, { ...(merged.get(item.id) || {}), ...item }));
-                    const updatedProjects = [...merged.values()].sort((a, b) => String(b.savedAt || b.createdAt || '').localeCompare(String(a.savedAt || a.createdAt || ''))).slice(0, 30);
+                    const updatedProjects = [...merged.values()].sort((a, b) => String(b.savedAt || b.createdAt || '').localeCompare(String(a.savedAt || a.createdAt || '')));
                     if (typeof savedProjects !== 'undefined') {
                         savedProjects = updatedProjects;
                     }

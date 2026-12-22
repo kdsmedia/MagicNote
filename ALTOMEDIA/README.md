@@ -18,13 +18,13 @@ Alur rilis:
 
 ```json
 {
-  "versionCode": 21,
-  "versionName": "1.4.7",
-  "apkUrl": "https://raw.githubusercontent.com/kdsmedia/MagicNote/main/ALTOMEDIA/MagicNote-1.4.7.apk",
-  "apkUrlFallback": "https://github.com/kdsmedia/MagicNote/raw/main/ALTOMEDIA/MagicNote-1.4.7.apk",
-  "sha256": "<sha256-apk>",
-  "size": 53083183,
-  "changelog": "Project Firebase sama dan login Google sekali untuk semua fitur.",
+  "versionCode": 23,
+  "versionName": "1.4.9",
+  "apkUrl": "https://raw.githubusercontent.com/kdsmedia/MagicNote/main/ALTOMEDIA/MagicNote-1.4.9.apk",
+  "apkUrlFallback": "https://github.com/kdsmedia/MagicNote/raw/main/ALTOMEDIA/MagicNote-1.4.9.apk",
+  "sha256": "8f05fd2448b1557ccfe1456d435895443a9e73b54f4f97e443270cf6c51bb510",
+  "size": 53093335,
+  "changelog": "Profil pengguna memiliki Tentang Aplikasi, Kebijakan Privasi, Disclaimer, dan Syarat & Ketentuan; perbaikan penyimpanan, pengingat, gambar, dan privasi.",
   "mandatory": true
 }
 ```

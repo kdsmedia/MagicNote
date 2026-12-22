@@ -147,6 +147,9 @@
     <string name="widget_name">MagicNote</string>
     <string name="widget_new">＋ Catatan baru</string>
     <string name="widget_empty">Belum ada catatan</string>
+    <string name="widget_locked">Aplikasi terkunci. Buka MagicNote untuk melihat catatan.</string>
+    <string name="reminder_private_title">Pengingat MagicNote</string>
+    <string name="reminder_private_body">Buka aplikasi untuk melihat catatan.</string>
     <string name="quick_capture">Catatan cepat</string>
 
     <string name="checklist">☐</string>
@@ -214,6 +217,15 @@
     <string name="account_profile_email_missing">Email tidak tersedia</string>
     <string name="account_profile_local_note">Catatan tetap tersimpan lokal di perangkat ini. Profil cloud hanya menyimpan nama, email, dan foto.</string>
     <string name="account_profile_description">Buka profil akun</string>
+    <string name="profile_legal_section">Informasi &amp; Legal</string>
+    <string name="profile_about">Tentang Aplikasi</string>
+    <string name="profile_privacy">Kebijakan Privasi</string>
+    <string name="profile_disclaimer">Disclaimer</string>
+    <string name="profile_terms">Syarat &amp; Ketentuan</string>
+    <string name="profile_about_body">MagicNote %1$s (versionCode %2$d)\n\nMagicNote adalah aplikasi catatan sederhana untuk menulis, mengatur, dan menyimpan catatan dengan format teks kaya, gambar, pengingat, dan pencadangan.\n\nDikembangkan oleh ALTOMEDIA.\n\nBantuan dan masukan: appsidhanie@gmail.com</string>
+    <string name="profile_privacy_body">MagicNote menghargai privasi Anda.\n\n1. Data catatan\nJudul, isi, gambar, folder, tag, dan pengaturan catatan disimpan secara lokal di perangkat Anda. Catatan tidak diunggah ke server MagicNote.\n\n2. Akun Google\nJika Anda masuk dengan Google, kami menerima nama, alamat email, dan foto profil untuk menampilkan akun dan menyinkronkan profil. Token login tidak disimpan permanen di perangkat.\n\n3. Fitur cloud dan AI\nMagicNaskah dapat menyimpan proyek ke Firebase Firestore jika Anda memilih fitur cloud. Teks atau gambar yang Anda kirim ke ALTO dapat dikirim ke layanan Google Gemini untuk diproses. Data tersebut tunduk pada kebijakan privasi Google.\n\n4. Izin perangkat\nAplikasi dapat meminta akses internet, notifikasi, biometrik atau PIN untuk kunci aplikasi, dan pemilih foto. Data biometrik diproses oleh sistem Android dan tidak disimpan oleh MagicNote. Aplikasi tidak mengakses kontak, lokasi, atau mikrofon tanpa tindakan Anda.\n\n5. Cadangan\nBerkas cadangan ZIP dibuat hanya ketika Anda memilih ekspor dan disimpan di lokasi yang Anda tentukan.\n\n6. Penghapusan\nAnda dapat menghapus catatan, menghapus data aplikasi, atau keluar dari akun. Untuk bantuan penghapusan data, hubungi appsidhanie@gmail.com.\n\n7. Perubahan\nKebijakan ini dapat diperbarui sewaktu-waktu. Versi terbaru akan ditampilkan di aplikasi.</string>
+    <string name="profile_disclaimer_body">MagicNote disediakan apa adanya untuk membantu Anda mencatat dan mengelola informasi.\n\n1. Kehilangan data\nMeskipun aplikasi menyimpan otomatis, kerusakan perangkat, penghapusan data, atau kegagalan sistem dapat menyebabkan kehilangan catatan. Selalu buat cadangan penting secara berkala.\n\n2. Hasil AI\nKonten yang dihasilkan ALTO atau layanan AI dapat tidak akurat, tidak lengkap, atau tidak sesuai. Periksa kembali sebelum digunakan. Hasil AI bukan nasihat hukum, medis, keuangan, atau profesional lainnya.\n\n3. Tautan eksternal\nMagicNote tidak bertanggung jawab atas isi atau keamanan situs pihak ketiga yang dibuka dari aplikasi.\n\n4. Penggunaan\nAnda bertanggung jawab atas konten yang Anda tulis dan atas keputusan yang Anda ambil berdasarkan aplikasi ini.</string>
+    <string name="profile_terms_body">Dengan menggunakan MagicNote, Anda menyetujui ketentuan berikut.\n\n1. Lisensi\nMagicNote memberi Anda lisensi terbatas, non-eksklusif, dan tidak dapat dipindahtangankan untuk menggunakan aplikasi untuk keperluan pribadi.\n\n2. Konten pengguna\nAnda memiliki konten yang Anda tulis. Anda bertanggung jawab memastikan konten tersebut tidak melanggar hukum, hak cipta, atau hak pihak lain.\n\n3. Akun\nAnda bertanggung jawab menjaga keamanan akun Google dan perangkat. Keluar dari akun atau menghapus data dapat membuat data cloud tidak dapat diakses.\n\n4. Layanan pihak ketiga\nFitur cloud, AI, dan login menggunakan layanan Google dan Firebase serta tunduk pada ketentuan masing-masing penyedia.\n\n5. Ketersediaan\nKami berusaha menjaga aplikasi tetap berjalan, tetapi tidak menjamin layanan bebas gangguan atau kehilangan data.\n\n6. Batasan tanggung jawab\nSepanjang diizinkan hukum, ALTOMEDIA tidak bertanggung jawab atas kerugian tidak langsung yang timbul dari penggunaan aplikasi.\n\n7. Perubahan\nKetentuan dapat diperbarui. Penggunaan setelah pembaruan berarti Anda menyetujui ketentuan terbaru.\n\n8. Kontak\nPertanyaan: appsidhanie@gmail.com.</string>
     <string name="account_sign_in_description">Masuk dengan Google</string>
     <string name="cloud_signing_in">Membuka login Google…</string>
     <string name="cloud_login_success">Masuk sebagai %1$s.</string>

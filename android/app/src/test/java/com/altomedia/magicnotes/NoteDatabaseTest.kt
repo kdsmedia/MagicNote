@@ -4,6 +4,8 @@ import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import com.altomedia.magicnotes.data.Note
 import com.altomedia.magicnotes.data.NoteDatabase
+import com.altomedia.magicnotes.util.NoteImageStore
+import java.io.File
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -113,6 +115,52 @@ class NoteDatabaseTest {
 
         database.setReminder(note.id, null)
         assertEquals(null, database.getById(note.id)?.reminderAt)
+    }
+
+    @Test
+    fun hidesTrashedNotesFromGetByIdButKeepsThemForRestore() {
+        val note = note("note-trashed", "Sampah", "Isi")
+        database.insert(note)
+
+        database.trash(note.id)
+
+        assertNull(database.getById(note.id))
+        assertNotNull(database.getById(note.id, includeDeleted = true))
+    }
+
+    @Test
+    fun claimsDeviceLocalNotesWhenAnAccountSignsIn() {
+        val local = NoteDatabase(context, "local")
+        local.insert(note("local-note", "Lokal", "Isi lokal"))
+        local.close()
+
+        val alice = NoteDatabase(context, "alice")
+        try {
+            assertEquals(1, alice.claimLocalNotes())
+            assertEquals(listOf("local-note"), alice.getSummaries("").map { it.id })
+            assertEquals(0, alice.claimLocalNotes())
+        } finally {
+            alice.close()
+        }
+    }
+
+    @Test
+    fun imageCleanupKeepsReferencedFilesAndDeletesOrphans() {
+        val images = File(context.filesDir, "images").apply { mkdirs() }
+        val kept = File(images, "kept.jpg").apply { writeBytes(byteArrayOf(1, 2, 3)) }
+        val orphan = File(images, "orphan.jpg").apply { writeBytes(byteArrayOf(4, 5, 6)) }
+        val note = note("image-note", "Gambar", "Isi").copy(
+            contentJson = """{"version":1,"runs":[{"type":"image","path":"${kept.absolutePath}"}]}"""
+        )
+        database.insert(note)
+
+        NoteImageStore.cleanup(context, database)
+        assertTrue(kept.exists())
+        assertTrue(!orphan.exists())
+
+        database.delete(note.id)
+        NoteImageStore.cleanup(context, database)
+        assertTrue(!kept.exists())
     }
 
     @Test

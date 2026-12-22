@@ -11,6 +11,7 @@ import android.widget.RemoteViews
 import com.altomedia.magicnotes.MainActivity
 import com.altomedia.magicnotes.R
 import com.altomedia.magicnotes.data.NoteDatabase
+import com.altomedia.magicnotes.util.AppLock
 
 class MagicNoteWidgetProvider : AppWidgetProvider() {
     override fun onUpdate(
@@ -41,8 +42,9 @@ class MagicNoteWidgetProvider : AppWidgetProvider() {
             manager: AppWidgetManager,
             widgetId: Int
         ) {
+            val locked = AppLock.isEnabled(context)
             val database = NoteDatabase(context)
-            val notes = database.getSummaries(
+            val notes = if (locked) emptyList() else database.getSummaries(
                 "",
                 sort = NoteDatabase.SORT_UPDATED_DESC
             ).take(NOTE_ROWS.size)
@@ -50,6 +52,10 @@ class MagicNoteWidgetProvider : AppWidgetProvider() {
 
             val views = RemoteViews(context.packageName, R.layout.widget_magicnote)
             views.setTextViewText(R.id.widget_title, context.getString(R.string.widget_name))
+            views.setTextViewText(
+                R.id.widget_empty,
+                context.getString(if (locked) R.string.widget_locked else R.string.widget_empty)
+            )
             views.setViewVisibility(
                 R.id.widget_empty,
                 if (notes.isEmpty()) View.VISIBLE else View.GONE

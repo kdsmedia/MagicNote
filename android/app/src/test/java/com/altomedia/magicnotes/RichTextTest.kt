@@ -7,6 +7,7 @@ import android.graphics.Typeface
 import android.graphics.drawable.BitmapDrawable
 import android.text.Spannable
 import android.text.SpannableStringBuilder
+import android.text.style.BackgroundColorSpan
 import android.text.style.ForegroundColorSpan
 import android.text.style.ImageSpan
 import android.text.style.StyleSpan
@@ -107,6 +108,19 @@ class RichTextTest {
     }
 
     @Test
+    fun plainTextExportKeepsLinkTargets() {
+        val text = SpannableStringBuilder("Klik di sini")
+        text.setSpan(
+            URLSpan("https://example.com"),
+            0,
+            4,
+            Spannable.SPAN_EXCLUSIVE_EXCLUSIVE
+        )
+
+        assertEquals("Klik (https://example.com) di sini", RichText.plainTextWithLinks(text))
+    }
+
+    @Test
     fun handlesUnlimitedLengthContent() {
         val longText = "a".repeat(200_000)
         val decoded = RichText.decode(context, RichText.encode(SpannableStringBuilder(longText)))
@@ -146,6 +160,112 @@ class RichTextTest {
             editor.text.getSpans(0, editor.text.length, URLSpan::class.java)
                 .any { it.url == "https://example.com" }
         )
+    }
+
+    @Test
+    fun formattingOnlyChangesTheSelectedRange() {
+        val editor = android.widget.EditText(context)
+        editor.setText("Halo dunia")
+        editor.text.setSpan(
+            StyleSpan(Typeface.BOLD),
+            0,
+            editor.text.length,
+            Spannable.SPAN_EXCLUSIVE_EXCLUSIVE
+        )
+        editor.text.setSpan(
+            UnderlineSpan(),
+            0,
+            editor.text.length,
+            Spannable.SPAN_EXCLUSIVE_EXCLUSIVE
+        )
+        editor.text.setSpan(
+            ForegroundColorSpan(Color.RED),
+            0,
+            editor.text.length,
+            Spannable.SPAN_EXCLUSIVE_EXCLUSIVE
+        )
+        editor.text.setSpan(
+            TypefaceSpan("monospace"),
+            0,
+            editor.text.length,
+            Spannable.SPAN_EXCLUSIVE_EXCLUSIVE
+        )
+        editor.text.setSpan(
+            BackgroundColorSpan(Color.YELLOW),
+            0,
+            editor.text.length,
+            Spannable.SPAN_EXCLUSIVE_EXCLUSIVE
+        )
+
+        editor.setSelection(2, 5)
+        assertTrue(RichText.toggleStyle(editor, Typeface.BOLD))
+        assertTrue(RichText.toggleUnderline(editor))
+        assertTrue(RichText.toggleCode(editor))
+        assertTrue(RichText.applyColor(editor, Color.BLUE))
+
+        assertTrue(
+            editor.text.getSpans(0, 2, StyleSpan::class.java)
+                .any { it.style == Typeface.BOLD }
+        )
+        assertTrue(
+            editor.text.getSpans(5, editor.text.length, StyleSpan::class.java)
+                .any { it.style == Typeface.BOLD }
+        )
+        assertTrue(editor.text.getSpans(2, 5, StyleSpan::class.java).isEmpty())
+        assertTrue(editor.text.getSpans(0, 2, UnderlineSpan::class.java).isNotEmpty())
+        assertTrue(editor.text.getSpans(5, editor.text.length, UnderlineSpan::class.java).isNotEmpty())
+        assertTrue(editor.text.getSpans(2, 5, UnderlineSpan::class.java).isEmpty())
+        assertTrue(editor.text.getSpans(0, 2, ForegroundColorSpan::class.java).any { it.foregroundColor == Color.RED })
+        assertTrue(editor.text.getSpans(2, 5, ForegroundColorSpan::class.java).any { it.foregroundColor == Color.BLUE })
+        assertTrue(editor.text.getSpans(5, editor.text.length, ForegroundColorSpan::class.java).any { it.foregroundColor == Color.RED })
+        assertTrue(editor.text.getSpans(0, 2, TypefaceSpan::class.java).any { it.family == "monospace" })
+        assertTrue(editor.text.getSpans(5, editor.text.length, TypefaceSpan::class.java).any { it.family == "monospace" })
+        assertTrue(editor.text.getSpans(2, 5, TypefaceSpan::class.java).isEmpty())
+        assertTrue(editor.text.getSpans(0, 2, BackgroundColorSpan::class.java).isNotEmpty())
+        assertTrue(editor.text.getSpans(2, 5, BackgroundColorSpan::class.java).isEmpty())
+    }
+
+    @Test
+    fun insertingALinkInsideAnotherLinkKeepsTheOuterLinkAroundIt() {
+        val editor = android.widget.EditText(context)
+        editor.setText("Klik di sini")
+        editor.text.setSpan(
+            URLSpan("https://old.example"),
+            0,
+            editor.text.length,
+            Spannable.SPAN_EXCLUSIVE_EXCLUSIVE
+        )
+
+        editor.setSelection(4)
+        RichText.insertLink(editor, "Baru", "https://new.example")
+
+        assertEquals("KlikBaru di sini", editor.text.toString())
+        assertTrue(
+            editor.text.getSpans(0, 4, URLSpan::class.java)
+                .any { it.url == "https://old.example" }
+        )
+        assertTrue(
+            editor.text.getSpans(4, 8, URLSpan::class.java)
+                .any { it.url == "https://new.example" }
+        )
+        assertTrue(
+            editor.text.getSpans(8, editor.text.length, URLSpan::class.java)
+                .any { it.url == "https://old.example" }
+        )
+    }
+
+    @Test
+    fun insertsImagesOverTheSelectedText() {
+        val bitmap = Bitmap.createBitmap(32, 24, Bitmap.Config.ARGB_8888)
+        val file = File(context.cacheDir, "replace-image.jpg")
+        FileOutputStream(file).use { bitmap.compress(Bitmap.CompressFormat.JPEG, 80, it) }
+
+        val editor = android.widget.EditText(context)
+        editor.setText("Halo dunia")
+        editor.setSelection(0, 4)
+
+        assertTrue(RichText.insertImage(context, editor, android.net.Uri.fromFile(file), 0, 4))
+        assertEquals("\uFFFC\n dunia", editor.text.toString())
     }
 
     @Test

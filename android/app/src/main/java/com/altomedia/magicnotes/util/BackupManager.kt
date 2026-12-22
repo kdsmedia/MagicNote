@@ -93,15 +93,17 @@ object BackupManager {
         for (index in 0 until array.length()) {
             val json = array.optJSONObject(index) ?: continue
             val note = json.toNote(imagesDir) ?: continue
-            if (database.getById(note.id) == null) {
-                val restoredNote = if (database.hasIdAnyOwner(note.id)) {
+            val restoredNote = if (database.getById(note.id, includeDeleted = true) == null) {
+                if (database.hasIdAnyOwner(note.id)) {
                     note.copy(id = UUID.randomUUID().toString())
                 } else {
                     note
-                }
-                database.insert(restoredNote)
+                }.also(database::insert)
             } else {
-                database.update(note)
+                note.also { database.update(it) }
+            }
+            if (restoredNote.deletedAt == null && restoredNote.reminderAt != null) {
+                Reminders.schedule(context, restoredNote)
             }
             restored++
         }

@@ -89,10 +89,8 @@ object AdminStore {
         val publicSnapshot = firestore.collection("config").document("altoPublic").get().await()
         val legacySnapshot = firestore.collection("config").document("alto").get().await()
         val snapshot = publicSnapshot.takeIf { it.exists() } ?: legacySnapshot
-        val secrets = runCatching {
-            firestore.collection("config").document("altoSecrets").get().await()
-        }.getOrNull()
-        val rawKeys = secrets?.get("keys") as? List<*>
+        val secrets = firestore.collection("config").document("altoSecrets").get().await()
+        val rawKeys = secrets.get("keys") as? List<*>
             ?: legacySnapshot.get("keys") as? List<*>
         val keys = rawKeys.orEmpty().mapNotNull { raw ->
             val item = raw as? Map<*, *> ?: return@mapNotNull null

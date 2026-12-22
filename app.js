@@ -202,8 +202,9 @@
   }
 
   function loadNotes() {
+    let raw = '';
     try {
-      const raw = localStorage.getItem(STORAGE_KEY);
+      raw = localStorage.getItem(STORAGE_KEY) || '';
       if (!raw) return [];
       const parsed = JSON.parse(raw);
       const list = Array.isArray(parsed) ? parsed : parsed && parsed.notes;
@@ -211,6 +212,11 @@
       return list.map(normalizeNote);
     } catch (error) {
       console.warn('MagicNote: gagal membaca penyimpanan', error);
+      try {
+        if (raw) localStorage.setItem(`${STORAGE_KEY}.corrupt.${Date.now()}`, raw);
+      } catch (backupError) {
+        console.warn('MagicNote: gagal menyimpan cadangan data rusak', backupError);
+      }
       return [];
     }
   }

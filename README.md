@@ -10,7 +10,7 @@ Seluruh layar MagicNote dibuat dengan Kotlin dan Android Views native. Satu laya
 | --- | --- |
 | Nama aplikasi | **MagicNote** |
 | Package / applicationId | `com.altomedia.magicnotes` |
-| Version | `1.4.7` (versionCode `21`) |
+| Version | `1.4.9` (versionCode `23`) |
 | Android minimum | API 23 (Android 6) |
 | Android target / compile | API 36 (Android 16) |
 | Keystore | `android/keystore/ALTOMEDIA.jks` |
@@ -34,7 +34,7 @@ File keystore `android/keystore/ALTOMEDIA.jks` disimpan di repository ini atas p
 - Mode pilih: pilih semua, edit satu catatan, pindahkan ke Sampah, atau batal.
 - Sampah dengan pemulihan, hapus permanen, dan aksi **Urungkan** setelah menghapus.
 - Backup semua catatan + gambar ke satu file ZIP dan restore dari ZIP.
-- **Login Google** memakai tombol Google resmi dengan ikon Google untuk profil pengguna, panel admin, dan ALTO. Tombol **Profil** di halaman utama membuka nama/email akun dan tombol **Keluar**; menu **Lainnya** juga menyediakan aksi profil dan logout. Catatan tetap disimpan lokal; tidak ada Firebase Storage.
+- **Login Google** memakai tombol Google resmi dengan ikon Google untuk profil pengguna, panel admin, dan ALTO. Tombol **Profil** di halaman utama membuka nama/email akun, tombol **Keluar**, serta **Tentang Aplikasi**, **Kebijakan Privasi**, **Disclaimer**, dan **Syarat & Ketentuan**; menu **Lainnya** juga menyediakan aksi profil dan logout. Catatan tetap disimpan lokal; tidak ada Firebase Storage.
 - **Panel admin di dalam aplikasi** khusus `appsidhanie@gmail.com`. Panel terbuka otomatis setelah admin login, tetapi admin tetap bisa menutupnya dan memakai MagicNote sebagai pengguna biasa.
 - Panel admin dapat melihat pengguna, menonaktifkan/mengaktifkan akun, mengosongkan profil cloud, dan mengelola kunci Gemini ALTO.
 - **ALTO**, asisten menulis yang membaca catatan: lanjutkan tulisan, perbaiki, ringkas, sarankan judul/tag, dan tanya jawab tentang catatan.
