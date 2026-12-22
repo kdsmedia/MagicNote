@@ -57,6 +57,20 @@ class NaskahLayoutTest {
     }
 
     @Test
+    fun magicNaskahUsesSharedFrontAppLoginOnly() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val html = context.assets.open("MagicNaskah.html")
+            .bufferedReader(Charsets.UTF_8)
+            .use { it.readText() }
+        assertFalse(html.contains("profileLoginBtn"))
+        assertFalse(html.contains("profileLogoutBtn"))
+        assertFalse(html.contains("adminSignOut"))
+        assertFalse(html.contains("handleGoogleAuthAction"))
+        assertFalse(html.contains("logoutCurrentAccount"))
+        assertTrue(html.contains("Silakan login di halaman utama aplikasi"))
+    }
+
+    @Test
     fun magicNaskahMediaFailuresUseGenericRetryText() {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val html = context.assets.open("MagicNaskah.html")

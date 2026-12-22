@@ -202,16 +202,6 @@
             background: linear-gradient(135deg, #fcd34d, #f59e0b);
             color: #09090b;
         }
-        .admin-action-danger {
-            background: rgba(244, 63, 94, 0.08);
-            border-color: rgba(244, 63, 94, 0.22);
-            color: #fda4af;
-        }
-        .admin-action-danger:hover {
-            background: rgba(244, 63, 94, 0.16);
-            border-color: rgba(244, 63, 94, 0.35);
-            color: #fecdd3;
-        }
         .admin-nav-btn {
             display: flex;
             align-items: center;
@@ -479,7 +469,7 @@
             <svg class="w-4 h-4 shrink-0 mt-0.5 text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01M5.07 19h13.86a2 2 0 001.74-3L13.74 4a2 2 0 00-3.48 0L3.33 16a2 2 0 001.74 3z"></path></svg>
             <div class="min-w-0">
                 <p class="text-xs font-bold text-amber-200">Mode offline</p>
-                <p id="offlineBannerText" class="text-[11px] text-amber-200/80 mt-0.5">Aplikasi tetap bisa dibuka. Login Google dan koneksi internet diperlukan untuk melakukan generate.</p>
+                <p id="offlineBannerText" class="text-[11px] text-amber-200/80 mt-0.5">Aplikasi tetap bisa dibuka. Login di halaman utama aplikasi dan koneksi internet diperlukan untuk melakukan generate.</p>
             </div>
         </div>
     </div>
@@ -963,10 +953,8 @@
                     </div>
                     <div id="profilePackageStatus" class="p-3.5 rounded-xl bg-zinc-950/70 border border-zinc-800 text-xs text-zinc-300"></div>
                     <div class="grid grid-cols-1 gap-2">
-                        <button id="profileLoginBtn" type="button" onclick="handleGoogleAuthAction()" class="w-full px-4 py-2.5 rounded-xl bg-white hover:bg-zinc-100 text-zinc-900 text-xs font-extrabold transition">Login dengan Google</button>
                         <button id="profileNotificationBtn" type="button" onclick="openNotificationSettings()" class="w-full px-4 py-2.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-xs font-bold border border-zinc-700 transition">Pengaturan Notifikasi</button>
                         <button id="profileAdminBtn" type="button" onclick="closeProfileModal(); openAdminPanel()" class="w-full px-4 py-2.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-amber-300 text-xs font-bold border border-zinc-700 transition">Buka Admin Panel</button>
-                        <button id="profileLogoutBtn" type="button" onclick="logoutCurrentAccount()" class="w-full px-4 py-2.5 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 text-rose-300 text-xs font-extrabold border border-rose-500/30 transition">Logout</button>
                     </div>
                     <p class="text-[11px] text-zinc-500 leading-relaxed">Aktifkan notifikasi agar progres generate latar belakang dan hasilnya terlihat.</p>
                 </section>
@@ -1132,7 +1120,7 @@
                     </div>
                     <div class="min-w-0">
                         <h3 class="text-lg font-bold text-white break-words">Proyek Tersimpan</h3>
-                        <p id="historyModalSubtitle" class="text-xs text-zinc-400 break-words">Login dengan Google untuk menyinkronkan proyek ke akun Anda</p>
+                        <p id="historyModalSubtitle" class="text-xs text-zinc-400 break-words">Login di halaman utama aplikasi untuk menyinkronkan proyek ke akun Anda</p>
                     </div>
                 </div>
                 <button type="button" onclick="toggleHistoryModal(false)" class="p-2 shrink-0 rounded-lg bg-zinc-900 hover:bg-zinc-800 text-zinc-400 hover:text-white transition">
@@ -1289,10 +1277,6 @@
                     <button type="button" onclick="openProfileModal()" class="admin-action-btn" title="Buka profil admin" aria-label="Buka profil admin">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2M12 11a4 4 0 100-8 4 4 0 000 8z"></path></svg>
                         <span class="hidden sm:inline">Profil Admin</span>
-                    </button>
-                    <button type="button" onclick="adminSignOut()" class="admin-action-btn admin-action-danger" title="Logout admin" aria-label="Logout admin">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"></path></svg>
-                        <span class="hidden sm:inline">Logout</span>
                     </button>
                     <button type="button" onclick="closeAdminPanel()" class="w-9 h-9 shrink-0 rounded-xl bg-zinc-900/80 hover:bg-zinc-800 text-zinc-400 hover:text-white border border-white/10 flex items-center justify-center transition" title="Tutup Admin Panel" aria-label="Tutup Admin Panel">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
@@ -2108,7 +2092,7 @@
             banner.classList.toggle('hidden', online);
             if (!online) {
                 const text = document.getElementById('offlineBannerText');
-                if (text) text.textContent = 'Aplikasi tetap bisa dibuka. Login Google dan koneksi internet diperlukan untuk melakukan generate.';
+                if (text) text.textContent = 'Aplikasi tetap bisa dibuka. Login di halaman utama aplikasi dan koneksi internet diperlukan untuk melakukan generate.';
             }
         }
 
@@ -2120,8 +2104,7 @@
                 return false;
             }
             if (!hasGenerationLogin()) {
-                showToast('Login dengan Akun Google terlebih dahulu untuk melakukan generate.', 'warning');
-                handleGoogleAuthAction();
+                showToast('Silakan login di halaman utama aplikasi terlebih dahulu untuk melakukan generate.', 'warning');
                 return false;
             }
             if (requirePackage && !hasActiveApiKeyPackage()) {
@@ -2257,7 +2240,7 @@
                     <p><strong class="text-white">Data yang diproses.</strong> Aplikasi memproses data yang Anda masukkan untuk membuat naskah dan visual film.</p>
                     <ul class="list-disc pl-5 space-y-1.5">
                         <li>API key diberikan oleh Admin sesuai paket yang dibeli, disimpan di akun Firebase Anda, dan hanya dipakai untuk memanggil layanan AI terkait. API key tidak ditampilkan penuh di aplikasi.</li>
-                        <li>Proyek dan riwayat chat disimpan secara lokal di perangkat. Jika Anda login dengan Google, proyek dapat disinkronkan ke Firebase.</li>
+                        <li>Proyek dan riwayat chat disimpan secara lokal di perangkat. Jika Anda login di halaman utama aplikasi, proyek dapat disinkronkan ke Firebase.</li>
                         <li>Prompt, lampiran, dan hasil generasi dikirim ke penyedia layanan AI pihak ketiga yang bekerja sama dengan ALTOPRO.</li>
                         <li>Aplikasi menampilkan iklan melalui Google AdMob. AdMob dapat memproses ID perangkat, data penggunaan, dan data diagnostik untuk menayangkan serta mengukur iklan.</li>
                         <li>Aplikasi tidak menjual data pribadi dan tidak meminta data pembayaran di dalam aplikasi.</li>
@@ -6141,7 +6124,7 @@ SAFETY RULE: 100% PG general audience safe, no weapons, no violence, natural emo
                     await window.cloudStorageBridge.saveProjectToCloud(copyItem);
                     showToast(`Proyek "${copyItem.title}" tersimpan di Akun Google Anda!`, 'success');
                 } else {
-                    showToast(`Proyek "${copyItem.title}" tersimpan permanen di browser ini. Login Google untuk sinkronisasi cloud.`, 'success');
+                    showToast(`Proyek "${copyItem.title}" tersimpan permanen di browser ini. Login di halaman utama aplikasi untuk sinkronisasi cloud.`, 'success');
                 }
             } catch (err) {
                 showToast(stripProviderNames(err.message) || 'Gagal menyimpan proyek.', 'error');
@@ -6219,18 +6202,6 @@ SAFETY RULE: 100% PG general audience safe, no weapons, no violence, natural emo
                 } catch (_) {}
             }
             showToast('Proyek dihapus dari daftar.', 'info');
-        }
-
-        function handleGoogleAuthAction() {
-            if (currentAuthUser && !currentAuthUser.isAnonymous) {
-                openProfileModal();
-                return;
-            }
-            if (window.cloudStorageBridge) {
-                window.cloudStorageBridge.toggleGoogleSignIn();
-            } else {
-                showToast('Layanan akun Google sedang disiapkan...', 'info');
-            }
         }
 
         function toggleHistoryModal(open) {
@@ -6428,8 +6399,6 @@ SAFETY RULE: 100% PG general audience safe, no weapons, no violence, natural emo
             const uidEl = document.getElementById('profileUid');
             const roleEl = document.getElementById('profileRole');
             const packageEl = document.getElementById('profilePackageStatus');
-            const loginBtn = document.getElementById('profileLoginBtn');
-            const logoutBtn = document.getElementById('profileLogoutBtn');
             const adminBtn = document.getElementById('profileAdminBtn');
             const notificationBtn = document.getElementById('profileNotificationBtn');
             const packageBlock = document.getElementById('profilePackageBlock');
@@ -6437,12 +6406,10 @@ SAFETY RULE: 100% PG general audience safe, no weapons, no violence, natural emo
             const avatarInitial = String(displayName).trim().charAt(0).toUpperCase() || 'A';
             if (packageBlock) packageBlock.classList.toggle('hidden', admin);
             if (nameEl) nameEl.textContent = displayName;
-            if (emailEl) emailEl.textContent = user?.email || 'Belum login dengan Akun Google';
+            if (emailEl) emailEl.textContent = user?.email || 'Silakan login di halaman utama aplikasi';
             if (uidEl) uidEl.textContent = user?.uid ? `UID: ${user.uid}` : 'UID: —';
             if (roleEl) roleEl.textContent = admin ? 'Admin ALTOPRO' : (user && !user.isAnonymous ? 'Pengguna Google' : 'Belum login');
             setAvatarPhoto('profileAvatarImg', 'profileAvatarFallback', user?.photoURL, avatarInitial, `Foto profil ${displayName}`);
-            if (loginBtn) loginBtn.hidden = Boolean(user && !user.isAnonymous);
-            if (logoutBtn) logoutBtn.hidden = !(user && !user.isAnonymous);
             if (adminBtn) adminBtn.hidden = !admin;
             if (notificationBtn) {
                 const status = window.AltoNative?.getNotificationPermissionStatus?.();
@@ -6460,7 +6427,7 @@ SAFETY RULE: 100% PG general audience safe, no weapons, no violence, natural emo
             }
             if (!user || user.isAnonymous) {
                 packageEl.className = 'p-3.5 rounded-xl bg-amber-500/5 border border-amber-500/25 text-xs text-amber-200';
-                packageEl.textContent = 'Login dengan Akun Google untuk melihat status paket.';
+                packageEl.textContent = 'Silakan login di halaman utama aplikasi untuk melihat status paket.';
                 return;
             }
             if (userApiKeyLoading) {
@@ -6481,36 +6448,6 @@ SAFETY RULE: 100% PG general audience safe, no weapons, no violence, natural emo
             packageEl.innerHTML = active
                 ? `Paket <strong>${escapeHtmlText(displayPackageName(userApiKeyData.packageName))}</strong> aktif.<br>Sisa waktu: <strong>${escapeHtmlText(formatApiKeyRemaining(userApiKeyData.packageExpiresAt))}</strong>${expires ? `<br>Aktif sampai ${escapeHtmlText(formatAdminDate(expires))}` : ''}`
                 : `Paket API key tidak aktif${expires ? ` sejak ${escapeHtmlText(formatAdminDate(expires))}` : ''}. Perpanjang paket melalui Admin ALTOPRO.`;
-        }
-
-        async function logoutCurrentAccount() {
-            const bridge = window.cloudStorageBridge;
-            const signedIn = Boolean(
-                (currentAuthUser && !currentAuthUser.isAnonymous)
-                || (bridge && typeof bridge.isGoogleSignedIn === 'function' && bridge.isGoogleSignedIn())
-            );
-            if (!signedIn) {
-                showToast('Anda belum login dengan Akun Google.', 'info');
-                return;
-            }
-            stopUserActivities();
-            try {
-                if (bridge && typeof bridge.signOutAccount === 'function') {
-                    await bridge.signOutAccount();
-                } else if (bridge && typeof bridge.toggleGoogleSignIn === 'function') {
-                    await bridge.toggleGoogleSignIn();
-                } else {
-                    throw new Error('Layanan akun Google belum siap.');
-                }
-                clearUserSessionData();
-                closeProfileModal();
-                closeAdminPanel();
-                showToast('Anda telah logout. Semua data sesi dihapus.', 'info');
-                setTimeout(() => window.location.reload(), 500);
-            } catch (err) {
-                userSessionEnding = false;
-                showToast(err?.message || 'Gagal logout.', 'error');
-            }
         }
 
         function openAdminPanel() {
@@ -6544,11 +6481,6 @@ SAFETY RULE: 100% PG general audience safe, no weapons, no violence, natural emo
             showToast('Mode pengguna aktif. Anda tetap bisa generate seperti pengguna lain.', 'info');
         }
 
-        function adminSignOut() {
-            closeAdminPanel();
-            logoutCurrentAccount();
-        }
-
         function adminSetTab(tab) {
             const allowed = ['overview', 'users', 'projects', 'logs', 'settings'];
             const next = allowed.includes(tab) ? tab : 'overview';
@@ -6576,7 +6508,7 @@ SAFETY RULE: 100% PG general audience safe, no weapons, no violence, natural emo
             if (!isCurrentUserAdmin()) return;
             const bridge = window.cloudStorageBridge;
             if (!bridge || typeof bridge.listAllProjects !== 'function') {
-                adminShowAlert('Firebase belum siap. Login Google dan konfigurasi Firebase diperlukan.', 'error');
+                adminShowAlert('Firebase belum siap. Login di halaman utama aplikasi dan konfigurasi Firebase diperlukan.', 'error');
                 return;
             }
             if (typeof bridge.isFirestoreReady === 'function' && !bridge.isFirestoreReady()) {
@@ -7343,7 +7275,7 @@ SAFETY RULE: 100% PG general audience safe, no weapons, no violence, natural emo
             }
             if (/(admin|whatsapp|hubungi|kontak|bantuan|support|komplain|masalah|error|gagal|tidak bisa|tidak muncul|stuck|macet|login|akun|refund)/.test(normalized)) {
                 return {
-                    reply: 'Saya bantu. Coba langkah cepat ini:\n1. Pastikan internet stabil.\n2. Tutup lalu buka kembali aplikasi.\n3. Untuk gambar/video, pastikan paket aktif.\n4. Untuk login, keluar lalu masuk lagi dengan akun Google.\n\nJika masih bermasalah, klik tombol **WhatsApp Admin** di bawah dan sertakan tangkapan layar serta kode error.',
+                    reply: 'Saya bantu. Coba langkah cepat ini:\n1. Pastikan internet stabil.\n2. Tutup lalu buka kembali aplikasi.\n3. Untuk gambar/video, pastikan paket aktif.\n4. Untuk login, keluar lalu masuk lagi dari halaman utama aplikasi.\n\nJika masih bermasalah, klik tombol **WhatsApp Admin** di bawah dan sertakan tangkapan layar serta kode error.',
                     contactAdmin: true,
                     contactReason: text
                 };
@@ -9190,7 +9122,6 @@ set_story(value), set_genre(value), set_country(value), set_language(value), set
         window.saveCurrentProject = saveCurrentProject;
         window.loadProjectById = loadProjectById;
         window.deleteSavedProject = deleteSavedProject;
-        window.handleGoogleAuthAction = handleGoogleAuthAction;
         window.toggleHistoryModal = toggleHistoryModal;
         window.onAltoAuthUserChanged = handleAuthUserChanged;
         window.onAltoUserApiKeysChanged = function (data) {
@@ -9200,11 +9131,9 @@ set_story(value), set_genre(value), set_country(value), set_language(value), set
         window.openProfileModal = openProfileModal;
         window.closeProfileModal = closeProfileModal;
         window.openNotificationSettings = openNotificationSettings;
-        window.logoutCurrentAccount = logoutCurrentAccount;
         window.openAdminPanel = openAdminPanel;
         window.closeAdminPanel = closeAdminPanel;
         window.switchToUserMode = switchToUserMode;
-        window.adminSignOut = adminSignOut;
         window.adminSetTab = adminSetTab;
         window.refreshAdminData = refreshAdminData;
         window.adminSearchUser = adminSearchUser;
@@ -9335,7 +9264,7 @@ set_story(value), set_genre(value), set_country(value), set_language(value), set
                 label.textContent = 'Profil';
                 btn.title = isGoogleUser
                     ? `Profil ${displayName} — buka pengaturan akun`
-                    : 'Buka profil pengguna — login dengan Google untuk menyimpan proyek';
+                    : 'Buka profil pengguna — login di halaman utama aplikasi untuk menyimpan proyek';
                 btn.setAttribute('aria-label', btn.title);
                 btn.className = isGoogleUser
                     ? 'h-9 sm:h-10 px-2.5 sm:px-3 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-200 border border-emerald-500/40 transition flex items-center justify-center gap-1.5'
@@ -9345,7 +9274,7 @@ set_story(value), set_genre(value), set_country(value), set_language(value), set
             if (modalSub) {
                 modalSub.textContent = isGoogleUser
                     ? `Tersinkronisasi dengan Akun Google: ${user.email || user.displayName} (ID: ${user.uid})`
-                    : 'Login dengan Google di pojok kanan atas agar proyek tersimpan ke akun Anda';
+                    : 'Login di halaman utama aplikasi agar proyek tersimpan ke akun Anda';
             }
         }
 
@@ -9684,12 +9613,12 @@ set_story(value), set_genre(value), set_country(value), set_language(value), set
                         }
                     }
                 } catch (err) {
-                    if (window.showToast) window.showToast(stripProviderNames(err.message) || 'Login Google dibatalkan atau gagal.', 'error');
+                    if (window.showToast) window.showToast(stripProviderNames(err.message) || 'Login di halaman utama aplikasi dibatalkan atau gagal.', 'error');
                 }
             },
             async saveProjectToCloud(projectObj) {
                 if (!currentUser || currentUser.isAnonymous || !db) {
-                    throw new Error('Silakan login dengan Akun Google terlebih dahulu.');
+                    throw new Error('Silakan login di halaman utama aplikasi terlebih dahulu.');
                 }
                 const docRef = doc(db, 'artifacts', appId, 'users', currentUser.uid, 'projects', projectObj.id);
                 const payload = {
@@ -9732,7 +9661,7 @@ set_story(value), set_genre(value), set_country(value), set_language(value), set
                 }
                 return true;
             } catch (err) {
-                if (window.showToast) window.showToast(stripProviderNames(err.message) || 'Login Google gagal.', 'error');
+                if (window.showToast) window.showToast(stripProviderNames(err.message) || 'Login di halaman utama aplikasi gagal.', 'error');
                 return false;
             }
         };
@@ -9767,7 +9696,7 @@ set_story(value), set_genre(value), set_country(value), set_language(value), set
         };
 
         window.onAltoGoogleSignInError = function (message) {
-            if (window.showToast) window.showToast(message || 'Login Google gagal.', 'error');
+            if (window.showToast) window.showToast(message || 'Login di halaman utama aplikasi gagal.', 'error');
         };
     </script>
 </body>
