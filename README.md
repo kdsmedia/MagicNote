@@ -10,7 +10,7 @@ Seluruh layar MagicNote dibuat dengan Kotlin dan Android Views native. Satu laya
 | --- | --- |
 | Nama aplikasi | **MagicNote** |
 | Package / applicationId | `com.altomedia.magicnotes` |
-| Version | `1.4.13` (versionCode `27`) |
+| Version | `1.4.14` (versionCode `28`) |
 | Android minimum | API 23 (Android 6) |
 | Android target / compile | API 36 (Android 16) |
 | Keystore | `android/keystore/ALTOMEDIA.jks` |
@@ -30,6 +30,7 @@ File keystore `android/keystore/ALTOMEDIA.jks` disimpan di repository ini atas p
 ## Fitur Android native
 
 - Halaman awal berisi daftar catatan, pencarian, penyematan (pin), folder, tag, filter, dan pengurutan.
+- **Tutorial langkah demi langkah** di menu **Lainnya** dan tombol **Lihat tutorial** di halaman kosong, mencakup menulis, format, link, foto, tanggal, ekspor, backup, ALTO, dan keamanan.
 - Tombol **Baru** untuk membuat catatan dan **Pilih** untuk masuk mode pilih banyak.
 - Mode pilih: pilih semua, edit satu catatan, pindahkan ke Sampah, atau batal.
 - Sampah dengan pemulihan, hapus permanen, dan aksi **Urungkan** setelah menghapus.

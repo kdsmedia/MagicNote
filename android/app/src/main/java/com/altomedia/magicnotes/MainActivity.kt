@@ -270,6 +270,7 @@ class MainActivity : AppCompatActivity() {
         binding.btnNew.setOnClickListener { createNote() }
         binding.btnNaskah.setOnClickListener { openNaskah() }
         binding.btnEmptyNew.setOnClickListener { createNote() }
+        binding.btnEmptyTutorial.setOnClickListener { openTutorial() }
         binding.btnSelect.setOnClickListener { setSelectMode(!selectMode) }
         binding.btnCancelSelect.setOnClickListener { setSelectMode(false) }
         binding.btnSelectAll.setOnClickListener { toggleSelectAll() }
@@ -473,6 +474,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun showMoreDialog() {
         val actions = mutableListOf<Pair<String, () -> Unit>>()
+        actions += getString(R.string.tutorial) to { openTutorial() }
         val user = CloudStore.user()
         actions += getString(R.string.account_profile_title) to { showAccountEntry() }
         if (user == null) {
@@ -513,6 +515,10 @@ class MainActivity : AppCompatActivity() {
             }
             .setNegativeButton(R.string.cancel, null)
             .show()
+    }
+
+    private fun openTutorial() {
+        startActivity(Intent(this, TutorialActivity::class.java))
     }
 
     private fun showAccountEntry() {

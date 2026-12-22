@@ -8,7 +8,7 @@ MagicNote is a **native Android Kotlin note-taking app** with a static web versi
 
 - App name: `MagicNote`
 - Android package / applicationId: `com.altomedia.magicnotes`
-- Version: `1.4.13` (versionCode `27`)
+- Version: `1.4.14` (versionCode `28`)
 - Android minSdk `23`, targetSdk `36`, compileSdk `36` (Android 16)
 - Build: AGP `8.10.1`, Gradle `8.11.1`, build-tools `36.0.0`, JDK 17+
 - Release keystore: `android/keystore/ALTOMEDIA.jks`, alias `kdsmedia`, validity 10,000 days
@@ -18,6 +18,7 @@ MagicNote is a **native Android Kotlin note-taking app** with a static web versi
 
 - `android/app/src/main/java/com/altomedia/magicnotes/MainActivity.kt` — home list, search, filters, sort, select mode, trash, backup/restore, text import, share intent, app lock, Google sign-in dialog, admin auto-open.
 - `android/app/src/main/java/com/altomedia/magicnotes/EditorActivity.kt` — editor, toolbar, dialogs, autosave, reminders, voice/OCR, export, soft delete.
+- `android/app/src/main/java/com/altomedia/magicnotes/TutorialActivity.kt` — scrollable, card-based in-app tutorial opened from **Lainnya → Tutorial** and the empty-state **Lihat tutorial** button.
 - `android/app/src/main/java/com/altomedia/magicnotes/NaskahActivity.kt` — WebView host for the bundled `MagicNaskah.html` film-script studio. Serves assets through `WebViewAssetLoader`, exposes `AltoNative` for Google sign-in, clipboard, downloads, notifications, external links, and generation state, and bridges the native Firebase session into the HTML client.
 - `android/app/src/main/java/com/altomedia/magicnotes/AdminActivity.kt` — in-app admin panel: users, account status, logout, ALTO enable/disable; admin-only.
 - `android/app/src/main/java/com/altomedia/magicnotes/NoteAdapter.kt` — RecyclerView adapter and note cards.
@@ -125,6 +126,11 @@ The release signing config reads `android/keystore.properties`. If that file is 
 - `saveNote()` updates `updatedAt` only when content changed, writes SQLite, and updates the status label and timestamp meta. A failed write keeps the dirty flag set so the next autosave or `onPause()` retries.
 - Deleting a note sets `noteDeleted = true`, cancels its reminder, moves it to trash (`deleted_at`), and returns `EXTRA_DELETED_ID` so the home screen can offer undo.
 - `saveAndFinish()` is used by the back button and the system back callback.
+
+### Tutorial
+
+- `TutorialActivity` renders twelve numbered cards from `tutorial_step_*` strings. Keep the steps short, action-oriented, and aligned with the real editor controls.
+- The tutorial is the first item in the **Lainnya** menu and is also linked from the empty home state so new users can find it without opening the overflow menu.
 
 ### Ads
 

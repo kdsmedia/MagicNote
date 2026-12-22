@@ -28,6 +28,13 @@
             android:windowSoftInputMode="adjustResize|stateHidden" />
 
         <activity
+            android:name=".TutorialActivity"
+            android:configChanges="orientation|screenSize|keyboardHidden|smallestScreenSize|uiMode"
+            android:exported="false"
+            android:label="@string/tutorial_title"
+            android:windowSoftInputMode="adjustResize|stateHidden" />
+
+        <activity
             android:name=".NaskahActivity"
             android:configChanges="orientation|screenSize|keyboardHidden|smallestScreenSize|uiMode"
             android:exported="false"

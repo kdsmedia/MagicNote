@@ -18,13 +18,13 @@ Alur rilis:
 
 ```json
 {
-  "versionCode": 27,
-  "versionName": "1.4.13",
-  "apkUrl": "https://raw.githubusercontent.com/kdsmedia/MagicNote/main/ALTOMEDIA/MagicNote-1.4.13.apk",
-  "apkUrlFallback": "https://github.com/kdsmedia/MagicNote/raw/main/ALTOMEDIA/MagicNote-1.4.13.apk",
-  "sha256": "8c00cad0e6938381f02df8f9622a98d911edcf767bcf10c9aa260249ab9f6619",
-  "size": 55133152,
-  "changelog": "Dukungan iklan AdMob: banner di beranda dan interstitial dengan jeda minimal 3 menit.",
+  "versionCode": 28,
+  "versionName": "1.4.14",
+  "apkUrl": "https://raw.githubusercontent.com/kdsmedia/MagicNote/main/ALTOMEDIA/MagicNote-1.4.14.apk",
+  "apkUrlFallback": "https://github.com/kdsmedia/MagicNote/raw/main/ALTOMEDIA/MagicNote-1.4.14.apk",
+  "sha256": "00e42f6b3b65f0b6a0aab40488a5b8f2263d81b2cf11f1bae2b3cb90d80dcd05",
+  "size": 55148581,
+  "changelog": "Menu Tutorial langkah demi langkah di menu Lainnya dan tombol Lihat tutorial di halaman kosong.",
   "mandatory": true
 }
 ```
