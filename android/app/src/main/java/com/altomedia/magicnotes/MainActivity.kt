@@ -1,6 +1,8 @@
 package com.altomedia.magicnotes
 
 import android.content.Intent
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.net.Uri
 import android.os.Bundle
 import android.provider.OpenableColumns
@@ -11,6 +13,7 @@ import android.text.style.ForegroundColorSpan
 import android.view.View
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputMethodManager
+import android.widget.ImageView
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
@@ -42,6 +45,8 @@ import com.altomedia.magicnotes.widget.MagicNoteWidgetProvider
 import com.google.android.gms.common.SignInButton
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.snackbar.Snackbar
+import java.net.HttpURLConnection
+import java.net.URL
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -523,11 +528,15 @@ class MainActivity : AppCompatActivity() {
         val view = layoutInflater.inflate(R.layout.dialog_account_profile, null)
         val name = user.displayName?.trim().takeUnless { it.isNullOrBlank() }
             ?: getString(R.string.account_profile_name_fallback)
-        view.findViewById<TextView>(R.id.accountAvatar).text =
-            name.take(1).uppercase(Locale.ROOT)
+        val avatar = view.findViewById<TextView>(R.id.accountAvatar)
+        val photo = view.findViewById<ImageView>(R.id.accountPhoto)
+        avatar.text = name.take(1).uppercase(Locale.ROOT)
         view.findViewById<TextView>(R.id.accountName).text = name
         view.findViewById<TextView>(R.id.accountEmail).text =
             user.email ?: getString(R.string.account_profile_email_missing)
+        user.photoUrl?.toString()?.takeIf { it.isNotBlank() }?.let { photoUrl ->
+            loadProfilePhoto(photo, avatar, photoUrl)
+        }
 
         val dialog = MaterialAlertDialogBuilder(this)
             .setTitle(R.string.account_profile_title)
@@ -541,6 +550,50 @@ class MainActivity : AppCompatActivity() {
         }
         bindProfileLegalRows(view)
         dialog.show()
+    }
+
+    private fun loadProfilePhoto(photo: ImageView, fallback: TextView, photoUrl: String) {
+        lifecycleScope.launch {
+            val bitmap = withContext(Dispatchers.IO) { loadBitmap(photoUrl) } ?: return@launch
+            if (isFinishing || isDestroyed) return@launch
+            photo.setImageBitmap(bitmap)
+            photo.visibility = View.VISIBLE
+            fallback.visibility = View.GONE
+        }
+    }
+
+    private fun loadBitmap(photoUrl: String): Bitmap? {
+        var connection: HttpURLConnection? = null
+        return try {
+            connection = (URL(photoUrl).openConnection() as HttpURLConnection).apply {
+                connectTimeout = 5_000
+                readTimeout = 5_000
+                instanceFollowRedirects = true
+                setRequestProperty("User-Agent", "MagicNote/${BuildConfig.VERSION_NAME}")
+            }
+            if (connection.responseCode !in 200..299) return null
+            val bitmap = connection.inputStream.use { BitmapFactory.decodeStream(it) } ?: return null
+            val side = minOf(bitmap.width, bitmap.height)
+            if (side <= 0) return null
+            val square = Bitmap.createBitmap(
+                bitmap,
+                (bitmap.width - side) / 2,
+                (bitmap.height - side) / 2,
+                side,
+                side
+            )
+            if (square !== bitmap) bitmap.recycle()
+            val target = 256
+            if (side <= target) {
+                square
+            } else {
+                Bitmap.createScaledBitmap(square, target, target, true).also { square.recycle() }
+            }
+        } catch (error: Exception) {
+            null
+        } finally {
+            connection?.disconnect()
+        }
     }
 
     private fun bindProfileLegalRows(view: View) {

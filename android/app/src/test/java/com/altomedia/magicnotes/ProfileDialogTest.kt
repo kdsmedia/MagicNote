@@ -24,6 +24,8 @@ class ProfileDialogTest {
         )
         val view = LayoutInflater.from(context).inflate(R.layout.dialog_account_profile, null)
 
+        assertNotNull(view.findViewById<View>(R.id.accountAvatar))
+        assertNotNull(view.findViewById<View>(R.id.accountPhoto))
         assertNotNull(view.findViewById<View>(R.id.profileAboutRow))
         assertNotNull(view.findViewById<View>(R.id.profilePrivacyRow))
         assertNotNull(view.findViewById<View>(R.id.profileDisclaimerRow))

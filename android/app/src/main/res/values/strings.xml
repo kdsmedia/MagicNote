@@ -217,6 +217,7 @@
     <string name="account_profile_email_missing">Email tidak tersedia</string>
     <string name="account_profile_local_note">Catatan tetap tersimpan lokal di perangkat ini. Profil cloud hanya menyimpan nama, email, dan foto.</string>
     <string name="account_profile_description">Buka profil akun</string>
+    <string name="account_profile_photo">Foto profil akun Google</string>
     <string name="profile_legal_section">Informasi &amp; Legal</string>
     <string name="profile_about">Tentang Aplikasi</string>
     <string name="profile_privacy">Kebijakan Privasi</string>
