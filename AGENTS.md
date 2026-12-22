@@ -8,7 +8,7 @@ MagicNote is a **native Android Kotlin note-taking app** with a static web versi
 
 - App name: `MagicNote`
 - Android package / applicationId: `com.altomedia.magicnotes`
-- Version: `1.4.12` (versionCode `26`)
+- Version: `1.4.13` (versionCode `27`)
 - Android minSdk `23`, targetSdk `36`, compileSdk `36` (Android 16)
 - Build: AGP `8.10.1`, Gradle `8.11.1`, build-tools `36.0.0`, JDK 17+
 - Release keystore: `android/keystore/ALTOMEDIA.jks`, alias `kdsmedia`, validity 10,000 days
@@ -125,6 +125,11 @@ The release signing config reads `android/keystore.properties`. If that file is 
 - `saveNote()` updates `updatedAt` only when content changed, writes SQLite, and updates the status label and timestamp meta. A failed write keeps the dirty flag set so the next autosave or `onPause()` retries.
 - Deleting a note sets `noteDeleted = true`, cancels its reminder, moves it to trash (`deleted_at`), and returns `EXTRA_DELETED_ID` so the home screen can offer undo.
 - `saveAndFinish()` is used by the back button and the system back callback.
+
+### Ads
+
+- AdMob is configured with the app ID in `AndroidManifest.xml` and the banner unit in `activity_main.xml`; the interstitial unit lives in `AdsManager`.
+- The banner sits above the selection bar and is hidden in selection mode or when no fill arrives. The interstitial is preloaded, only attempted after leaving the editor, and throttled to once every three minutes.
 
 ### Export and UI
 

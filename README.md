@@ -10,7 +10,7 @@ Seluruh layar MagicNote dibuat dengan Kotlin dan Android Views native. Satu laya
 | --- | --- |
 | Nama aplikasi | **MagicNote** |
 | Package / applicationId | `com.altomedia.magicnotes` |
-| Version | `1.4.12` (versionCode `26`) |
+| Version | `1.4.13` (versionCode `27`) |
 | Android minimum | API 23 (Android 6) |
 | Android target / compile | API 36 (Android 16) |
 | Keystore | `android/keystore/ALTOMEDIA.jks` |
@@ -53,6 +53,7 @@ File keystore `android/keystore/ALTOMEDIA.jks` disimpan di repository ini atas p
 - Sisipkan link dengan teks tampilan sendiri; link bisa diketuk untuk membuka browser/aplikasi terkait.
 - Sisipkan foto dari galeri. Gambar diperkecil otomatis agar hemat penyimpanan.
 - Sisipkan tanggal hari ini ke dalam catatan.
+- Iklan AdMob: banner di bagian bawah beranda dan interstitial dengan jeda minimal 3 menit setelah menutup catatan; iklan tidak muncul saat menulis.
 - Ekspor catatan ke TXT, Markdown, HTML, PDF, atau Word (.doc) lewat pemilih file Android (SAF), plus bagikan lewat aplikasi lain. PDF mempertahankan judul, teks berwarna, tebal/miring, tautan, dan gambar yang sudah diperkecil agar muat di halaman.
 - Ringkasan ekstraktif lokal untuk mengambil tiga kalimat terpenting.
 - Checklist cepat dan blok kode monospace.

@@ -17,6 +17,10 @@
         android:theme="@style/Theme.MagicNote"
         android:usesCleartextTraffic="false">
 
+        <meta-data
+            android:name="com.google.android.gms.ads.APPLICATION_ID"
+            android:value="ca-app-pub-6881903056221433~8611742203" />
+
         <activity
             android:name=".AdminActivity"
             android:configChanges="orientation|screenSize|keyboardHidden|smallestScreenSize|uiMode"

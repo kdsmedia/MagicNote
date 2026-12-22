@@ -28,6 +28,7 @@ import com.altomedia.magicnotes.data.Note
 import com.altomedia.magicnotes.data.NoteDatabase
 import com.altomedia.magicnotes.databinding.ActivityMainBinding
 import com.altomedia.magicnotes.util.AccountDisabledException
+import com.altomedia.magicnotes.util.AdsManager
 import com.altomedia.magicnotes.util.AdminStore
 import com.altomedia.magicnotes.util.AppLock
 import com.altomedia.magicnotes.util.AuthManager
@@ -92,6 +93,7 @@ class MainActivity : AppCompatActivity() {
             showUndoSnackbar(listOf(deletedId), getString(R.string.moved_to_trash))
         }
         loadNotes()
+        if (deletedId == null) AdsManager.maybeShowInterstitial(this)
     }
 
     private val backupLauncher = registerForActivityResult(
@@ -141,6 +143,18 @@ class MainActivity : AppCompatActivity() {
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
         applyEdgeToEdge(binding.root)
+        AdsManager.initialize(this)
+        AdsManager.loadBanner(
+            binding.adBanner,
+            onLoaded = {
+                if (!isFinishing && !isDestroyed) {
+                    binding.adBanner.isVisible = !selectMode
+                }
+            },
+            onFailed = {
+                if (!isFinishing && !isDestroyed) binding.adBanner.isVisible = false
+            }
+        )
         binding.mainRoot.isFocusableInTouchMode = true
         binding.mainRoot.requestFocus()
 
@@ -910,6 +924,7 @@ class MainActivity : AppCompatActivity() {
         adapter.selectedIds = emptySet()
         binding.btnSelect.setText(if (enabled) R.string.cancel else R.string.select)
         binding.selectBar.isVisible = enabled
+        binding.adBanner.isVisible = !enabled && AdsManager.isBannerLoaded()
         updateSelectionUi()
     }
 
@@ -1070,6 +1085,7 @@ class MainActivity : AppCompatActivity() {
     override fun onResume() {
         super.onResume()
         if (!::binding.isInitialized) return
+        binding.adBanner.resume()
         if (unlocked && ::database.isInitialized &&
             database.currentOwner() != lastOwnerUid
         ) {
@@ -1218,7 +1234,13 @@ class MainActivity : AppCompatActivity() {
         handleIntent(intent)
     }
 
+    override fun onPause() {
+        if (::binding.isInitialized) binding.adBanner.pause()
+        super.onPause()
+    }
+
     override fun onDestroy() {
+        if (::binding.isInitialized) binding.adBanner.destroy()
         if (::database.isInitialized) database.close()
         super.onDestroy()
     }
