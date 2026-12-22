@@ -1,7 +1,7 @@
 Kebijakan Privasi · MagicNote
 MagicNote · ALTOMEDIA
 Kebijakan Privasi
-Terakhir diperbarui: 22 Desember 2026 · Berlaku untuk MagicNote 1.4.14
+Terakhir diperbarui: 20 Desember 2026 · Berlaku untuk MagicNote 1.4.14
 MagicNote menghargai privasi Anda. Kebijakan ini menjelaskan data apa yang diproses saat Anda menggunakan aplikasi MagicNote untuk Android, mengapa data tersebut diproses, dan pilihan yang tersedia untuk Anda.
 1. Data catatan
 Judul, isi, gambar, folder, tag, pengingat, dan pengaturan catatan disimpan secara lokal di perangkat Anda. MagicNote tidak mengunggah catatan tersebut ke server milik ALTOMEDIA. Catatan tetap dapat dibuka tanpa koneksi internet.
