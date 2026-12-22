@@ -51,6 +51,9 @@ PAKET RILIS/
 │   ├── privacy-policy.txt          Versi teks
 │   ├── account-deletion.html       Halaman penghapusan akun
 │   └── terms.html                  Syarat & ketentuan
+├── 06-ADS/
+│   ├── ads.txt                     Baris app-ads.txt AdMob
+│   └── README.txt                  Catatan lokasi root domain
 ├── SHA256SUMS.txt                  Checksum seluruh isi paket
 └── README.md
 
