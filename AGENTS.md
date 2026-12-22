@@ -8,7 +8,7 @@ MagicNote is a **native Android Kotlin note-taking app** with a static web versi
 
 - App name: `MagicNote`
 - Android package / applicationId: `com.altomedia.magicnotes`
-- Version: `1.4.10` (versionCode `24`)
+- Version: `1.4.11` (versionCode `25`)
 - Android minSdk `23`, targetSdk `36`, compileSdk `36` (Android 16)
 - Build: AGP `8.10.1`, Gradle `8.11.1`, build-tools `36.0.0`, JDK 17+
 - Release keystore: `android/keystore/ALTOMEDIA.jks`, alias `kdsmedia`, validity 10,000 days
@@ -130,6 +130,7 @@ The release signing config reads `android/keystore.properties`. If that file is 
 
 - Export uses `ActivityResultContracts.CreateDocument` per MIME type and writes UTF-8/PDF bytes, so the user chooses the destination through Android SAF.
 - Formats: TXT, Markdown, HTML, PDF, Word-compatible `.doc`, PNG image, and Android share. The export includes title, timestamps, folder, tags, and the full body; it is not truncated.
+- PDF export uses `NotePdfExporter` with a `StaticLayout` over the editor spans, so bold/italic/color/link formatting and embedded images are preserved. Images are scaled to the A4 content width/height before rendering, and long notes continue on additional pages.
 - PNG export renders a 1080 px-wide layout with paper background, title, metadata, body spans, and scaled images. Notes taller than 12,000 px are rejected with a suggestion to use PDF.
 - The editor has live word/character/reading-time stats, find/replace with highlighted matches, focus mode, and duplicate-note action in the overflow menu.
 - Text import reads `.txt`/`.md` through the Storage Access Framework, derives a title from a Markdown heading, file name, or first line, and opens the new note in the editor.

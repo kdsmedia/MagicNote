@@ -14,18 +14,14 @@ import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
-import android.graphics.pdf.PdfDocument
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.speech.RecognizerIntent
-import android.text.Layout
 import android.text.Spannable
 import android.text.SpannableStringBuilder
-import android.text.StaticLayout
-import android.text.TextPaint
 import android.view.Gravity
 import android.view.WindowManager
 import android.view.inputmethod.EditorInfo
@@ -57,6 +53,7 @@ import com.altomedia.magicnotes.util.CloudStore
 import com.altomedia.magicnotes.util.EditorLinkMovementMethod
 import com.altomedia.magicnotes.util.NoteFonts
 import com.altomedia.magicnotes.util.NoteImageExporter
+import com.altomedia.magicnotes.util.NotePdfExporter
 import com.altomedia.magicnotes.util.NoteStats
 import com.altomedia.magicnotes.util.Papers
 import com.altomedia.magicnotes.util.Reminders
@@ -70,7 +67,6 @@ import com.google.mlkit.vision.common.InputImage
 import com.google.mlkit.vision.text.TextRecognition
 import com.google.mlkit.vision.text.latin.TextRecognizerOptions
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
-import java.io.ByteArrayOutputStream
 import java.text.DateFormat
 import java.text.SimpleDateFormat
 import java.util.Calendar
@@ -1330,61 +1326,24 @@ class EditorActivity : AppCompatActivity() {
     }
 
     private fun buildPdfExport(): ByteArray {
-        val content = buildString {
-            appendLine(noteTitle())
-            appendLine()
-            appendLine("Dibuat: ${formatFull(note.createdAt)}")
-            appendLine("Diperbarui: ${formatFull(note.updatedAt)}")
-            if (note.folder.isNotBlank()) appendLine("Folder: ${note.folder}")
-            val tags = TagUtils.parse(note.tags)
-            if (tags.isNotEmpty()) appendLine("Tag: ${tags.joinToString(" ") { "#$it" }}")
-            appendLine()
-            append(exportBody())
-        }
-        val paper = Papers.color(note.bgColor)
-        val pageWidth = 595
-        val pageHeight = 842
-        val margin = 40f
-        val paint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
-            textSize = 12f
-            color = if (paper.dark) Color.parseColor("#F4EFE4") else Color.parseColor("#2F2B26")
-            typeface = NoteFonts.typeface(this@EditorActivity, note.font)
-        }
-        val layout = StaticLayout.Builder.obtain(
-            content,
-            0,
-            content.length,
-            paint,
-            (pageWidth - margin * 2).toInt()
+        val body = SpannableStringBuilder(binding.editor.text)
+        if (body.isBlank()) body.append(getString(R.string.empty_note))
+        return NotePdfExporter.render(
+            this,
+            noteTitle(),
+            buildPdfMeta(),
+            body,
+            note.bgColor,
+            note.font
         )
-            .setLineSpacing(4f, 1f)
-            .setAlignment(Layout.Alignment.ALIGN_NORMAL)
-            .build()
+    }
 
-        val document = PdfDocument()
-        val pageContentHeight = (pageHeight - margin * 2).toInt()
-        var top = 0
-        var pageNumber = 1
-        while (top < layout.height) {
-            val page = document.startPage(
-                PdfDocument.PageInfo.Builder(pageWidth, pageHeight, pageNumber).create()
-            )
-            val canvas = page.canvas
-            canvas.drawColor(paper.color)
-            canvas.save()
-            canvas.translate(margin, margin)
-            canvas.clipRect(0f, 0f, (pageWidth - margin * 2), pageContentHeight.toFloat())
-            canvas.translate(0f, -top.toFloat())
-            layout.draw(canvas)
-            canvas.restore()
-            document.finishPage(page)
-            top += pageContentHeight
-            pageNumber++
-        }
-        val output = ByteArrayOutputStream()
-        document.writeTo(output)
-        document.close()
-        return output.toByteArray()
+    private fun buildPdfMeta(): String = buildString {
+        append("Dibuat: ").append(formatFull(note.createdAt))
+        append("  ·  Diperbarui: ").append(formatFull(note.updatedAt))
+        if (note.folder.isNotBlank()) append("  ·  Folder: ").append(note.folder)
+        val tags = TagUtils.parse(note.tags)
+        if (tags.isNotEmpty()) append("  ·  Tag: ").append(tags.joinToString(" ") { "#$it" })
     }
 
     private fun buildWordExport(): String = buildString {

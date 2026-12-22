@@ -18,13 +18,13 @@ Alur rilis:
 
 ```json
 {
-  "versionCode": 24,
-  "versionName": "1.4.10",
-  "apkUrl": "https://raw.githubusercontent.com/kdsmedia/MagicNote/main/ALTOMEDIA/MagicNote-1.4.10.apk",
-  "apkUrlFallback": "https://github.com/kdsmedia/MagicNote/raw/main/ALTOMEDIA/MagicNote-1.4.10.apk",
-  "sha256": "ca368981d7d61175623a0d9c345c2085fdb0985bb02a61e74ce362390ba2506e",
-  "size": 53110335,
-  "changelog": "Foto profil akun Google ditampilkan di dialog profil, dengan inisial nama sebagai cadangan.",
+  "versionCode": 25,
+  "versionName": "1.4.11",
+  "apkUrl": "https://raw.githubusercontent.com/kdsmedia/MagicNote/main/ALTOMEDIA/MagicNote-1.4.11.apk",
+  "apkUrlFallback": "https://github.com/kdsmedia/MagicNote/raw/main/ALTOMEDIA/MagicNote-1.4.11.apk",
+  "sha256": "b4f6ef6a8f4799cf14c8d80f20cf68de1dc9c560d3b11843a66098171c85c630",
+  "size": 53110337,
+  "changelog": "Ekspor PDF mempertahankan teks berformat, tautan, dan gambar.",
   "mandatory": true
 }
 ```
